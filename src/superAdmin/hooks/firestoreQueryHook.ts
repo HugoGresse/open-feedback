@@ -39,6 +39,8 @@ export const useFirestoreCollection = <T>(
     const load = useCallback(() => {
         setData([])
         setLoading(true)
+        // A new load must not keep showing the error of the previous one
+        setError('')
 
         try {
             getDocs(query)
@@ -53,6 +55,7 @@ export const useFirestoreCollection = <T>(
                     setLoading(false)
                 })
         } catch (error: unknown) {
+            setLoading(false)
             setError(error instanceof Error ? error.message : `${error}`)
         }
     }, [requestId])

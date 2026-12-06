@@ -113,7 +113,7 @@ export const useExtraProjectsInfo = (loadedProjects: Project[]) => {
                                   project.voteStartTime
                               ).toLocaleDateString()
                             : '•',
-                        speakerCount: null,
+                        speakerCount: undefined,
                         link: `https://openfeedback.io/${project.id}/`,
                     },
                 }))

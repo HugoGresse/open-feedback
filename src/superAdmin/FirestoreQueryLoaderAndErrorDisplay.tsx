@@ -20,7 +20,7 @@ export const FirestoreQueryLoaderAndErrorDisplay = ({
     if (hookResult.isError) {
         return (
             <>
-                <Typography variant="body1">
+                <Typography variant="body1" color="error">
                     <>Error: {String(hookResult.error)}</>
                 </Typography>
             </>
