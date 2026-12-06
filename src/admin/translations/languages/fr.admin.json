@@ -51,7 +51,9 @@
                 "invalidPhone": "Saisissez un numéro de téléphone valide, avec l'indicatif du pays",
                 "invalidCode": "Code incorrect. Réessayez.",
                 "codeExpired": "Ce code n'est plus valide",
-                "unknown": "Une erreur s'est produite. Veuillez réessayer."
+                "unknown": "Une erreur s'est produite. Veuillez réessayer.",
+                "missingPassword": "Saisissez votre mot de passe",
+                "captchaFailed": "La vérification reCAPTCHA a échoué, réessayez"
             }
         }
     },

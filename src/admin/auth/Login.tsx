@@ -46,11 +46,14 @@ export const Login = memo(({ children }: LoginProps) => {
     // Whether a signed-in user was seen, read by the listener without
     // attaching it again on every change
     const hadUser = useRef(!!authProvider.currentUser)
+    // Last user handled, so the sign-in form does not handle it again
+    const handled = useRef<{ uid: string; displayName: string | null } | null>(
+        null
+    )
 
-    // Called by the auth listener, and by the sign-in form: upgrading an
-    // anonymous user keeps its uid, which the listener does not report
     const onUser = useCallback(
         (user: User) => {
+            handled.current = { uid: user.uid, displayName: user.displayName }
             if (user.isAnonymous) {
                 hadUser.current = false
                 dispatch(signOut())
@@ -132,7 +135,20 @@ export const Login = memo(({ children }: LoginProps) => {
                             />
                         }
                     >
-                        <SignIn onSignIn={onUser} />
+                        <SignIn
+                            onSignIn={(user) => {
+                                // The listener misses an upgraded anonymous
+                                // user (same uid) and a name set after the
+                                // account was created
+                                if (
+                                    handled.current?.uid !== user.uid ||
+                                    handled.current.displayName !==
+                                        user.displayName
+                                ) {
+                                    onUser(user)
+                                }
+                            }}
+                        />
                     </Suspense>
                 </Box>
                 {loginError && <div>{loginError}</div>}

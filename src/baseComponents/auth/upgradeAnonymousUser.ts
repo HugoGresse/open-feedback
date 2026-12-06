@@ -1,7 +1,8 @@
 import type { User } from 'firebase/auth'
 import { resolveAnonymousUpgradeConflict } from '../../utils/auth/resolveAnonymousUpgradeConflict.ts'
+import { errorCode } from './authErrorMessage.ts'
 
-// What a link to an anonymous user fails with when the account exists:
+// What linking to an anonymous user fails with when the account exists:
 // popup and email (credential/email already in use), phone (the number
 // belongs to another account, the error carries a temporary proof)
 const mergeConflictCodes = new Set([
@@ -11,20 +12,14 @@ const mergeConflictCodes = new Set([
 ])
 
 export const isMergeConflict = (error: unknown): boolean =>
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    typeof error.code === 'string' &&
-    mergeConflictCodes.has(error.code)
+    mergeConflictCodes.has(errorCode(error) ?? '')
 
 /**
- * Signs in an anonymous user with another account, what firebaseui did with
- * `autoUpgradeAnonymousUsers`:
- * - the account is new: `link` attaches it to the anonymous user, which keeps
- *   its uid and the data keyed on it;
- * - the account exists: the link fails with a merge conflict, the existing
- *   account signs in with the credential the error carries, and the
- *   anonymous account is deleted (see resolveAnonymousUpgradeConflict).
+ * Signs an anonymous user in with another account (firebaseui's
+ * `autoUpgradeAnonymousUsers`): a new account is linked to the anonymous
+ * user, which keeps its uid and the data keyed on it; an existing one fails
+ * the link with a merge conflict, then signs in with the credential the
+ * error carries and the anonymous account is deleted.
  */
 export const upgradeAnonymousUser = async <Credential>({
     anonymousUser,

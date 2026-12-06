@@ -51,7 +51,9 @@
                 "invalidPhone": "Enter a valid phone number, with its country code",
                 "invalidCode": "Wrong code. Try again.",
                 "codeExpired": "This code is no longer valid",
-                "unknown": "Something went wrong. Please try again."
+                "unknown": "Something went wrong. Please try again.",
+                "missingPassword": "Enter your password",
+                "captchaFailed": "The reCAPTCHA check failed, try again"
             }
         }
     },

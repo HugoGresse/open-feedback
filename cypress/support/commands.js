@@ -68,25 +68,6 @@ Cypress.Commands.add('typeSaveButtons', () => {
     })
 })
 
-Cypress.on('uncaught:exception', (err, runnable) => {
-    if (
-        err.message.includes(
-            'Could not find the FirebaseUI widget element on the page.'
-        )
-    ) {
-        return false // Do not fail on this stupid not error
-    }
-
-    // using mocha's async done callback to finish
-    // this test so we prove that an uncaught exception
-    // was thrown
-    // done()
-
-    // return false to prevent the error from
-    // failing this test
-    return true
-})
-
 Cypress.Commands.add('clearFirebaseInstallAndAuth', () => {
     cy.clearAllCookies()
     indexedDB.deleteDatabase('firebaseLocalStorageDb')

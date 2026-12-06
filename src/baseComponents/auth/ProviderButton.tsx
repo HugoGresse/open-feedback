@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
-import { mdiEmail, mdiGithub, mdiPhone } from '@mdi/js'
+import EmailIcon from '@mui/icons-material/Email'
+import GitHubIcon from '@mui/icons-material/GitHub'
+import PhoneIcon from '@mui/icons-material/Phone'
 
 export type SignInMethod = 'google' | 'github' | 'email' | 'phone'
 
-// The Google "G" in its brand colors
+// Google's sign-in branding requires its multicolor "G"
 const GoogleIcon = () => (
     <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
         <path
@@ -26,13 +28,7 @@ const GoogleIcon = () => (
     </svg>
 )
 
-const MdiIcon = ({ path }: { path: string }) => (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-        <path fill="currentColor" d={path} />
-    </svg>
-)
-
-// Colors and icons of the firebaseui buttons this replaces
+const iconSx = { fontSize: 18 }
 const looks: Record<
     SignInMethod,
     { background: string; color: string; icon: ReactNode }
@@ -41,17 +37,17 @@ const looks: Record<
     github: {
         background: '#333333',
         color: '#ffffff',
-        icon: <MdiIcon path={mdiGithub} />,
+        icon: <GitHubIcon sx={iconSx} />,
     },
     email: {
         background: '#db4437',
         color: '#ffffff',
-        icon: <MdiIcon path={mdiEmail} />,
+        icon: <EmailIcon sx={iconSx} />,
     },
     phone: {
         background: '#02bd7e',
         color: '#ffffff',
-        icon: <MdiIcon path={mdiPhone} />,
+        icon: <PhoneIcon sx={iconSx} />,
     },
 }
 

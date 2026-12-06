@@ -1,6 +1,6 @@
-/** Translation keys under `auth.signIn.errors` */
 export type SignInErrorKey =
     | 'wrongPassword'
+    | 'missingPassword'
     | 'userNotFound'
     | 'emailInUse'
     | 'invalidEmail'
@@ -13,20 +13,20 @@ export type SignInErrorKey =
     | 'invalidPhone'
     | 'invalidCode'
     | 'codeExpired'
+    | 'captchaFailed'
     | 'unknown'
 
 const errorKeyByCode: Record<string, SignInErrorKey> = {
     'auth/wrong-password': 'wrongPassword',
-    // With email enumeration protection, a wrong password and an unknown
-    // email both come back as invalid-credential
-    'auth/invalid-credential': 'wrongPassword',
-    'auth/invalid-login-credentials': 'wrongPassword',
+    'auth/missing-password': 'missingPassword',
     'auth/user-not-found': 'userNotFound',
     'auth/email-already-in-use': 'emailInUse',
     'auth/invalid-email': 'invalidEmail',
     'auth/missing-email': 'invalidEmail',
     'auth/weak-password': 'weakPassword',
+    'auth/password-does-not-meet-requirements': 'weakPassword',
     'auth/too-many-requests': 'tooManyRequests',
+    'auth/quota-exceeded': 'tooManyRequests',
     'auth/network-request-failed': 'network',
     'auth/popup-blocked': 'popupBlocked',
     'auth/account-exists-with-different-credential': 'otherProvider',
@@ -37,16 +37,19 @@ const errorKeyByCode: Record<string, SignInErrorKey> = {
     'auth/invalid-verification-code': 'invalidCode',
     'auth/missing-verification-code': 'invalidCode',
     'auth/code-expired': 'codeExpired',
+    'auth/captcha-check-failed': 'captchaFailed',
+    'auth/invalid-app-credential': 'captchaFailed',
 }
 
-/** The user closed the popup or opened another one: nothing to report */
+// The user closed the popup or opened another one: nothing to report
 const silentCodes = new Set([
     'auth/popup-closed-by-user',
     'auth/cancelled-popup-request',
     'auth/user-cancelled',
 ])
 
-const codeOf = (error: unknown): string | undefined =>
+/** The `code` of a Firebase error, if `error` has one */
+export const errorCode = (error: unknown): string | undefined =>
     typeof error === 'object' &&
     error !== null &&
     'code' in error &&
@@ -56,12 +59,23 @@ const codeOf = (error: unknown): string | undefined =>
 
 /**
  * The `auth.signIn.errors` key to show for a sign-in error, or null when the
- * user cancelled and nothing should be shown.
+ * user cancelled. `invalid-credential` means a wrong email or password only
+ * for a password sign-in (email enumeration protection reports both that
+ * way); after a popup or a phone code it is a rejected provider response.
  */
-export const signInErrorKey = (error: unknown): SignInErrorKey | null => {
-    const code = codeOf(error)
+export const signInErrorKey = (
+    error: unknown,
+    { password = false }: { password?: boolean } = {}
+): SignInErrorKey | null => {
+    const code = errorCode(error)
     if (code && silentCodes.has(code)) {
         return null
+    }
+    if (
+        code === 'auth/invalid-credential' ||
+        code === 'auth/invalid-login-credentials'
+    ) {
+        return password ? 'wrongPassword' : 'unknown'
     }
     return (code && errorKeyByCode[code]) || 'unknown'
 }

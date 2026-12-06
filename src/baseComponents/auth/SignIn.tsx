@@ -1,13 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import type { User } from 'firebase/auth'
+import { authProvider } from '../../firebase.ts'
+import { LoaderMatchParent } from '../customComponent/LoaderMatchParent.tsx'
 import { ProviderButton, type SignInMethod } from './ProviderButton.tsx'
 import { EmailSignIn } from './EmailSignIn.tsx'
 import { PhoneSignIn } from './PhoneSignIn.tsx'
-import { signInErrorKey } from './authErrorMessage.ts'
-import { signInWithGithub, signInWithGoogle } from './signInActions.ts'
+import { useSignInAction } from './useSignInAction.ts'
+import {
+    completeRedirectSignIn,
+    signInWithGithub,
+    signInWithGoogle,
+} from './signInActions.ts'
 
 const methods: SignInMethod[] = ['google', 'github', 'email', 'phone']
 
@@ -19,49 +25,71 @@ const labelKeys: Record<SignInMethod, string> = {
 }
 
 /**
- * Sign-in with Google, GitHub, email and password or phone, built on the
- * modular `firebase/auth` (it replaces firebaseui). An anonymous user is
- * upgraded: the account it signs in with is linked to it, or, when that
- * account exists already, the anonymous user is dropped for it.
+ * Sign-in with Google, GitHub, email and password or phone, on modular
+ * `firebase/auth`. An anonymous user is upgraded (see upgradeAnonymousUser).
  *
  * `onSignIn` gets the signed-in user: linking an anonymous user keeps its uid,
- * so onAuthStateChanged does not fire for it.
+ * so onAuthStateChanged does not report it.
  */
 export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
     const { t } = useTranslation()
     const [form, setForm] = useState<'email' | 'phone' | null>(null)
-    const [error, setError] = useState<string | null>(null)
-    const [busy, setBusy] = useState(false)
+    // Until Auth has restored the stored session, the current user (signed in
+    // or anonymous, to upgrade) is unknown: no form before that
+    const [ready, setReady] = useState(false)
+    const { busy, error, setError, run } = useSignInAction()
+    const openForm = (next: 'email' | 'phone' | null) => {
+        setError(null)
+        setForm(next)
+    }
 
+    useEffect(() => {
+        let mounted = true
+        authProvider.authStateReady().then(() => {
+            if (!mounted) {
+                return
+            }
+            setReady(true)
+            run(async () => {
+                const user = await completeRedirectSignIn()
+                if (user) {
+                    onSignIn(user)
+                }
+            })
+        })
+        return () => {
+            mounted = false
+        }
+        // Once per mount: a redirect result is read only once
+    }, [])
+
+    if (!ready) {
+        return <LoaderMatchParent style={{ color: 'white' }} height={40} />
+    }
     if (form === 'email') {
         return (
-            <EmailSignIn onSignIn={onSignIn} onCancel={() => setForm(null)} />
+            <EmailSignIn onSignIn={onSignIn} onCancel={() => openForm(null)} />
         )
     }
     if (form === 'phone') {
         return (
-            <PhoneSignIn onSignIn={onSignIn} onCancel={() => setForm(null)} />
+            <PhoneSignIn onSignIn={onSignIn} onCancel={() => openForm(null)} />
         )
     }
 
-    const withPopup = async (signIn: () => Promise<User>) => {
-        setBusy(true)
-        setError(null)
-        try {
-            onSignIn(await signIn())
-        } catch (caught) {
-            const key = signInErrorKey(caught)
-            setError(key && t(`auth.signIn.errors.${key}`))
-        } finally {
-            setBusy(false)
-        }
-    }
+    const withPopup = (signIn: () => Promise<User | null>) =>
+        run(async () => {
+            const user = await signIn()
+            if (user) {
+                onSignIn(user)
+            }
+        })
 
     const onClick: Record<SignInMethod, () => void> = {
         google: () => withPopup(signInWithGoogle),
         github: () => withPopup(signInWithGithub),
-        email: () => setForm('email'),
-        phone: () => setForm('phone'),
+        email: () => openForm('email'),
+        phone: () => openForm('phone'),
     }
 
     return (
