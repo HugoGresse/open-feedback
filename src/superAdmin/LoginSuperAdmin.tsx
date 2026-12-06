@@ -21,6 +21,7 @@ import { LoaderMatchParent } from '../baseComponents/customComponent/LoaderMatch
 import Box from '@mui/material/Box'
 import { Button } from '@mui/material'
 import { useIsSuperAdmin } from './hooks/useIsSuperAdmin.ts'
+import { resolveAnonymousUpgradeConflict } from '../utils/auth/resolveAnonymousUpgradeConflict.ts'
 
 // firebaseui and the compat Auth it needs load only with the sign-in form
 const StyledFirebaseAuth = lazy(() =>
@@ -138,18 +139,14 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
                                         ) {
                                             return Promise.resolve()
                                         }
-
-                                        const currentUser =
-                                            authProvider.currentUser
-
-                                        signInWithCredential(
-                                            authProvider,
-                                            error.credential
-                                        ).then(() => {
-                                            if (currentUser?.isAnonymous) {
-                                                return currentUser.delete()
-                                            }
-                                        })
+                                        return resolveAnonymousUpgradeConflict(
+                                            authProvider.currentUser,
+                                            () =>
+                                                signInWithCredential(
+                                                    authProvider,
+                                                    error.credential
+                                                )
+                                        )
                                     },
                                     uiShown: () => {
                                         // Add additional time because for third party sign in (google) the uisown is called but

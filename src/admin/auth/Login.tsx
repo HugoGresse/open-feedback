@@ -4,6 +4,7 @@ import {
     type ReactNode,
     Suspense,
     useEffect,
+    useRef,
     useState,
 } from 'react'
 import logoWhite from '../../assets/logo-openfeedback-white.png'
@@ -17,7 +18,6 @@ import {
     signInWithCredential,
 } from 'firebase/auth'
 import { authProvider, isUsingEmulators } from '../../firebase.ts'
-import type { AuthUser } from '../../core/models.ts'
 import { useAppDispatch, useAppSelector } from '../../store'
 import { getLoginErrorSelector, isLoggedSelector } from './authSelectors'
 import { didSignIn, signOut } from './authActions'
@@ -25,6 +25,12 @@ import { LoaderMatchParent } from '../../baseComponents/customComponent/LoaderMa
 import Box from '@mui/material/Box'
 import { HEX_COLORS } from '../../constants/colors'
 import { EmulatorLogin, setLoginCookie } from './EmulatorLogin.tsx'
+import { shouldSendVerificationEmail } from './verificationEmail.ts'
+import { resolveAnonymousUpgradeConflict } from '../../utils/auth/resolveAnonymousUpgradeConflict.ts'
+
+// Users sent a verification email since the page loaded: the auth listener
+// fires more than once per user, the email goes out once
+const verificationEmailSentTo = new Set<string>()
 
 // firebaseui and the compat Auth it needs load only with the sign-in form
 const StyledFirebaseAuth = lazy(() =>
@@ -41,16 +47,10 @@ export const Login = memo(({ children }: LoginProps) => {
     const dispatch = useAppDispatch()
     const isLoggedIn = useAppSelector(isLoggedSelector)
     const loginError = useAppSelector(getLoginErrorSelector)
-    const [tempUser, setTempUser] = useState<AuthUser | null>(
-        authProvider.currentUser
-    )
+    // Whether a signed-in user was seen, read by the listener without
+    // attaching it again on every change
+    const hadUser = useRef(!!authProvider.currentUser)
     const [loaderDisplayed, setLoaderDisplay] = useState(true)
-
-    const setTempUserIfNeeded = (user: AuthUser | null) => {
-        if (JSON.stringify(user) !== JSON.stringify(tempUser)) {
-            setTempUser(user)
-        }
-    }
 
     useEffect(() => {
         const unregisterAuthObserver = onAuthStateChanged(
@@ -61,23 +61,36 @@ export const Login = memo(({ children }: LoginProps) => {
                 }
                 if (user) {
                     if (user.isAnonymous) {
-                        setTempUserIfNeeded(null)
+                        hadUser.current = false
                         dispatch(signOut())
                     } else {
-                        setTempUserIfNeeded(user)
+                        hadUser.current = true
                         dispatch(didSignIn(user))
                     }
-                    if (!user.emailVerified && !user.phoneNumber) {
+                    if (
+                        shouldSendVerificationEmail(
+                            user,
+                            verificationEmailSentTo
+                        )
+                    ) {
+                        verificationEmailSentTo.add(user.uid)
                         sendEmailVerification(user, {
                             url: `https://${import.meta.env.VITE_AUTH_DOMAIN}/admin/`,
-                        }).then(() => {
-                            // Email sent.
+                        }).catch((error) => {
+                            // Let a later load try again
+                            verificationEmailSentTo.delete(user.uid)
+                            // biome-ignore lint/suspicious/noConsole: intentional log
+                            console.warn(
+                                'Could not send the verification email',
+                                error
+                            )
                         })
                     }
-                } else if (tempUser) {
-                    // Checking tempUser prevent signOut if the is no user to signOut currently.
+                } else if (hadUser.current) {
+                    // Checking hadUser prevent signOut if the is no user to signOut currently.
                     // It may happen with the listener is first attached, no user is logged in, and this method is called.
                     // It also prevent the inviteId to be remove from the url.
+                    hadUser.current = false
                     dispatch(signOut())
                 }
             }
@@ -85,7 +98,7 @@ export const Login = memo(({ children }: LoginProps) => {
         return () => {
             unregisterAuthObserver()
         }
-    }, [dispatch, tempUser])
+    }, [dispatch])
 
     if (isLoggedIn) {
         return children
@@ -144,18 +157,14 @@ export const Login = memo(({ children }: LoginProps) => {
                                         ) {
                                             return Promise.resolve()
                                         }
-
-                                        const currentUser =
-                                            authProvider.currentUser
-
-                                        signInWithCredential(
-                                            authProvider,
-                                            error.credential
-                                        ).then(() => {
-                                            if (currentUser?.isAnonymous) {
-                                                return currentUser.delete()
-                                            }
-                                        })
+                                        return resolveAnonymousUpgradeConflict(
+                                            authProvider.currentUser,
+                                            () =>
+                                                signInWithCredential(
+                                                    authProvider,
+                                                    error.credential
+                                                )
+                                        )
                                     },
                                     uiShown: () => {
                                         // Add additional time because for third party sign in (google) the uisown is called but
