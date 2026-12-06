@@ -6,27 +6,20 @@ import {
     useEffect,
     useState,
 } from 'react'
+import { I18nextProvider } from 'react-i18next'
 import logoWhite from '../assets/logo-openfeedback-white.png'
-import {
-    EmailAuthProvider,
-    GithubAuthProvider,
-    GoogleAuthProvider,
-    onAuthStateChanged,
-    PhoneAuthProvider,
-    signInWithCredential,
-    signOut as firebaseSignOut,
-} from 'firebase/auth'
-import { authProvider, functions } from '../firebase'
+import { onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth'
+import { authProvider } from '../firebase'
+import { i18n } from '../admin/translations/i18n'
 import { LoaderMatchParent } from '../baseComponents/customComponent/LoaderMatchParent.tsx'
 import Box from '@mui/material/Box'
 import { Button } from '@mui/material'
 import { useIsSuperAdmin } from './hooks/useIsSuperAdmin.ts'
-import { resolveAnonymousUpgradeConflict } from '../utils/auth/resolveAnonymousUpgradeConflict.ts'
 
-// firebaseui and the compat Auth it needs load only with the sign-in form
-const StyledFirebaseAuth = lazy(() =>
-    import('../baseComponents/StyledFirebaseAuth.tsx').then((module) => ({
-        default: module.StyledFirebaseAuth,
+// The sign-in form loads only when someone has to sign in
+const SignIn = lazy(() =>
+    import('../baseComponents/auth/SignIn.tsx').then((module) => ({
+        default: module.SignIn,
     }))
 )
 
@@ -34,7 +27,6 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
     const [loggedInUser, setUser] = useState<{ uid: string } | null>(
         authProvider.currentUser
     )
-    const [loaderDisplayed, setLoaderDisplay] = useState(true)
     const isSuperAdmin = useIsSuperAdmin(loggedInUser)
 
     const setUserIfNeeded = (user: { uid: string } | null) => {
@@ -107,65 +99,25 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
                     alt="open feedback"
                     style={{ marginBottom: '40px' }}
                 />
-                {loaderDisplayed && (
-                    <LoaderMatchParent style={{ color: 'white' }} height={40} />
-                )}
-                <Box display={loaderDisplayed ? 'none' : 'block'}>
-                    <Suspense fallback={null}>
-                        <StyledFirebaseAuth
-                            uiCallback={(firebaseUI: {
-                                isPendingRedirect: () => boolean
-                            }) => {
-                                if (firebaseUI.isPendingRedirect()) {
-                                    setLoaderDisplay(true)
-                                }
-                            }}
-                            uiConfig={{
-                                signInFlow: 'popup',
-                                signInSuccessUrl: '/superadmin/',
-                                signInOptions: [
-                                    GoogleAuthProvider.PROVIDER_ID,
-                                    GithubAuthProvider.PROVIDER_ID,
-                                    EmailAuthProvider.PROVIDER_ID,
-                                    PhoneAuthProvider.PROVIDER_ID,
-                                ],
-                                callbacks: {
-                                    // Avoid redirects after sign-in.
-                                    signInSuccessWithAuthResult: () => false,
-                                    signInFailure: (error) => {
-                                        if (
-                                            error.code !==
-                                            'firebaseui/anonymous-upgrade-merge-conflict'
-                                        ) {
-                                            return Promise.resolve()
-                                        }
-                                        return resolveAnonymousUpgradeConflict(
-                                            authProvider.currentUser,
-                                            () =>
-                                                signInWithCredential(
-                                                    authProvider,
-                                                    error.credential
-                                                ),
-                                            (idToken) =>
-                                                functions.deleteAnonymousUser({
-                                                    idToken,
-                                                })
-                                        ).then(() => undefined)
-                                    },
-                                    uiShown: () => {
-                                        // Add additional time because for third party sign in (google) the uisown is called but
-                                        // nothing is displayed...
-                                        setTimeout(
-                                            () => setLoaderDisplay(false),
-                                            2000
-                                        )
-                                    },
-                                },
-                                autoUpgradeAnonymousUsers: true,
-                            }}
+                {/* The sign-in strings live in the admin translations */}
+                <I18nextProvider i18n={i18n}>
+                    <Suspense
+                        fallback={
+                            <LoaderMatchParent
+                                style={{ color: 'white' }}
+                                height={40}
+                            />
+                        }
+                    >
+                        <SignIn
+                            onSignIn={(user) =>
+                                // Upgrading an anonymous user keeps its uid,
+                                // which onAuthStateChanged does not report
+                                setUserIfNeeded(user.isAnonymous ? null : user)
+                            }
                         />
                     </Suspense>
-                </Box>
+                </I18nextProvider>
             </Box>
         </Box>
     )
