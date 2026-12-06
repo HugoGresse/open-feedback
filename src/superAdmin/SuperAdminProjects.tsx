@@ -56,6 +56,7 @@ export const SuperAdminProjects = () => {
         {
             field: 'speakerCount',
             headerName: 'Speaker count',
+            type: 'number',
             width: 160,
         },
         {

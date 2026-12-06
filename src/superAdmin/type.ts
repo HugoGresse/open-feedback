@@ -11,7 +11,8 @@ export type Project = Pick<
 export type ProjectExtraInfo = {
     dateCreated: string
     dateVote: string
-    voteCount: number
-    speakerCount: number
+    /** null until counted, or if the count failed */
+    voteCount: number | null
+    speakerCount: number | null
     link: string
 }

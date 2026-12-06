@@ -5,6 +5,10 @@ const {
 } = require('@firebase/rules-unit-testing')
 const firebase = require('firebase/compat/app')
 require('firebase/compat/firestore')
+const {
+    collection: modularCollection,
+    getCountFromServer,
+} = require('firebase/firestore')
 const path = require('path')
 const fs = require('fs')
 
@@ -1286,6 +1290,80 @@ describe('Firestore rules', () => {
             await assertFails(readSuperAdmin)
         })
 
-        // Note: cannot do more test as I cannot add super user with the regular app :/
+        describe('counts (aggregation queries)', () => {
+            const PROJECT_ID = 'countedProject'
+            const UID_SUPER_ADMIN = 'superAdminUserId'
+
+            // The super-admin app counts with getCountFromServer, which needs
+            // the same list permission as loading the documents.
+            const countOf = (app, subCollection) =>
+                getCountFromServer(
+                    modularCollection(
+                        // collection() accepts the compat instance
+                        app,
+                        'projects',
+                        PROJECT_ID,
+                        subCollection
+                    )
+                ).then((snapshot) => snapshot.data().count)
+
+            beforeEach(async () => {
+                await testEnv.withSecurityRulesDisabled(async (context) => {
+                    const db = context.firestore()
+                    await addUserToAdmins(db, UID_SUPER_ADMIN)
+                    const project = db.collection('projects').doc(PROJECT_ID)
+                    await project.set({
+                        name: 'Counted project',
+                        owner: UID_OWNER,
+                        members: [UID_OWNER],
+                    })
+                    for (const userId of [UID_VIEWER, UID_EDITOR, UID_ADMIN]) {
+                        await project.collection('userVotes').add({
+                            userId,
+                            projectId: PROJECT_ID,
+                            voteItemId: 'toto',
+                            status: 'active',
+                        })
+                    }
+                    await project.collection('userVotes').add({
+                        userId: UID_VIEWER,
+                        projectId: PROJECT_ID,
+                        voteItemId: 'toto',
+                        status: 'deleted',
+                    })
+                    await project.collection('speakers').add({ name: 'A' })
+                    await project.collection('speakers').add({ name: 'B' })
+                })
+            })
+
+            it('lets a super admin count the votes and speakers of any project', async () => {
+                const app = createApp(UID_SUPER_ADMIN)
+
+                // Same numbers as loading every document (deleted votes included)
+                expect(await assertSucceeds(countOf(app, 'userVotes'))).toBe(4)
+                const votes = await assertSucceeds(
+                    app
+                        .collection('projects')
+                        .doc(PROJECT_ID)
+                        .collection('userVotes')
+                        .get()
+                )
+                expect(votes.size).toBe(4)
+                // Speakers are public: this checks the count, not the rule
+                expect(await assertSucceeds(countOf(app, 'speakers'))).toBe(2)
+            })
+
+            it('lets the project owner count its votes', async () => {
+                const app = createApp(UID_OWNER)
+
+                expect(await assertSucceeds(countOf(app, 'userVotes'))).toBe(4)
+            })
+
+            it('does not let another user count the votes', async () => {
+                const app = createApp(UID_ANOTHER_ADMIN)
+
+                await assertFails(countOf(app, 'userVotes'))
+            })
+        })
     })
 })

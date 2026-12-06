@@ -29,8 +29,9 @@ export const useFirestoreCollection = <T>(
     const docTransformer = (querySnapshot: QuerySnapshot<DocumentData>) => {
         setData(
             querySnapshot.docs.map((doc: DocumentData) => ({
-                id: doc.id,
                 ...(doc.data() as T),
+                // The document id wins over a stored `id` field
+                id: doc.id,
             }))
         )
     }

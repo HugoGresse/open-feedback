@@ -3,6 +3,7 @@ import {
     collection,
     deleteDoc,
     doc,
+    getCountFromServer,
     getDoc,
     getDocs,
     serverTimestamp,
@@ -56,6 +57,12 @@ export class OpenfeedbackApi implements ProjectApi {
         return getDocs(collection(this.firestoreProject(), 'speakers')).then(
             (talksSnapshot) => convertSnapshotToMap<Speaker>(talksSnapshot)
         )
+    }
+
+    countSpeakers(): Promise<number> {
+        return getCountFromServer(
+            collection(this.firestoreProject(), 'speakers')
+        ).then((snapshot) => snapshot.data().count)
     }
 
     addTalk(newTalk: NewTalk): Promise<string> {
