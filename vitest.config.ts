@@ -5,6 +5,7 @@ export default defineConfig({
     test: {
         include: [
             'config/*.spec.js',
+            'config/*.spec.ts',
             'functions/src/**/*.spec.ts',
             'src/**/*.spec.ts',
         ],
