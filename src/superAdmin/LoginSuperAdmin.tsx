@@ -16,7 +16,7 @@ import {
     signInWithCredential,
     signOut as firebaseSignOut,
 } from 'firebase/auth'
-import { authProvider } from '../firebase'
+import { authProvider, functions } from '../firebase'
 import { LoaderMatchParent } from '../baseComponents/customComponent/LoaderMatchParent.tsx'
 import Box from '@mui/material/Box'
 import { Button } from '@mui/material'
@@ -145,8 +145,12 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
                                                 signInWithCredential(
                                                     authProvider,
                                                     error.credential
-                                                )
-                                        )
+                                                ),
+                                            (idToken) =>
+                                                functions.deleteAnonymousUser({
+                                                    idToken,
+                                                })
+                                        ).then(() => undefined)
                                     },
                                     uiShown: () => {
                                         // Add additional time because for third party sign in (google) the uisown is called but

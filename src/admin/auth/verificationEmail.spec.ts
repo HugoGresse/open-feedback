@@ -30,10 +30,7 @@ describe('shouldSendVerificationEmail', () => {
         ['nobody is signed in', null],
         ['the email is verified', { ...unverified, emailVerified: true }],
         ['the user signed in by phone', { ...unverified, phoneNumber: '+33' }],
-        [
-            'the user is anonymous',
-            { ...unverified, isAnonymous: true, email: null },
-        ],
+        ['the user is anonymous', { ...unverified, isAnonymous: true }],
         ['the user has no email', { ...unverified, email: null }],
     ])('skips when %s', (_, user) => {
         expect(shouldSendVerificationEmail(user, new Set())).toBe(false)

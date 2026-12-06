@@ -17,7 +17,7 @@ import {
     sendEmailVerification,
     signInWithCredential,
 } from 'firebase/auth'
-import { authProvider, isUsingEmulators } from '../../firebase.ts'
+import { authProvider, functions, isUsingEmulators } from '../../firebase.ts'
 import { useAppDispatch, useAppSelector } from '../../store'
 import { getLoginErrorSelector, isLoggedSelector } from './authSelectors'
 import { didSignIn, signOut } from './authActions'
@@ -28,8 +28,9 @@ import { EmulatorLogin, setLoginCookie } from './EmulatorLogin.tsx'
 import { shouldSendVerificationEmail } from './verificationEmail.ts'
 import { resolveAnonymousUpgradeConflict } from '../../utils/auth/resolveAnonymousUpgradeConflict.ts'
 
-// Users sent a verification email since the page loaded: the auth listener
-// fires more than once per user, the email goes out once
+// Users sent a verification email since this page loaded: the listener fires
+// again for the same user when Login mounts again, so the email goes out once
+// per user and page load (another tab or a reload sends its own)
 const verificationEmailSentTo = new Set<string>()
 
 // firebaseui and the compat Auth it needs load only with the sign-in form
@@ -77,7 +78,7 @@ export const Login = memo(({ children }: LoginProps) => {
                         sendEmailVerification(user, {
                             url: `https://${import.meta.env.VITE_AUTH_DOMAIN}/admin/`,
                         }).catch((error) => {
-                            // Let a later load try again
+                            // Let the next auth event for this user retry
                             verificationEmailSentTo.delete(user.uid)
                             // biome-ignore lint/suspicious/noConsole: intentional log
                             console.warn(
@@ -163,8 +164,12 @@ export const Login = memo(({ children }: LoginProps) => {
                                                 signInWithCredential(
                                                     authProvider,
                                                     error.credential
-                                                )
-                                        )
+                                                ),
+                                            (idToken) =>
+                                                functions.deleteAnonymousUser({
+                                                    idToken,
+                                                })
+                                        ).then(() => undefined)
                                     },
                                     uiShown: () => {
                                         // Add additional time because for third party sign in (google) the uisown is called but
