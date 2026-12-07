@@ -3,21 +3,17 @@ import {
     memo,
     type ReactNode,
     Suspense,
+    useCallback,
     useEffect,
     useRef,
-    useState,
 } from 'react'
 import logoWhite from '../../assets/logo-openfeedback-white.png'
 import {
-    EmailAuthProvider,
-    GithubAuthProvider,
-    GoogleAuthProvider,
     onAuthStateChanged,
-    PhoneAuthProvider,
     sendEmailVerification,
-    signInWithCredential,
+    type User,
 } from 'firebase/auth'
-import { authProvider, functions, isUsingEmulators } from '../../firebase.ts'
+import { authProvider, isUsingEmulators } from '../../firebase.ts'
 import { useAppDispatch, useAppSelector } from '../../store'
 import { getLoginErrorSelector, isLoggedSelector } from './authSelectors'
 import { didSignIn, signOut } from './authActions'
@@ -26,17 +22,16 @@ import Box from '@mui/material/Box'
 import { HEX_COLORS } from '../../constants/colors'
 import { EmulatorLogin, setLoginCookie } from './EmulatorLogin.tsx'
 import { shouldSendVerificationEmail } from './verificationEmail.ts'
-import { resolveAnonymousUpgradeConflict } from '../../utils/auth/resolveAnonymousUpgradeConflict.ts'
 
 // Users sent a verification email since this page loaded: the listener fires
 // again for the same user when Login mounts again, so the email goes out once
 // per user and page load (another tab or a reload sends its own)
 const verificationEmailSentTo = new Set<string>()
 
-// firebaseui and the compat Auth it needs load only with the sign-in form
-const StyledFirebaseAuth = lazy(() =>
-    import('../../baseComponents/StyledFirebaseAuth.tsx').then((module) => ({
-        default: module.StyledFirebaseAuth,
+// The sign-in form loads only when someone has to sign in
+const SignIn = lazy(() =>
+    import('../../baseComponents/auth/SignIn.tsx').then((module) => ({
+        default: module.SignIn,
     }))
 )
 
@@ -51,7 +46,35 @@ export const Login = memo(({ children }: LoginProps) => {
     // Whether a signed-in user was seen, read by the listener without
     // attaching it again on every change
     const hadUser = useRef(!!authProvider.currentUser)
-    const [loaderDisplayed, setLoaderDisplay] = useState(true)
+    // Last user handled, so the sign-in form does not handle it again
+    const handled = useRef<{ uid: string; displayName: string | null } | null>(
+        null
+    )
+
+    const onUser = useCallback(
+        (user: User) => {
+            handled.current = { uid: user.uid, displayName: user.displayName }
+            if (user.isAnonymous) {
+                hadUser.current = false
+                dispatch(signOut())
+            } else {
+                hadUser.current = true
+                dispatch(didSignIn(user))
+            }
+            if (shouldSendVerificationEmail(user, verificationEmailSentTo)) {
+                verificationEmailSentTo.add(user.uid)
+                sendEmailVerification(user, {
+                    url: `https://${import.meta.env.VITE_AUTH_DOMAIN}/admin/`,
+                }).catch((error) => {
+                    // Let the next auth event for this user retry
+                    verificationEmailSentTo.delete(user.uid)
+                    // biome-ignore lint/suspicious/noConsole: intentional log
+                    console.warn('Could not send the verification email', error)
+                })
+            }
+        },
+        [dispatch]
+    )
 
     useEffect(() => {
         const unregisterAuthObserver = onAuthStateChanged(
@@ -61,32 +84,7 @@ export const Login = memo(({ children }: LoginProps) => {
                     setLoginCookie(!!user)
                 }
                 if (user) {
-                    if (user.isAnonymous) {
-                        hadUser.current = false
-                        dispatch(signOut())
-                    } else {
-                        hadUser.current = true
-                        dispatch(didSignIn(user))
-                    }
-                    if (
-                        shouldSendVerificationEmail(
-                            user,
-                            verificationEmailSentTo
-                        )
-                    ) {
-                        verificationEmailSentTo.add(user.uid)
-                        sendEmailVerification(user, {
-                            url: `https://${import.meta.env.VITE_AUTH_DOMAIN}/admin/`,
-                        }).catch((error) => {
-                            // Let the next auth event for this user retry
-                            verificationEmailSentTo.delete(user.uid)
-                            // biome-ignore lint/suspicious/noConsole: intentional log
-                            console.warn(
-                                'Could not send the verification email',
-                                error
-                            )
-                        })
-                    }
+                    onUser(user)
                 } else if (hadUser.current) {
                     // Checking hadUser prevent signOut if the is no user to signOut currently.
                     // It may happen with the listener is first attached, no user is logged in, and this method is called.
@@ -99,7 +97,7 @@ export const Login = memo(({ children }: LoginProps) => {
         return () => {
             unregisterAuthObserver()
         }
-    }, [dispatch])
+    }, [dispatch, onUser])
 
     if (isLoggedIn) {
         return children
@@ -128,59 +126,27 @@ export const Login = memo(({ children }: LoginProps) => {
                     style={{ marginBottom: '40px' }}
                 />
                 {isUsingEmulators && <EmulatorLogin />}
-                {loaderDisplayed && (
-                    <LoaderMatchParent style={{ color: 'white' }} height={40} />
-                )}
-                <Box display={loaderDisplayed ? 'none' : 'block'}>
-                    <Suspense fallback={null}>
-                        <StyledFirebaseAuth
-                            uiCallback={(firebaseUI) => {
-                                if (firebaseUI.isPendingRedirect()) {
-                                    setLoaderDisplay(true)
+                <Box width="100%" mt={isUsingEmulators ? 2 : 0}>
+                    <Suspense
+                        fallback={
+                            <LoaderMatchParent
+                                style={{ color: 'white' }}
+                                height={40}
+                            />
+                        }
+                    >
+                        <SignIn
+                            onSignIn={(user) => {
+                                // The listener misses an upgraded anonymous
+                                // user (same uid) and a name set after the
+                                // account was created
+                                if (
+                                    handled.current?.uid !== user.uid ||
+                                    handled.current.displayName !==
+                                        user.displayName
+                                ) {
+                                    onUser(user)
                                 }
-                            }}
-                            uiConfig={{
-                                signInFlow: 'popup',
-                                signInSuccessUrl: '/admin/',
-                                signInOptions: [
-                                    GoogleAuthProvider.PROVIDER_ID,
-                                    GithubAuthProvider.PROVIDER_ID,
-                                    EmailAuthProvider.PROVIDER_ID,
-                                    PhoneAuthProvider.PROVIDER_ID,
-                                ],
-                                callbacks: {
-                                    // Avoid redirects after sign-in.
-                                    signInSuccessWithAuthResult: () => false,
-                                    signInFailure: (error) => {
-                                        if (
-                                            error.code !==
-                                            'firebaseui/anonymous-upgrade-merge-conflict'
-                                        ) {
-                                            return Promise.resolve()
-                                        }
-                                        return resolveAnonymousUpgradeConflict(
-                                            authProvider.currentUser,
-                                            () =>
-                                                signInWithCredential(
-                                                    authProvider,
-                                                    error.credential
-                                                ),
-                                            (idToken) =>
-                                                functions.deleteAnonymousUser({
-                                                    idToken,
-                                                })
-                                        ).then(() => undefined)
-                                    },
-                                    uiShown: () => {
-                                        // Add additional time because for third party sign in (google) the uisown is called but
-                                        // nothing is displayed...
-                                        setTimeout(
-                                            () => setLoaderDisplay(false),
-                                            2000
-                                        )
-                                    },
-                                },
-                                autoUpgradeAnonymousUsers: true,
                             }}
                         />
                     </Suspense>

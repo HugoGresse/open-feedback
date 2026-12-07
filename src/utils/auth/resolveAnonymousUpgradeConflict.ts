@@ -2,9 +2,9 @@ import type { User } from 'firebase/auth'
 
 /**
  * Finishes the sign-in when an anonymous user picks an account that already
- * exists (firebaseui's `firebaseui/anonymous-upgrade-merge-conflict`): the
- * credential cannot be linked to the anonymous user, so the existing account
- * signs in and the anonymous account is deleted.
+ * exists (an anonymous upgrade merge conflict): the credential cannot be
+ * linked to the anonymous user, so the existing account signs in and the
+ * anonymous account is deleted.
  *
  * The anonymous account is not deleted with `User.delete()`. In the modular
  * SDK it ends with `auth.signOut()`, which signs out whoever is current:
