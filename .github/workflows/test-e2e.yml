@@ -20,9 +20,9 @@ concurrency:
 env:
   E2E_PROJECT_ID: demo-open-feedback
   # Every container runs this exact Chrome for Testing build. The runner
-  # image's own Chrome changes with each image rollout, and containers on
-  # different builds make Cypress Cloud refuse the parallel run
-  # (parallel-group-params-mismatch). Bump it on purpose, from
+  # image's own Chrome changes with each image rollout, and Cypress Cloud
+  # refuses a parallel run whose containers report different Chrome majors
+  # or OS versions (parallel-group-params-mismatch). Bump it on purpose, from
   # https://googlechromelabs.github.io/chrome-for-testing/
   CHROME_VERSION: 158.0.8127.107
 
@@ -31,7 +31,10 @@ jobs:
     name: Run End to end test using Cypress
     # Same-repository PRs are already covered by the push run.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: ubuntu-latest
+    # An explicit image, not ubuntu-latest: Cypress Cloud also compares the
+    # OS version across parallel containers, and a label migration would split
+    # them over two releases.
+    runs-on: ubuntu-26.04
     strategy:
         # when one test fails, DO NOT cancel the other
         # containers, because this will kill Cypress processes
@@ -105,7 +108,6 @@ jobs:
       uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
       with:
         chrome-version: ${{ env.CHROME_VERSION }}
-        install-dependencies: true
 
     - name: run Cypress E2E test
       uses: cypress-io/github-action@01e3b659a495b41649cdd0aa82e1d1624e26520b # v7.4.4
