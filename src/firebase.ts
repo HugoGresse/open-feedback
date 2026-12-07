@@ -55,6 +55,10 @@ export const functions = {
     alert: httpsCallable(firebaseFunctions, 'alert'),
     deleteProject: httpsCallable(firebaseFunctions, 'deleteProject'),
     deleteOrganization: httpsCallable(firebaseFunctions, 'deleteOrganization'),
+    deleteAnonymousUser: httpsCallable<{ idToken: string }, string>(
+        firebaseFunctions,
+        'deleteAnonymousUser'
+    ),
 }
 export const HttpsFunctionsUrl = {
     sendContactEmail: isUsingEmulators
