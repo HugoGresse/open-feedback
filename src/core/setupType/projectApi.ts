@@ -31,6 +31,14 @@ export interface ProjectApi {
     /** Resolves to a map holding the single talk. */
     getTalk(talkId: string): Promise<TalksMap>
     getSpeakers(): Promise<SpeakersMap>
+    /**
+     * Number of speakers counted server side, without loading them (an
+     * aggregation query is about 1 read per 1,000 documents). Only some
+     * sources implement it: use countSpeakers(api) from
+     * superAdmin/utils/countSpeakers.ts to fall back on getSpeakers().
+     * The server count ignores local writes not yet acknowledged.
+     */
+    countSpeakers?(): Promise<number>
     isReadOnly(): boolean
     /** Resolves to the id of the new talk. */
     addTalk?(newTalk: NewTalk): Promise<string>
@@ -61,6 +69,7 @@ const notImplementApi: Required<ProjectApi> = {
     removeTalk: notInitialized,
     editTalk: notInitialized,
     getSpeakers: notInitialized,
+    countSpeakers: notInitialized,
     addSpeaker: notInitialized,
     removeSpeaker: notInitialized,
     editSpeaker: notInitialized,

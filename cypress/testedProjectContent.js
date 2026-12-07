@@ -1,4 +1,8 @@
 export const APP_LANG = 'en-US'
+// UTC keeps every seeded talk (firestore_export, all at +02:00) on its own
+// day, and differs from the talks' offset, so the talk page still checks that
+// times show in the event's zone rather than the viewer's.
+export const TEST_TIME_ZONE = 'UTC'
 const project = {
     chipColors: ['c67d10'],
     config: {

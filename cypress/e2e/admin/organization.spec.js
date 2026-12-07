@@ -31,7 +31,7 @@ describe('Test organization as owner role', function () {
         app.organization.openSettings(newOrgName)
         app.organization.setOrganizationName(newOrgName)
         app.organization.saveSettings()
-        app.organization.assertNewOrgScreen(data.orgName, [''])
+        app.organization.assertNewOrgScreen(newOrgName, [''])
 
         app.organization.openVotingForm()
 
