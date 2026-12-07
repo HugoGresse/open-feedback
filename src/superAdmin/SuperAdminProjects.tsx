@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
 import { useExtraProjectsInfo } from './hooks/useExtraProjectsInfo.ts'
 import type { Project, ProjectExtraInfo } from './type.ts'
+import { formatCount } from './utils/formatCount.ts'
 
 /**
  * Show last projects created with:
@@ -51,11 +52,14 @@ export const SuperAdminProjects = () => {
             field: 'voteCount',
             headerName: 'Votes',
             type: 'number',
+            valueFormatter: formatCount,
             width: 110,
         },
         {
             field: 'speakerCount',
             headerName: 'Speaker count',
+            type: 'number',
+            valueFormatter: formatCount,
             width: 160,
         },
         {
