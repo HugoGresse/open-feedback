@@ -1,51 +1,45 @@
 import { deleteObject, ref } from 'firebase/storage'
 import { storage } from './firebaseStorage.ts'
+import { findReplacedProjectImages } from './storageUrl.ts'
 import type { AppThunk } from '../../../../store'
 
-export const deleteImageIfPossible = (storageFullPath: string) => {
-    const refBase = ref(storage)
-    const fileToDelete = storageFullPath.split(refBase.bucket)[1]
-    const storageRef = ref(storage, fileToDelete)
-
-    deleteObject(storageRef).catch((error: unknown) => {
-        // expected with emulators
-        console.warn(error)
+const deleteImageIfPossible = (storagePath: string) =>
+    deleteObject(ref(storage, storagePath)).catch((error: unknown) => {
+        // Best effort: the project is already saved, a leftover file only
+        // costs storage.
+        // biome-ignore lint/suspicious/noConsole: intentional log
+        console.warn(`Failed to delete replaced image ${storagePath}:`, error)
     })
-}
 
+/**
+ * Deletes the images of the project replaced by an update (see
+ * findReplacedProjectImages for which ones may be deleted).
+ */
 export const deleteOldFilesIfNewValueDiffer =
     <K extends string>(
+        projectId: string,
         oldObject: Partial<Record<K, unknown>> | null | undefined,
         newObject: Partial<Record<K, unknown>> | null | undefined,
-        keyArray: K[]
+        keyArray: readonly K[]
     ): AppThunk =>
     () => {
-        if (
-            !oldObject ||
-            !newObject ||
-            !keyArray ||
-            Object.keys(oldObject).length <= 0 ||
-            // Was `Object.keys(newObject) <= 0` (array compared to a number).
-            Object.keys(newObject).length <= 0
-        ) {
+        if (!oldObject || !newObject) {
             return
         }
-
-        keyArray.forEach((key) => {
-            const oldValue = oldObject[key]
-            const newValue = newObject[key]
-
-            if (!oldValue || !newValue) {
-                return
-            }
-
-            if (oldValue !== newValue) {
-                try {
-                    const path = new URL(String(oldValue)).pathname.slice(1)
-                    deleteImageIfPossible(path)
-                } catch {
-                    // ignored
-                }
-            }
-        })
+        let bucket: string
+        try {
+            bucket = ref(storage).bucket
+        } catch (error) {
+            // No default bucket configured: nothing of ours to delete.
+            // biome-ignore lint/suspicious/noConsole: intentional log
+            console.warn('Skipped replaced image cleanup:', error)
+            return
+        }
+        findReplacedProjectImages(
+            projectId,
+            bucket,
+            oldObject,
+            newObject,
+            keyArray
+        ).forEach(deleteImageIfPossible)
     }
