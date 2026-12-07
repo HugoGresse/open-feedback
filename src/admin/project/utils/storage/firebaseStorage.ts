@@ -5,6 +5,7 @@ import {
     type StorageReference,
 } from 'firebase/storage'
 import { firebaseApp, isUsingEmulators } from '../../../../firebase.ts'
+import { buildPublicStorageUrl } from './storageUrl.ts'
 
 // Only the admin uploads images: kept out of src/firebase.ts so that the
 // feedback app does not load Storage.
@@ -18,7 +19,5 @@ export const getStoragePublicPath = async (snapshotRef: StorageReference) => {
     if (isUsingEmulators) {
         return await getDownloadURL(snapshotRef)
     }
-    const bucket = snapshotRef.bucket
-    const path = snapshotRef.fullPath
-    return `https://storage.googleapis.com/${bucket}/${path}`
+    return buildPublicStorageUrl(snapshotRef.bucket, snapshotRef.fullPath)
 }

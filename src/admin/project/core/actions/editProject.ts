@@ -22,6 +22,7 @@ export const editProject =
     (projectData: Partial<Omit<Project, 'id'>>): AppThunk<Promise<void>> =>
     (dispatch, getState) => {
         const currentProject = getSelectedProjectSelector(getState())
+        const projectId = getSelectedProjectIdOrThrowSelector(getState())
 
         dispatch(getVoteItems())
         const fixedProject: ProjectEditData = {
@@ -33,11 +34,7 @@ export const editProject =
         }
 
         return setDoc(
-            doc(
-                fireStoreMainInstance,
-                'projects',
-                getSelectedProjectIdOrThrowSelector(getState())
-            ),
+            doc(fireStoreMainInstance, 'projects', projectId),
             fixedProject,
             { merge: true }
         )
@@ -55,6 +52,7 @@ export const editProject =
                 })
                 dispatch(
                     deleteOldFilesIfNewValueDiffer(
+                        projectId,
                         currentProject,
                         fixedProject,
                         ['favicon', 'logoSmall']
