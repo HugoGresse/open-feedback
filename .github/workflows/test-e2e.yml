@@ -19,6 +19,12 @@ concurrency:
 
 env:
   E2E_PROJECT_ID: demo-open-feedback
+  # Every container runs this exact Chrome for Testing build. The runner
+  # image's own Chrome changes with each image rollout, and containers on
+  # different builds make Cypress Cloud refuse the parallel run
+  # (parallel-group-params-mismatch). Bump it on purpose, from
+  # https://googlechromelabs.github.io/chrome-for-testing/
+  CHROME_VERSION: 158.0.8127.107
 
 jobs:
   cypress-run:
@@ -94,10 +100,17 @@ jobs:
             EOF
             cat .env.test.local
 
+    - name: set up Chrome
+      id: setup-chrome
+      uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+      with:
+        chrome-version: ${{ env.CHROME_VERSION }}
+        install-dependencies: true
+
     - name: run Cypress E2E test
       uses: cypress-io/github-action@01e3b659a495b41649cdd0aa82e1d1624e26520b # v7.4.4
       with:
-        browser: chrome
+        browser: ${{ steps.setup-chrome.outputs.chrome-path }}
         build: npm run build
         start: npm run cy:start
         wait-on: 'http://127.0.0.1:3000, http://127.0.0.1:8080, http://127.0.0.1:9099'
