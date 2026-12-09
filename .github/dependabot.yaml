@@ -1,8 +1,9 @@
 version: 2
 
 # One pull request per month bumping every dependency: GitHub Actions (SHA
-# pins and their version comments) and npm in the app, functions/ and the
-# CI-only tool lockfiles (.github/firebase-tools, lighthouse).
+# pins and their version comments) and npm in the app, functions/, the
+# maintenance scripts/ and the CI-only tool lockfiles (.github/firebase-tools,
+# lighthouse).
 # Minor and patch versions only: major upgrades are done deliberately.
 multi-ecosystem-groups:
   all-dependencies:
@@ -31,6 +32,15 @@ updates:
         update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /functions
+    patterns: ['*']
+    multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: npm
+    directory: /scripts
     patterns: ['*']
     multi-ecosystem-group: all-dependencies
     cooldown:

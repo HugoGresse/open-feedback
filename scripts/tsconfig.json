@@ -11,5 +11,5 @@
         "typeRoots": ["./node_modules/@types"]
     },
     "compileOnSave": true,
-    "include": ["*.ts"]
+    "include": ["**/*.ts"]
 }

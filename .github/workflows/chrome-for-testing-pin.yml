@@ -1,0 +1,84 @@
+name: Chrome for Testing pin
+
+# test-e2e.yml pins one Chrome for Testing build (CHROME_VERSION) so the
+# parallel Cypress containers match. Dependabot has no ecosystem for it, so
+# this checks weekly whether stable is a major ahead and keeps one reminder
+# issue open until the pin catches up (.github/scripts/checkChromePin.ts).
+# Only the default branch touches the issue: weekly, when a push there changes
+# the pin or the check (so a bump closes it at once), or when run by hand.
+# Other branches, and manual runs with dry-run ticked, only report.
+# GitHub disables schedules after 60 days without repository activity:
+# re-enable it in the Actions tab after a long pause.
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only report what would change, without touching issues
+        type: boolean
+        default: false
+  push:
+    # Branches only: path filters are not evaluated for tag pushes.
+    branches: ['**']
+    paths:
+      - .github/scripts/checkChromePin.ts
+      - .github/scripts/chromeForTesting.ts
+      - .github/workflows/chrome-for-testing-pin.yml
+      - .github/workflows/test-e2e.yml
+
+permissions: {}
+
+jobs:
+  dry-run:
+    name: Report the Chrome for Testing pin (dry run)
+    # Never on schedule: it always runs on the default branch, and its event
+    # payload is not a push/dispatch one (no `repository`).
+    if: github.event_name != 'schedule' && (github.ref_name != github.event.repository.default_branch || inputs.dry-run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Node 24 runs the TypeScript script directly (type stripping).
+      - name: set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: check the pin
+        run: node .github/scripts/checkChromePin.ts
+        env:
+          DRY_RUN: 'true'
+          GITHUB_TOKEN: ${{ github.token }}
+
+  reminder:
+    name: Open, update or close the Chrome for Testing reminder issue
+    if: github.event_name == 'schedule' || (github.ref_name == github.event.repository.default_branch && !inputs.dry-run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    # Two runs at once could each open the reminder issue.
+    concurrency:
+      group: ${{ github.workflow }}-reminder
+      cancel-in-progress: false
+    steps:
+      - name: check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: check the pin
+        run: node .github/scripts/checkChromePin.ts
+        env:
+          DRY_RUN: 'false'
+          GITHUB_TOKEN: ${{ github.token }}
