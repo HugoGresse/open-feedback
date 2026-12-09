@@ -11,6 +11,7 @@ import {
 } from '../project/projectSelectors'
 import { QRCodeButton } from '../../baseComponents/QRCodeButton'
 import type { Speaker, Talk } from '../../core/models'
+import { toEventDateTime } from '../../core/talks/talksUtils'
 
 const DATE_FORMAT: DateTimeFormatOptions = {
     weekday: 'long',
@@ -30,11 +31,11 @@ const formatTalkDateTime = (
     endTimeISO: string | null | undefined,
     displayFullDates = false
 ) => {
-    const startDate = DateTime.fromISO(startTime, {
-        setZone: true,
-    }).toLocaleString(displayFullDates ? DATE_FORMAT_LONG : DATE_FORMAT)
+    const startDate = toEventDateTime(startTime).toLocaleString(
+        displayFullDates ? DATE_FORMAT_LONG : DATE_FORMAT
+    )
 
-    const startHour = DateTime.fromISO(startTime, { setZone: true })
+    const startHour = toEventDateTime(startTime)
         .setZone('local', { keepLocalTime: true })
         .toLocaleString(DateTime.TIME_SIMPLE)
 

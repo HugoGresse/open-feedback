@@ -48,11 +48,20 @@ export const formatTalksWithScheduledForHoverboardv2 = (
     return formatedTalks
 }
 
+/**
+ * Parses a talk date-time in the event's time zone: the offset stored in the
+ * ISO string (e.g. `+02:00`), not the viewer's. The talk list and the talk
+ * page both use it, so a talk is listed under the day its page shows.
+ */
+export const toEventDateTime = (iso: string) =>
+    DateTime.fromISO(iso, { setZone: true })
+
+/** The talk's day in the event's time zone, yyyy-MM-dd, or TALK_NO_DATE. */
 export const getDateFromStartTime = (startTime: string | null | undefined) => {
     if (!startTime) {
         return TALK_NO_DATE
     }
-    const dateTime = DateTime.fromISO(startTime)
+    const dateTime = toEventDateTime(startTime)
     if (dateTime.isValid) {
         return dateTime.toFormat('yyyy-MM-dd')
     }

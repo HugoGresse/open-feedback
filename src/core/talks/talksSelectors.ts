@@ -1,7 +1,7 @@
-import { getDateFromStartTime } from './talksUtils'
+import { getDateFromStartTime, toEventDateTime } from './talksUtils'
 import { getProjectSelectedDateSelector } from '../../feedback/project/projectSelectors'
 import { getSpeakersListSelector } from '../speakers/speakerSelectors'
-import { DateTime } from 'luxon'
+import type { DateTime } from 'luxon'
 import { createAppSelector, type RootState } from '../../store'
 import type { Talk, TalksMap } from '../models'
 
@@ -141,14 +141,10 @@ export const getCurrentTalksGroupByTrackSelector = createAppSelector(
             acc[trackTitle].push({
                 ...talk,
                 startTimeLuxon: talk.startTime
-                    ? DateTime.fromISO(talk.startTime, {
-                          setZone: true,
-                      })
+                    ? toEventDateTime(talk.startTime)
                     : null,
                 endTimeLuxon: talk.endTime
-                    ? DateTime.fromISO(talk.endTime, {
-                          setZone: true,
-                      })
+                    ? toEventDateTime(talk.endTime)
                     : null,
             })
 

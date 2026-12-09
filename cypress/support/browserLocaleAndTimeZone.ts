@@ -1,8 +1,9 @@
 // The specs assert dates the app formats with the browser's locale ("Friday,
-// June 28", "December 2026"), and the talk list groups talks by the browser's
-// local day. Without this, both follow the machine running the tests: a French
-// macOS makes Electron render "vendredi 28 juin", and a time zone such as
-// Pacific/Honolulu moves the June 28 talk to June 27. Pin both for every test.
+// June 28", "December 2026"). Without this, they follow the machine running
+// the tests: a French macOS makes Electron render "vendredi 28 juin". The
+// feedback app shows talk dates in the event's time zone, whatever the
+// browser's, but admin pages and date pickers still use the browser's time
+// zone: pin both for every test, so no assertion depends on the machine.
 //
 // It runs before each test, so after any describe-level before() hook: a
 // before() hook that renders dates would not be pinned yet.
