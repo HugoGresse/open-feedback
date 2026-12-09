@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
     decide,
     findReminderIssue,
-    ISSUE_MARKER,
     issueBody,
+    issueMarker,
     issueTitle,
     majorOf,
     parsePinnedVersion,
@@ -86,8 +86,22 @@ describe('decide', () => {
             body: issueBody({ ...behind, repositoryUrl }),
         })
         expect(decision.action === 'open' && decision.body).toContain(
-            ISSUE_MARKER
+            '<!-- chrome-for-testing-pin pinned=158.0.8127.107 stable=159.0.8154.59 -->'
         )
+    })
+
+    it('says so when the pin is ahead of stable', () => {
+        expect(
+            decide({
+                pinned: '160.0.8200.1',
+                stable: '159.0.8154.59',
+                issue: undefined,
+                repositoryUrl,
+            })
+        ).toEqual({
+            action: 'none',
+            reason: 'Pinned 160.0.8200.1 is not behind stable 159.0.8154.59.',
+        })
     })
 
     it('leaves an up-to-date issue alone', () => {
@@ -95,6 +109,16 @@ describe('decide', () => {
             number: 7,
             title: issueTitle(behind.pinned, behind.stable),
             body: issueBody({ ...behind, repositoryUrl }),
+        }
+        expect(decide({ ...behind, issue, repositoryUrl }).action).toBe('none')
+    })
+
+    it('keeps edits people made while the versions are unchanged', () => {
+        const issue = {
+            number: 7,
+            title: 'Blocked by Cypress',
+            // Saved from the web UI: CRLF line endings and a note.
+            body: `${issueBody({ ...behind, repositoryUrl }).replaceAll('\n', '\r\n')}\r\nWaiting for Cypress 16.6.`,
         }
         expect(decide({ ...behind, issue, repositoryUrl }).action).toBe('none')
     })
@@ -124,7 +148,11 @@ describe('decide', () => {
             decide({
                 pinned: '159.0.8154.59',
                 stable: '159.0.8154.59',
-                issue: { number: 7, title: 'old', body: ISSUE_MARKER },
+                issue: {
+                    number: 7,
+                    title: 'old',
+                    body: issueMarker('158.0.8127.107', '159.0.8154.59'),
+                },
                 repositoryUrl,
             })
         ).toMatchObject({ action: 'close', issueNumber: 7 })
@@ -133,17 +161,18 @@ describe('decide', () => {
 
 describe('findReminderIssue', () => {
     it('picks the oldest open issue with the marker, never a PR', () => {
+        const marker = issueMarker('158.0.8127.107', '159.0.8154.59')
         expect(
             findReminderIssue([
-                { number: 12, title: 'dup', body: `${ISSUE_MARKER}\nx` },
+                { number: 12, title: 'dup', body: `${marker}\nx` },
                 {
                     number: 3,
                     title: 'pr',
-                    body: ISSUE_MARKER,
+                    body: marker,
                     pull_request: {},
                 },
                 { number: 5, title: 'other', body: 'unrelated' },
-                { number: 9, title: 'reminder', body: `${ISSUE_MARKER}\ny` },
+                { number: 9, title: 'reminder', body: `${marker}\ny` },
                 { number: 1, title: 'empty', body: null },
             ])?.number
         ).toBe(9)

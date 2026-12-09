@@ -2,8 +2,9 @@
 // in the E2E workflow falls a major behind the stable channel.
 // Run by .github/workflows/chrome-for-testing-pin.yml with Node's type
 // stripping (no install step):
-//   GITHUB_REPOSITORY=owner/repo DRY_RUN=true node .github/scripts/checkChromePin.ts
-// DRY_RUN=true only reads (no token needed for a public repository).
+//   GITHUB_REPOSITORY=owner/repo node .github/scripts/checkChromePin.ts
+// It only reads unless DRY_RUN=false, which the workflow sets for its live runs
+// (no token needed to read a public repository).
 
 import { appendFile, readFile } from 'node:fs/promises'
 import {
@@ -25,10 +26,13 @@ const repository = env.GITHUB_REPOSITORY
 if (!repository) {
     throw new Error('GITHUB_REPOSITORY (owner/repo) is required')
 }
-const dryRun = env.DRY_RUN === 'true'
+// Fails closed: any value but "false" (or none) is a dry run.
+const dryRun = env.DRY_RUN !== 'false'
 const token = env.GITHUB_TOKEN
-if (!dryRun && !token) {
-    throw new Error('GITHUB_TOKEN is required unless DRY_RUN=true')
+if (!dryRun && (!token || env.GITHUB_ACTIONS !== 'true')) {
+    // The issue is found again by its author, github-actions[bot]: an issue
+    // opened with any other token would never be updated or closed.
+    throw new Error('DRY_RUN=false needs GitHub Actions and its GITHUB_TOKEN')
 }
 const apiUrl = env.GITHUB_API_URL ?? 'https://api.github.com'
 const repositoryUrl = `${env.GITHUB_SERVER_URL ?? 'https://github.com'}/${repository}`
@@ -106,10 +110,8 @@ const apply = async (decision: Decision) => {
             return updated.html_url
         }
         case 'close': {
-            await github(`/issues/${decision.issueNumber}/comments`, {
-                method: 'POST',
-                body: JSON.stringify({ body: decision.comment }),
-            })
+            // Closed first: if the comment then fails, the next run does not
+            // find the issue again and comment twice.
             const closed = (await github(`/issues/${decision.issueNumber}`, {
                 method: 'PATCH',
                 body: JSON.stringify({
@@ -117,6 +119,10 @@ const apply = async (decision: Decision) => {
                     state_reason: 'completed',
                 }),
             })) as { html_url: string }
+            await github(`/issues/${decision.issueNumber}/comments`, {
+                method: 'POST',
+                body: JSON.stringify({ body: decision.comment }),
+            })
             return closed.html_url
         }
         case 'none':
@@ -124,16 +130,22 @@ const apply = async (decision: Decision) => {
     }
 }
 
-const describe = (decision: Decision) => {
+const describe = (decision: Decision, dryRun: boolean) => {
+    const verb = (action: string) =>
+        dryRun
+            ? `Dry run, would ${action}`
+            : `${action[0].toUpperCase()}${action.slice(1)}`
     switch (decision.action) {
         case 'open':
-            return `open an issue "${decision.title}"`
+            return verb(`open an issue "${decision.title}"`)
         case 'update':
-            return `update issue #${decision.issueNumber} to "${decision.title}"`
+            return verb(
+                `update issue #${decision.issueNumber} to "${decision.title}"`
+            )
         case 'close':
-            return `close issue #${decision.issueNumber}`
+            return verb(`close issue #${decision.issueNumber}`)
         case 'none':
-            return `nothing to do: ${decision.reason}`
+            return `Nothing to do: ${decision.reason}`
     }
 }
 
@@ -146,7 +158,7 @@ log('reminder issue', { number: issue?.number ?? null })
 
 const decision = decide({ pinned, stable, issue, repositoryUrl })
 const url = dryRun ? undefined : await apply(decision)
-const summary = `${dryRun ? 'Dry run, would ' : ''}${describe(decision)}${url ? ` (${url})` : ''}`
+const summary = `${describe(decision, dryRun)}${url ? ` (${url})` : ''}`
 log(summary, { action: decision.action, dryRun })
 
 if (env.GITHUB_STEP_SUMMARY) {

@@ -72,6 +72,13 @@ jobs:
             - name: build functions/
               working-directory: ./functions
               run: npm run build
+            # scripts/ is never deployed, but Dependabot bumps its packages.
+            - name: scripts npm install (ci)
+              working-directory: ./scripts
+              run: npm ci
+            - name: typecheck scripts/
+              working-directory: ./scripts
+              run: npm run typecheck
             # Pinned by its own lockfile, so its tree stays out of the app's
             # installs (and out of the deploy jobs).
             - name: install lighthouse ci

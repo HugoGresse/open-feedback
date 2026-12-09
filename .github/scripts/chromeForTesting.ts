@@ -4,8 +4,14 @@
 export const E2E_WORKFLOW_PATH = '.github/workflows/test-e2e.yml'
 export const LAST_KNOWN_GOOD_VERSIONS_URL =
     'https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json'
-// Hidden in the issue body: finds the reminder issue again on the next run.
-export const ISSUE_MARKER = '<!-- chrome-for-testing-pin -->'
+// Hidden first line of the issue body: finds the reminder issue again on the
+// next run and records the versions it was written for, so the issue is only
+// rewritten when they change (edits by people stay until then).
+const MARKER_PREFIX = '<!-- chrome-for-testing-pin'
+const MARKER = /<!-- chrome-for-testing-pin pinned=(\S+) stable=(\S+) -->/
+
+export const issueMarker = (pinned: string, stable: string): string =>
+    `${MARKER_PREFIX} pinned=${pinned} stable=${stable} -->`
 
 const VERSION = /^\d+\.\d+\.\d+\.\d+$/
 
@@ -61,7 +67,7 @@ export const issueBody = ({
     repositoryUrl: string
 }): string => {
     const e2eWorkflow = `${repositoryUrl}/blob/HEAD/${E2E_WORKFLOW_PATH}`
-    return `${ISSUE_MARKER}
+    return `${issueMarker(pinned, stable)}
 The E2E workflow pins Chrome for Testing **${pinned}** (\`CHROME_VERSION\` in [\`${E2E_WORKFLOW_PATH}\`](${e2eWorkflow})). The latest stable is **${stable}**.
 
 The pin keeps the 3 parallel Cypress containers on the same Chrome, which Cypress Cloud requires. It does not move by itself, and Dependabot cannot bump it. To bump it:
@@ -70,7 +76,7 @@ The pin keeps the 3 parallel Cypress containers on the same Chrome, which Cypres
 2. Set \`CHROME_VERSION: ${stable}\` in \`${E2E_WORKFLOW_PATH}\` (versions: [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/)).
 3. Open a PR: its E2E run is the check.
 
-This issue is opened, updated and closed by the weekly \`chrome-for-testing-pin\` workflow. It closes once the pinned major catches up with stable.
+This issue is opened, updated and closed by the weekly [\`chrome-for-testing-pin\`](${repositoryUrl}/blob/HEAD/.github/workflows/chrome-for-testing-pin.yml) workflow. It closes once the pinned major catches up with stable; closed by hand, it opens again on the next run while the pin is behind.
 `
 }
 
@@ -95,7 +101,7 @@ export const decide = ({
               }
             : {
                   action: 'none',
-                  reason: `Pinned ${pinned} is on the stable major (${stable}).`,
+                  reason: `Pinned ${pinned} is not behind stable ${stable}.`,
               }
     }
     const title = issueTitle(pinned, stable)
@@ -103,7 +109,8 @@ export const decide = ({
     if (!issue) {
         return { action: 'open', title, body }
     }
-    if (issue.title === title && issue.body === body) {
+    const written = MARKER.exec(issue.body ?? '')
+    if (written?.[1] === pinned && written[2] === stable) {
         return {
             action: 'none',
             reason: `Issue #${issue.number} is up to date.`,
@@ -119,5 +126,5 @@ export const findReminderIssue = (
 ): Issue | undefined =>
     issues
         .filter((issue) => !issue.pull_request)
-        .filter((issue) => issue.body?.includes(ISSUE_MARKER))
+        .filter((issue) => issue.body?.includes(MARKER_PREFIX))
         .sort((a, b) => a.number - b.number)[0]
