@@ -36,6 +36,7 @@
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.4",
+        "@firebase/logger": "^0.5.2",
         "@types/har-format": "^1.2.16",
         "firebase-functions-test": "^3.5.0",
         "firestore-vitest": "^0.20.2",
