@@ -5,7 +5,13 @@ import type { Project } from '../types/Project'
 export const getProject = async (
     projectId: string | null
 ): Promise<Project> => {
-    if (!projectId || projectId.length <= 0) {
+    // doc() accepts a path: "X/userVotes/Y" would read another doc, and the
+    // returned id would be "Y".
+    if (
+        typeof projectId !== 'string' ||
+        !projectId ||
+        projectId.includes('/')
+    ) {
         throw new functions.https.HttpsError(
             'invalid-argument',
             'Missing required parameters.'

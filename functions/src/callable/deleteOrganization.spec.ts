@@ -14,6 +14,7 @@ const fake = vi.hoisted(() => ({
     recursiveDeletes: [] as string[],
     writerDeletes: [] as string[],
     storagePrefixes: [] as string[],
+    existingDocs: [] as string[],
     deleteFiles: vi.fn(),
 }))
 
@@ -62,17 +63,23 @@ vi.mock('firebase-admin', () => {
     const db = {
         collection: (name: string) => ({
             ...query(name),
-            doc: (id: string) => `${name}/${id}`,
+            doc: (id: string) => ({
+                path: `${name}/${id}`,
+                get: async () => ({
+                    exists: fake.existingDocs.includes(`${name}/${id}`),
+                }),
+            }),
         }),
         runTransaction: async (
             callback: (transaction: unknown) => Promise<void>
         ) =>
             callback({
                 get: (q: { get: () => Promise<unknown> }) => q.get(),
-                delete: (ref: string) => fake.transactionDeletes.push(ref),
+                delete: (ref: { path: string }) =>
+                    fake.transactionDeletes.push(ref.path),
             }),
-        recursiveDelete: async (ref: string) => {
-            fake.recursiveDeletes.push(ref)
+        recursiveDelete: async (ref: { path: string }) => {
+            fake.recursiveDeletes.push(ref.path)
         },
         bulkWriter: () => ({
             delete: async (ref: string) => {
@@ -95,6 +102,7 @@ const callDelete = async (data: unknown, uid: string | null = 'owner') =>
 
 beforeEach(() => {
     fake.organization = { ownerUserId: 'owner', name: 'Org' }
+    fake.existingDocs = []
     fake.projectIds = []
     fake.inviteIds = []
     fake.queries = []
@@ -135,6 +143,24 @@ describe('deleteOrganization', () => {
             'organizations/org1/',
             'uploads/org1/',
         ])
+    })
+
+    it('keeps the legacy folder of an event with the same id', async () => {
+        fake.existingDocs = ['projects/org1']
+
+        await expect(callDelete({ organizationId: 'org1' })).resolves.toBe(
+            'Delete successful'
+        )
+        expect(fake.storagePrefixes).toEqual(['organizations/org1/'])
+    })
+
+    it('refuses a path to another doc before reading anything', async () => {
+        await expect(
+            callDelete({ organizationId: 'org1/private/x' })
+        ).rejects.toMatchObject({ code: 'invalid-argument' })
+        expect(fake.queries).toEqual([])
+        expect(fake.transactionDeletes).toEqual([])
+        expect(fake.deleteFiles).not.toHaveBeenCalled()
     })
 
     it('refuses while the organization still has events', async () => {
