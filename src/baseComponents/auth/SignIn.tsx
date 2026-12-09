@@ -11,6 +11,7 @@ import { PhoneSignIn } from './PhoneSignIn.tsx'
 import { useSignInAction } from './useSignInAction.ts'
 import {
     completeRedirectSignIn,
+    currentPermanentUser,
     signInWithGithub,
     signInWithGoogle,
 } from './signInActions.ts'
@@ -20,7 +21,7 @@ import {
     type PendingLink,
     takePendingLink,
 } from './accountLinking.ts'
-import { whileLinkingAccount } from './linkingGate.ts'
+import { readStoredPendingLink, whileLinkingAccount } from './linkingGate.ts'
 import { LinkAccount, type UnlinkedSignIn } from './LinkAccount.tsx'
 
 const methods: SignInMethod[] = ['google', 'github', 'email', 'phone']
@@ -47,6 +48,7 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
     const [link, setLink] = useState<{
         pending: PendingLink
         initialResult?: UnlinkedSignIn
+        initialError?: unknown
     } | null>(null)
     // Until Auth has restored the stored session, the current user (signed in
     // or anonymous, to upgrade) is unknown: no form before that
@@ -64,47 +66,58 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
                 return
             }
             setReady(true)
-            run(() =>
-                linkOnAccountExists(() =>
-                    whileLinkingAccount(async () => {
-                        // A linking step that left for a redirect
-                        const pending = takePendingLink()
-                        const user = await completeRedirectSignIn().catch(
-                            (error: unknown) => {
-                                if (!pending) {
-                                    throw error
-                                }
-                                // Back to the linking step, to try again
-                                // biome-ignore lint/suspicious/noConsole: intentional log
-                                console.warn('Sign-in to link failed', error)
-                                return null
-                            }
-                        )
-                        if (!pending) {
-                            if (user) {
-                                onSignIn(user)
-                            }
-                            return
-                        }
-                        if (!user) {
-                            setLink({ pending })
-                            return
-                        }
-                        const result = await linkPendingCredential(
-                            user,
-                            pending
-                        )
-                        if (result.status === 'linked') {
-                            onSignIn(result.user)
-                        } else {
-                            if (result.status === 'linkFailed') {
-                                // biome-ignore lint/suspicious/noConsole: intentional log
-                                console.warn('Could not link', result.error)
-                            }
-                            setLink({ pending, initialResult: result })
+            if (readStoredPendingLink() === null) {
+                run(() =>
+                    linkOnAccountExists(async () => {
+                        const user = await completeRedirectSignIn()
+                        if (user) {
+                            onSignIn(user)
                         }
                     })
                 )
+                return
+            }
+            // A linking step that left for a redirect (or was interrupted):
+            // the login components skip users until it is settled here
+            run(() =>
+                whileLinkingAccount(async () => {
+                    const pending = takePendingLink()
+                    let error: unknown = null
+                    const user = await completeRedirectSignIn().catch(
+                        (caught: unknown) => {
+                            error = caught
+                            return null
+                        }
+                    )
+                    // Without a redirect result, the user may already be
+                    // signed in (the page reloaded during the step)
+                    const signedIn = user ?? currentPermanentUser()
+                    if (!pending) {
+                        if (signedIn) {
+                            onSignIn(signedIn)
+                        }
+                        if (error) {
+                            throw error
+                        }
+                        return
+                    }
+                    const result =
+                        signedIn &&
+                        (await linkPendingCredential(signedIn, pending))
+                    if (result?.status === 'linked') {
+                        onSignIn(result.user)
+                        return
+                    }
+                    if (result?.status === 'linkFailed') {
+                        // biome-ignore lint/suspicious/noConsole: intentional log
+                        console.warn('Could not link', result.error)
+                    }
+                    setLink({
+                        pending,
+                        initialResult: result ?? undefined,
+                        initialError: error,
+                    })
+                })
             )
         })
         return () => {
@@ -134,6 +147,7 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
                 key={link.pending.email}
                 pending={link.pending}
                 initialResult={link.initialResult}
+                initialError={link.initialError}
                 onSignIn={onSignIn}
                 onCancel={() => setLink(null)}
             />

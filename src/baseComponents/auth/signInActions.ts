@@ -38,7 +38,9 @@ import {
     linkMethods,
     type PendingLink,
     pendingLinkFromError,
+    savePendingLink,
     signInAndLink,
+    takePendingLink,
 } from './accountLinking.ts'
 
 const currentAnonymousUser = () => {
@@ -65,14 +67,23 @@ const takeRedirectProvider = (): OAuthProviderId | null => {
     }
 }
 
+/** The signed-in user, unless there is none or it is anonymous */
+export const currentPermanentUser = (): User | null => {
+    const user = authProvider.currentUser
+    return user && !user.isAnonymous ? user : null
+}
+
 /**
  * Popup sign-in, upgrading an anonymous user. When the popup is blocked (in-app
- * browsers), the same sign-in continues as a redirect: this resolves with null
- * as the page leaves, and completeRedirectSignIn finishes it on return.
+ * browsers), the same sign-in continues as a redirect (`beforeRedirect` runs
+ * first): the page leaves, and completeRedirectSignIn finishes it on return.
  */
 const signInWithOAuth = async (
     providerId: OAuthProviderId,
-    { loginHint }: { loginHint?: string } = {}
+    {
+        loginHint,
+        beforeRedirect,
+    }: { loginHint?: string; beforeRedirect?: () => void } = {}
 ): Promise<User | null> => {
     const { create, credentialFromError } = oauthProviders[providerId]
     const provider = create()
@@ -101,6 +112,8 @@ const signInWithOAuth = async (
         } catch {
             throw error
         }
+        beforeRedirect?.()
+        // Never settles: the page leaves
         await (anonymousUser
             ? linkWithRedirect(anonymousUser, provider)
             : signInWithRedirect(authProvider, provider))
@@ -167,24 +180,32 @@ export const existingAccountMethods = async (
 
 /**
  * Signs in to the existing account of a pending link with one of its
- * methods, then adds the pending credential to it. Null when it continues as
- * a redirect: SignIn finishes it on return.
+ * methods, then adds the pending credential to it. A blocked popup continues
+ * as a redirect with the pending link stored: SignIn finishes it on return.
  */
 export const signInToLinkAccount = (
     pending: PendingLink,
     method: LinkMethod,
     password = ''
 ): Promise<LinkResult | null> =>
-    signInAndLink(pending, () => {
-        switch (method) {
-            case 'google':
-                return signInWithOAuth('google.com', {
-                    loginHint: pending.email,
-                })
-            case 'github':
-                return signInWithOAuth('github.com')
-            case 'email':
-                return signInWithEmail(pending.email, password)
+    signInAndLink(pending, async () => {
+        const options = { beforeRedirect: () => savePendingLink(pending) }
+        try {
+            switch (method) {
+                case 'google':
+                    return await signInWithOAuth('google.com', {
+                        ...options,
+                        loginHint: pending.email,
+                    })
+                case 'github':
+                    return await signInWithOAuth('github.com', options)
+                case 'email':
+                    return await signInWithEmail(pending.email, password)
+            }
+        } catch (error) {
+            // The redirect did not start after all
+            takePendingLink()
+            throw error
         }
     })
 

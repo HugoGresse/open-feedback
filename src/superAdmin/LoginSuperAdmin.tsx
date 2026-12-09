@@ -25,8 +25,10 @@ const SignIn = lazy(() =>
 )
 
 export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
-    const [loggedInUser, setUser] = useState<{ uid: string } | null>(
-        authProvider.currentUser
+    // A linking step still running (or back from its redirect) is finished
+    // by the sign-in form, which reports the user
+    const [loggedInUser, setUser] = useState<{ uid: string } | null>(() =>
+        isLinkingAccount() ? null : authProvider.currentUser
     )
     const isSuperAdmin = useIsSuperAdmin(loggedInUser)
 

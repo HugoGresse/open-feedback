@@ -7,6 +7,7 @@ import {
     linkPendingCredential,
     type PendingLink,
     pendingLinkFromError,
+    savePendingLink,
     signInAndLink,
     takePendingLink,
 } from './accountLinking'
@@ -104,9 +105,9 @@ describe('linkMethods', () => {
         ])
     })
 
-    test('all methods when Firebase only knows the pending one', () => {
-        expect(linkMethods(['github.com'], 'github.com')).toEqual([
-            'google',
+    test('the pending one when the account only has it', () => {
+        expect(linkMethods(['github.com'], 'github.com')).toEqual(['github'])
+        expect(linkMethods(['github.com', 'password'], 'github.com')).toEqual([
             'email',
         ])
     })
@@ -189,19 +190,8 @@ describe('signInAndLink', () => {
         expect(result).toEqual({ status: 'linked', user: existing })
         expect(steps).toEqual(['signIn linking=true', 'link linking=true'])
         expect(isLinkingAccount()).toBe(false)
-        expect(takePendingLink()).toBeNull()
-    })
-
-    test('keeps the pending link for a redirect', async () => {
-        const result = await signInAndLink(pending, async () => null)
-
-        expect(result).toBeNull()
-        expect(isLinkingAccount()).toBe(true)
-        const stored = takePendingLink()
-        expect(stored?.email).toBe(pending.email)
-        expect(stored?.providerId).toBe('github.com')
-        expect(stored?.credential.accessToken).toBe('github-token')
-        expect(isLinkingAccount()).toBe(false)
+        // The tokens are stored only for a redirect
+        expect(storage.size).toBe(0)
     })
 
     test('a failed sign-in leaves nothing behind', async () => {
@@ -217,7 +207,20 @@ describe('signInAndLink', () => {
     })
 })
 
-describe('takePendingLink', () => {
+describe('savePendingLink and takePendingLink', () => {
+    test('keep the pending link through a redirect', () => {
+        savePendingLink(pending)
+        expect(isLinkingAccount()).toBe(true)
+
+        const stored = takePendingLink()
+
+        expect(stored?.email).toBe(pending.email)
+        expect(stored?.providerId).toBe('github.com')
+        expect(stored?.credential.accessToken).toBe('github-token')
+        expect(isLinkingAccount()).toBe(false)
+        expect(takePendingLink()).toBeNull()
+    })
+
     test('drops an unreadable entry', () => {
         storage.set('openfeedback.pendingAccountLink', '{"email":1}')
 

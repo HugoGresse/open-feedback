@@ -91,7 +91,12 @@ export const Login = memo(({ children }: LoginProps) => {
                 }
                 if (user) {
                     onUser(user)
-                } else if (hadUser.current) {
+                    return
+                }
+                // Signed out: the next sign-in of the same user is new, the
+                // sign-in form may be the only one to report it (linking)
+                handled.current = null
+                if (hadUser.current) {
                     // Checking hadUser prevent signOut if the is no user to signOut currently.
                     // It may happen with the listener is first attached, no user is logged in, and this method is called.
                     // It also prevent the inviteId to be remove from the url.

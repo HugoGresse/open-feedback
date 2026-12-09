@@ -74,8 +74,11 @@ const linkMethodByProvider: Record<OAuthProviderId, LinkMethod> = {
 
 /**
  * The methods to offer for signing in to the existing account: the ones
- * `fetchSignInMethodsForEmail` returned, or all of them (except the pending
- * one) when it returned none, as it does with email enumeration protection.
+ * `fetchSignInMethodsForEmail` returned, without the pending one, or all of
+ * them (except the pending one) when it returned none, as it does with email
+ * enumeration protection. When the account only has the pending provider
+ * (another account of it, e.g. a second GitHub account with the same email),
+ * that one is offered: the link then fails, but the user can sign in.
  */
 export const linkMethods = (
     signInMethods: string[],
@@ -83,12 +86,15 @@ export const linkMethods = (
 ): LinkMethod[] => {
     const pending = linkMethodByProvider[pendingProviderId]
     const all: LinkMethod[] = ['google', 'github', 'email']
-    const known = all.filter(
-        (method) =>
-            method !== pending &&
-            signInMethods.some((id) => linkMethodBySignInMethod[id] === method)
+    const known = all.filter((method) =>
+        signInMethods.some((id) => linkMethodBySignInMethod[id] === method)
     )
-    return known.length > 0 ? known : all.filter((method) => method !== pending)
+    const others = (methods: LinkMethod[]) =>
+        methods.filter((method) => method !== pending)
+    if (known.length === 0) {
+        return others(all)
+    }
+    return others(known).length > 0 ? others(known) : known
 }
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase()
@@ -134,6 +140,10 @@ export const linkPendingCredential = async (
     }
 }
 
+/**
+ * Keeps the pending link through a redirect (blocked popup), for SignIn to
+ * finish on return. Only then: it holds the provider's tokens.
+ */
 export const savePendingLink = ({
     email,
     providerId,
@@ -174,10 +184,11 @@ export const takePendingLink = (): PendingLink | null => {
 }
 
 /**
- * Signs in to the existing account (`signIn`, null when it continues as a
- * redirect), then adds the pending credential to it. Resolves with null when
- * the page leaves for the redirect: the pending link is stored for the
- * return (see takePendingLink).
+ * Signs in to the existing account (`signIn`), then adds the pending
+ * credential to it. While it runs, the login components leave the user to
+ * the form (see isLinkingAccount). Null when the sign-in continued as a
+ * redirect (it then stored the pending link, see savePendingLink, and
+ * SignIn finishes on return).
  */
 export const signInAndLink = (
     pending: PendingLink,
@@ -185,18 +196,6 @@ export const signInAndLink = (
     link?: typeof linkWithCredential
 ): Promise<LinkResult | null> =>
     whileLinkingAccount(async () => {
-        savePendingLink(pending)
-        let redirecting = false
-        try {
-            const user = await signIn()
-            if (!user) {
-                redirecting = true
-                return null
-            }
-            return await linkPendingCredential(user, pending, link)
-        } finally {
-            if (!redirecting) {
-                takePendingLink()
-            }
-        }
+        const user = await signIn()
+        return user ? linkPendingCredential(user, pending, link) : null
     })

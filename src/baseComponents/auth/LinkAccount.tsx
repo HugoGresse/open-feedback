@@ -9,13 +9,16 @@ import { SignInCard } from './SignInCard.tsx'
 import { ProviderButton } from './ProviderButton.tsx'
 import { useSignInAction } from './useSignInAction.ts'
 import {
+    AccountLinkRequired,
     type LinkMethod,
     type LinkResult,
     linkMethods,
+    linkPendingCredential,
     type PendingLink,
 } from './accountLinking.ts'
 import { oauthProviders } from './oauthProviders.ts'
 import {
+    currentPermanentUser,
     existingAccountMethods,
     sendPasswordReset,
     signInToLinkAccount,
@@ -42,31 +45,47 @@ const accountName = (user: User) =>
 export const LinkAccount = ({
     pending,
     initialResult = null,
+    initialError = null,
     onSignIn,
     onCancel,
 }: {
     pending: PendingLink
     /** A linking step that returned from a redirect without linking */
     initialResult?: UnlinkedSignIn | null
+    /** Why a linking step that returned from a redirect failed */
+    initialError?: unknown
     onSignIn: (user: User) => void
     onCancel: () => void
 }) => {
     const { t } = useTranslation()
-    const [methods, setMethods] = useState(() =>
-        linkMethods([], pending.providerId)
-    )
-    const [step, setStep] = useState<'choose' | 'password' | 'resetSent'>(
-        'choose'
-    )
+    // Null until Firebase answered: a click before that could pick a method
+    // the account does not have, and sign in (or create) another account
+    const [methods, setMethods] = useState<LinkMethod[] | null>(null)
+    const [step, setStep] = useState<
+        'choose' | 'password' | 'reset' | 'resetSent'
+    >('choose')
     const [password, setPassword] = useState('')
     const [unlinked, setUnlinked] = useState<UnlinkedSignIn | null>(
         initialResult
     )
-    const { busy, error, setError, run } = useSignInAction({
+    const { busy, error, setError, run, fail } = useSignInAction({
         password: step === 'password',
     })
     const provider = oauthProviders[pending.providerId].name
     const { email } = pending
+
+    // The method chosen is not on the account either: another conflict
+    const showError = (caught: unknown) =>
+        caught instanceof AccountLinkRequired
+            ? setError(t('auth.signIn.link.notThisMethod', { email }))
+            : fail(caught)
+
+    useEffect(() => {
+        if (initialError) {
+            showError(initialError)
+        }
+        // The error of the redirect, once
+    }, [])
 
     useEffect(() => {
         let mounted = true
@@ -86,23 +105,43 @@ export const LinkAccount = ({
         setStep(next)
     }
 
+    const settle = (result: LinkResult) => {
+        if (result.status === 'linked') {
+            onSignIn(result.user)
+            return
+        }
+        if (result.status === 'linkFailed') {
+            // biome-ignore lint/suspicious/noConsole: the message shown is generic
+            console.warn('Could not link the account', result.error)
+        }
+        setUnlinked(result)
+        setStep('choose')
+    }
+
     const signInWith = (method: LinkMethod) =>
         run(async () => {
-            const result = await signInToLinkAccount(pending, method, password)
-            if (!result) {
-                // The page leaves for a redirect, SignIn finishes on return
-                return
+            try {
+                const result = await signInToLinkAccount(
+                    pending,
+                    method,
+                    password
+                )
+                if (result) {
+                    settle(result)
+                }
+            } catch (caught) {
+                // The login components skip users while the step runs: one
+                // signed in meanwhile (in another tab) is settled here
+                const current = currentPermanentUser()
+                if (current && current.uid !== unlinked?.user.uid) {
+                    const result = await linkPendingCredential(current, pending)
+                    settle(result)
+                    if (result.status === 'linked') {
+                        return
+                    }
+                }
+                showError(caught)
             }
-            if (result.status === 'linked') {
-                onSignIn(result.user)
-                return
-            }
-            if (result.status === 'linkFailed') {
-                // biome-ignore lint/suspicious/noConsole: the message shown is generic
-                console.warn('Could not link the account', result.error)
-            }
-            setUnlinked(result)
-            setStep('choose')
         })
 
     const errorText = error && (
@@ -162,16 +201,55 @@ export const LinkAccount = ({
                         component="button"
                         type="button"
                         disabled={busy}
-                        onClick={() =>
-                            run(async () => {
-                                await sendPasswordReset(email)
-                                goTo('resetSent')
-                            })
-                        }
+                        onClick={() => goTo('reset')}
                     >
                         {t('auth.signIn.troubleSigningIn')}
                     </Link>
                 </Typography>
+            </SignInCard>
+        )
+    }
+
+    if (step === 'reset') {
+        return (
+            <SignInCard
+                key={step}
+                title={t('auth.signIn.recoverPassword')}
+                onSubmit={() =>
+                    run(async () => {
+                        await sendPasswordReset(email)
+                        goTo('resetSent')
+                    })
+                }
+                actions={
+                    <>
+                        <Button
+                            onClick={() => goTo('password')}
+                            disabled={busy}
+                        >
+                            {t('auth.signIn.cancel')}
+                        </Button>
+                        <Button
+                            type="submit"
+                            variant="contained"
+                            disabled={busy}
+                        >
+                            {t('auth.signIn.send')}
+                        </Button>
+                    </>
+                }
+            >
+                <Typography fontSize={14}>
+                    {t('auth.signIn.recoverPasswordHelp')}
+                </Typography>
+                <TextField
+                    label={t('auth.signIn.email')}
+                    type="email"
+                    value={email}
+                    inputProps={{ readOnly: true }}
+                    fullWidth
+                />
+                {errorText}
             </SignInCard>
         )
     }
@@ -197,7 +275,8 @@ export const LinkAccount = ({
 
     // Signed in to the right account, the credential could not be added: the
     // user can only go on. Signed in to another account: try again, or go on
-    // with it.
+    // with it. No way back to the provider list then: it would leave a
+    // signed-in user the app was not told about.
     const canRetry = unlinked?.status !== 'linkFailed'
     return (
         <SignInCard
@@ -222,9 +301,11 @@ export const LinkAccount = ({
                 )
             }
         >
-            <Typography fontSize={14}>
-                {t('auth.signIn.link.explanation', { email, provider })}
-            </Typography>
+            {canRetry && (
+                <Typography fontSize={14}>
+                    {t('auth.signIn.link.explanation', { email, provider })}
+                </Typography>
+            )}
             {unlinked && (
                 <Typography color="error" fontSize={14} role="alert">
                     {unlinked.status === 'wrongAccount'
@@ -237,19 +318,21 @@ export const LinkAccount = ({
                 </Typography>
             )}
             {canRetry &&
-                methods.map((method) => (
-                    <ProviderButton
-                        key={method}
-                        method={method}
-                        label={t(labelKeys[method])}
-                        disabled={busy}
-                        onClick={() =>
-                            method === 'email'
-                                ? goTo('password')
-                                : signInWith(method)
-                        }
-                    />
-                ))}
+                (methods ?? linkMethods([], pending.providerId)).map(
+                    (method) => (
+                        <ProviderButton
+                            key={method}
+                            method={method}
+                            label={t(labelKeys[method])}
+                            disabled={busy || !methods}
+                            onClick={() =>
+                                method === 'email'
+                                    ? goTo('password')
+                                    : signInWith(method)
+                            }
+                        />
+                    )
+                )}
             {errorText}
         </SignInCard>
     )

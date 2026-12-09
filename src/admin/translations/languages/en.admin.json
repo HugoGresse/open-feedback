@@ -61,7 +61,8 @@
                 "signInTo": "Sign in to add {{provider}}",
                 "wrongAccount": "You signed in as {{account}}, not {{email}}: {{provider}} was not added. Sign in with the account of {{email}}, or continue as {{account}}.",
                 "linkFailed": "You are signed in, but {{provider}} could not be added to your account.",
-                "continueAs": "Continue as {{account}}"
+                "continueAs": "Continue as {{account}}",
+                "notThisMethod": "This method isn't on the account of {{email}} either. Try another one."
             }
         }
     },
