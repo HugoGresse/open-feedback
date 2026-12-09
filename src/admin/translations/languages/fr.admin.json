@@ -54,6 +54,14 @@
                 "unknown": "Une erreur s'est produite. Veuillez réessayer.",
                 "missingPassword": "Saisissez votre mot de passe",
                 "captchaFailed": "La vérification reCAPTCHA a échoué, réessayez"
+            },
+            "link": {
+                "title": "Vous avez déjà un compte",
+                "explanation": "{{email}} a déjà un compte qui utilise une autre méthode de connexion. Connectez-vous avec celle-ci pour ajouter {{provider}} à ce compte.",
+                "signInTo": "Connectez-vous pour ajouter {{provider}}",
+                "wrongAccount": "Vous êtes connecté en tant que {{account}}, et non {{email}} : {{provider}} n'a pas été ajouté. Connectez-vous avec le compte de {{email}}, ou continuez en tant que {{account}}.",
+                "linkFailed": "Vous êtes connecté, mais {{provider}} n'a pas pu être ajouté à votre compte.",
+                "continueAs": "Continuer en tant que {{account}}"
             }
         }
     },

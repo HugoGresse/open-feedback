@@ -14,6 +14,14 @@ import {
     signInWithGithub,
     signInWithGoogle,
 } from './signInActions.ts'
+import {
+    AccountLinkRequired,
+    linkPendingCredential,
+    type PendingLink,
+    takePendingLink,
+} from './accountLinking.ts'
+import { whileLinkingAccount } from './linkingGate.ts'
+import { LinkAccount, type UnlinkedSignIn } from './LinkAccount.tsx'
 
 const methods: SignInMethod[] = ['google', 'github', 'email', 'phone']
 
@@ -27,6 +35,8 @@ const labelKeys: Record<SignInMethod, string> = {
 /**
  * Sign-in with Google, GitHub, email and password or phone, on modular
  * `firebase/auth`. An anonymous user is upgraded (see upgradeAnonymousUser).
+ * A popup sign-in whose email has an account with another method links to
+ * it once the user signed in to it (see LinkAccount).
  *
  * `onSignIn` gets the signed-in user: linking an anonymous user keeps its uid,
  * so onAuthStateChanged does not report it.
@@ -34,6 +44,10 @@ const labelKeys: Record<SignInMethod, string> = {
 export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
     const { t } = useTranslation()
     const [form, setForm] = useState<'email' | 'phone' | null>(null)
+    const [link, setLink] = useState<{
+        pending: PendingLink
+        initialResult?: UnlinkedSignIn
+    } | null>(null)
     // Until Auth has restored the stored session, the current user (signed in
     // or anonymous, to upgrade) is unknown: no form before that
     const [ready, setReady] = useState(false)
@@ -50,12 +64,48 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
                 return
             }
             setReady(true)
-            run(async () => {
-                const user = await completeRedirectSignIn()
-                if (user) {
-                    onSignIn(user)
-                }
-            })
+            run(() =>
+                linkOnAccountExists(() =>
+                    whileLinkingAccount(async () => {
+                        // A linking step that left for a redirect
+                        const pending = takePendingLink()
+                        const user = await completeRedirectSignIn().catch(
+                            (error: unknown) => {
+                                if (!pending) {
+                                    throw error
+                                }
+                                // Back to the linking step, to try again
+                                // biome-ignore lint/suspicious/noConsole: intentional log
+                                console.warn('Sign-in to link failed', error)
+                                return null
+                            }
+                        )
+                        if (!pending) {
+                            if (user) {
+                                onSignIn(user)
+                            }
+                            return
+                        }
+                        if (!user) {
+                            setLink({ pending })
+                            return
+                        }
+                        const result = await linkPendingCredential(
+                            user,
+                            pending
+                        )
+                        if (result.status === 'linked') {
+                            onSignIn(result.user)
+                        } else {
+                            if (result.status === 'linkFailed') {
+                                // biome-ignore lint/suspicious/noConsole: intentional log
+                                console.warn('Could not link', result.error)
+                            }
+                            setLink({ pending, initialResult: result })
+                        }
+                    })
+                )
+            )
         })
         return () => {
             mounted = false
@@ -63,8 +113,31 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
         // Once per mount: a redirect result is read only once
     }, [])
 
+    // A sign-in that met an account with another method: offer linking
+    async function linkOnAccountExists(action: () => Promise<void>) {
+        try {
+            await action()
+        } catch (error) {
+            if (!(error instanceof AccountLinkRequired)) {
+                throw error
+            }
+            setLink({ pending: error.pending })
+        }
+    }
+
     if (!ready) {
         return <LoaderMatchParent style={{ color: 'white' }} height={40} />
+    }
+    if (link) {
+        return (
+            <LinkAccount
+                key={link.pending.email}
+                pending={link.pending}
+                initialResult={link.initialResult}
+                onSignIn={onSignIn}
+                onCancel={() => setLink(null)}
+            />
+        )
     }
     if (form === 'email') {
         return (
@@ -78,12 +151,14 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
     }
 
     const withPopup = (signIn: () => Promise<User | null>) =>
-        run(async () => {
-            const user = await signIn()
-            if (user) {
-                onSignIn(user)
-            }
-        })
+        run(() =>
+            linkOnAccountExists(async () => {
+                const user = await signIn()
+                if (user) {
+                    onSignIn(user)
+                }
+            })
+        )
 
     const onClick: Record<SignInMethod, () => void> = {
         google: () => withPopup(signInWithGoogle),

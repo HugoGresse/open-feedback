@@ -15,6 +15,7 @@ import { LoaderMatchParent } from '../baseComponents/customComponent/LoaderMatch
 import Box from '@mui/material/Box'
 import { Button } from '@mui/material'
 import { useIsSuperAdmin } from './hooks/useIsSuperAdmin.ts'
+import { isLinkingAccount } from '../baseComponents/auth/linkingGate.ts'
 
 // The sign-in form loads only when someone has to sign in
 const SignIn = lazy(() =>
@@ -45,6 +46,10 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
         const unregisterAuthObserver = onAuthStateChanged(
             authProvider,
             (user) => {
+                if (user && isLinkingAccount()) {
+                    // The sign-in form reports it (onSignIn) once linked
+                    return
+                }
                 if (user) {
                     if (user.isAnonymous) {
                         setUserIfNeeded(null)
@@ -112,7 +117,8 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
                         <SignIn
                             onSignIn={(user) =>
                                 // Upgrading an anonymous user keeps its uid,
-                                // which onAuthStateChanged does not report
+                                // which onAuthStateChanged does not report,
+                                // and it skips an account signed in to link
                                 setUserIfNeeded(user.isAnonymous ? null : user)
                             }
                         />

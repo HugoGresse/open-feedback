@@ -3,8 +3,7 @@ import {
     type AuthError,
     createUserWithEmailAndPassword,
     EmailAuthProvider,
-    GithubAuthProvider,
-    GoogleAuthProvider,
+    fetchSignInMethodsForEmail,
     getRedirectResult,
     linkWithCredential,
     linkWithPhoneNumber,
@@ -27,6 +26,20 @@ import {
     isMergeConflict,
     upgradeAnonymousUser,
 } from './upgradeAnonymousUser.ts'
+import {
+    isOAuthProviderId,
+    type OAuthProviderId,
+    oauthProviders,
+} from './oauthProviders.ts'
+import {
+    AccountLinkRequired,
+    type LinkMethod,
+    type LinkResult,
+    linkMethods,
+    type PendingLink,
+    pendingLinkFromError,
+    signInAndLink,
+} from './accountLinking.ts'
 
 const currentAnonymousUser = () => {
     const user = authProvider.currentUser
@@ -39,21 +52,6 @@ const deleteAnonymousAccount = (idToken: string) =>
 const signInWithCredentialHere = (
     credential: Parameters<typeof signInWithCredential>[1]
 ) => signInWithCredential(authProvider, credential)
-
-const oauthProviders = {
-    'google.com': {
-        create: () => new GoogleAuthProvider(),
-        credentialFromError: GoogleAuthProvider.credentialFromError,
-    },
-    'github.com': {
-        create: () => new GithubAuthProvider(),
-        credentialFromError: GithubAuthProvider.credentialFromError,
-    },
-}
-type OAuthProviderId = keyof typeof oauthProviders
-
-const isOAuthProviderId = (id: string | null): id is OAuthProviderId =>
-    !!id && id in oauthProviders
 
 // Survives the redirect, so the result can be read on return
 const redirectProviderKey = 'openfeedback.signInRedirectProvider'
@@ -73,10 +71,14 @@ const takeRedirectProvider = (): OAuthProviderId | null => {
  * as the page leaves, and completeRedirectSignIn finishes it on return.
  */
 const signInWithOAuth = async (
-    providerId: OAuthProviderId
+    providerId: OAuthProviderId,
+    { loginHint }: { loginHint?: string } = {}
 ): Promise<User | null> => {
     const { create, credentialFromError } = oauthProviders[providerId]
     const provider = create()
+    if (loginHint && providerId === 'google.com') {
+        provider.setCustomParameters({ login_hint: loginHint })
+    }
     const anonymousUser = currentAnonymousUser()
     try {
         if (!anonymousUser) {
@@ -92,7 +94,7 @@ const signInWithOAuth = async (
         })
     } catch (error) {
         if (errorCode(error) !== 'auth/popup-blocked') {
-            throw error
+            throw accountLinkError(error, providerId)
         }
         try {
             sessionStorage.setItem(redirectProviderKey, providerId)
@@ -104,6 +106,15 @@ const signInWithOAuth = async (
             : signInWithRedirect(authProvider, provider))
         return null
     }
+}
+
+/**
+ * An account with the same email and another sign-in method exists: the
+ * error becomes an AccountLinkRequired, for the form to offer linking
+ */
+const accountLinkError = (error: unknown, providerId: OAuthProviderId) => {
+    const pending = pendingLinkFromError(error, providerId)
+    return pending ? new AccountLinkRequired(pending) : error
 }
 
 export const signInWithGoogle = () => signInWithOAuth('google.com')
@@ -124,7 +135,7 @@ export const completeRedirectSignIn = async (): Promise<User | null> => {
         return (await getRedirectResult(authProvider))?.user ?? null
     } catch (redirectError) {
         if (!anonymousUser) {
-            throw redirectError
+            throw accountLinkError(redirectError, providerId)
         }
         const { credentialFromError } = oauthProviders[providerId]
         return upgradeAnonymousUser({
@@ -134,9 +145,48 @@ export const completeRedirectSignIn = async (): Promise<User | null> => {
                 credentialFromError(error as AuthError),
             signInWithCredential: signInWithCredentialHere,
             deleteAnonymousAccount,
+        }).catch((error: unknown) => {
+            throw accountLinkError(error, providerId)
         })
     }
 }
+
+/**
+ * The methods to offer for the existing account of a pending link. With
+ * email enumeration protection on, Firebase does not tell: all of them.
+ */
+export const existingAccountMethods = async (
+    pending: PendingLink
+): Promise<LinkMethod[]> => {
+    const signInMethods = await fetchSignInMethodsForEmail(
+        authProvider,
+        pending.email
+    ).catch(() => [])
+    return linkMethods(signInMethods, pending.providerId)
+}
+
+/**
+ * Signs in to the existing account of a pending link with one of its
+ * methods, then adds the pending credential to it. Null when it continues as
+ * a redirect: SignIn finishes it on return.
+ */
+export const signInToLinkAccount = (
+    pending: PendingLink,
+    method: LinkMethod,
+    password = ''
+): Promise<LinkResult | null> =>
+    signInAndLink(pending, () => {
+        switch (method) {
+            case 'google':
+                return signInWithOAuth('google.com', {
+                    loginHint: pending.email,
+                })
+            case 'github':
+                return signInWithOAuth('github.com')
+            case 'email':
+                return signInWithEmail(pending.email, password)
+        }
+    })
 
 /**
  * Signs in an existing email account. An anonymous user cannot be linked to
