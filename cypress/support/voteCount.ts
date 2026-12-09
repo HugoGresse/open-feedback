@@ -13,13 +13,18 @@ declare global {
 const VOTE_COUNT_TEXT = /^(\d+) votes?$/
 
 Cypress.Commands.addQuery('voteCount', (voteItemName: string) => {
-    const getSpans = cy.now(
-        'get',
-        `div[aria-label="${voteItemName}"] button span`
-    ) as () => JQuery<HTMLElement>
+    const selector = `div[aria-label="${voteItemName}"] button`
+    const getButton = cy.now('get', selector) as () => JQuery<HTMLElement>
 
     return () => {
-        const counts = getSpans()
+        const $button = getButton()
+        if ($button.length === 0) {
+            // Thrown errors are retried until the query times out: without
+            // the button, the count is unknown, not 0
+            throw new Error(`Expected to find the vote item: ${selector}`)
+        }
+        const counts = $button
+            .find('span')
             .toArray()
             .map((span) => VOTE_COUNT_TEXT.exec(span.textContent?.trim() ?? ''))
             .filter((match) => match !== null)

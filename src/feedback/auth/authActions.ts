@@ -11,11 +11,19 @@ import { ALERT_FIREBASE_QUOTA_REACHED } from '../../utils/alerting/alerts'
 import { trackLogin } from '../../utils/analytics/track'
 import type { AppThunk } from '../../store'
 
+// Signs in once per page: AppLayout dispatches signIn each time the project
+// loads, twice in development (React StrictMode). A second signInAnonymously
+// before the first resolves creates a second anonymous user, and the user
+// votes then load for one user with the other's credentials, which the
+// security rules deny. The auth state observer dispatches every later change.
+let hasSignInStarted = false
+
 export const signIn = (): AppThunk => {
     return (dispatch, getState) => {
-        if (isLoggedSelector(getState())) {
+        if (hasSignInStarted || isLoggedSelector(getState())) {
             return
         }
+        hasSignInStarted = true
         onAuthStateChanged(authProvider, (user) => {
             if (user) {
                 dispatch({

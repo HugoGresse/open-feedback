@@ -7,6 +7,7 @@ import {
     getAggregatedTalkVotes,
     updateTestProject,
     waitForAggregatedTalkVotes,
+    waitForSettledTalkVotes,
 } from '../../support/firestoreEmulator'
 
 // The talk and its vote items in cypress/fixtures/firebase-emulators-data
@@ -17,14 +18,18 @@ const textVoteItemId = 'QsaKifIocXRP2IdAzMOW'
 const voteTextAreaSelector = 'textarea[placeholder="Your answer"]'
 
 // Each test waits for the aggregation of its votes before it ends, see
-// firestoreEmulator.ts: the next one starts from settled counts.
+// firestoreEmulator.ts, and for the votes of an earlier failed attempt before
+// the page loads the talk: it starts from settled counts.
 const waitForAggregatedVotes = (description, isReached) =>
     waitForAggregatedTalkVotes(talkId, description, isReached)
+
+const waitForSettledVotes = () =>
+    waitForSettledTalkVotes(talkId, [booleanVoteItem.id], [textVoteItemId])
 
 const isBooleanVoteCount = (votes, count) =>
     booleanVoteCount(votes, booleanVoteItem.id) === count
 
-// The boolean vote count, once the page shows the aggregated votes
+// The boolean vote count the page shows, once it loaded the talk votes
 const readBooleanVoteCount = () =>
     getAggregatedTalkVotes(talkId).then((votes) => {
         const count = booleanVoteCount(votes, booleanVoteItem.id)
@@ -38,6 +43,7 @@ const clickBooleanVote = () =>
 describe('Single talk', function () {
     const feedback = new FeedbackApp()
     beforeEach(() => {
+        waitForSettledVotes()
         feedback.open(talkUrl)
     })
 
@@ -197,6 +203,7 @@ describe('Single talk with votes hidden until the user vote', function () {
     })
 
     it('Votes cast during the visit keep the results hidden until the talk is loaded again', function () {
+        waitForSettledVotes()
         feedback.open(talkUrl, { clearUserSession: true })
 
         getAggregatedTalkVotes(talkId).then((votesBefore) => {
@@ -221,7 +228,7 @@ describe('Single talk with votes hidden until the user vote', function () {
             cy.get('.comments').should('not.exist')
 
             cy.reload()
-            feedback.waitForUserVotes()
+            feedback.waitForTalkVotes()
             cy.get(voteButtonSelector).should('contain', ' vote')
             cy.get('.comments').should('contain', inputText)
         })

@@ -98,54 +98,195 @@ export const booleanVoteCount = (
     return typeof count === 'number' ? count : 0
 }
 
+/** The text votes of a text vote item, by vote id. */
+const getTextVotes = (
+    votes: AggregatedTalkVotes,
+    voteItemId: string
+): AggregatedTextVote[] => {
+    const textVotes = votes[voteItemId]
+    return typeof textVotes === 'object' && textVotes !== null
+        ? Object.values(textVotes).filter(
+              (vote) => typeof vote === 'object' && vote !== null
+          )
+        : []
+}
+
 /** The text vote with this text on a text vote item, if any. */
 export const findTextVote = (
     votes: AggregatedTalkVotes,
     voteItemId: string,
     text: string
-): AggregatedTextVote | undefined => {
-    const textVotes = votes[voteItemId]
-    return typeof textVotes === 'object'
-        ? Object.values(textVotes).find((vote) => vote.text === text)
-        : undefined
-}
+): AggregatedTextVote | undefined =>
+    getTextVotes(votes, voteItemId).find((vote) => vote.text === text)
+
+/**
+ * Reads with `read` until `isReached` accepts the value, every 200ms, for 20
+ * seconds from the moment the wait starts (not when it is queued).
+ */
+const pollUntil = <T>(
+    description: string,
+    read: () => Cypress.Chainable<T>,
+    isReached: (value: T) => unknown
+): Cypress.Chainable<T> =>
+    cy.log(`Wait for ${description}`).then(() => {
+        const deadline = Date.now() + AGGREGATION_TIMEOUT_MS
+        const poll = (): Cypress.Chainable<T> =>
+            read().then((value) => {
+                if (isReached(value)) {
+                    return cy.wrap(value, { log: false })
+                }
+                if (Date.now() > deadline) {
+                    throw new Error(
+                        `Not reached after ${AGGREGATION_TIMEOUT_MS}ms: ${description}, last: ${JSON.stringify(value)}`
+                    )
+                }
+                // A polling interval, not a guess of how long the trigger takes
+                return cy.wait(POLL_INTERVAL_MS, { log: false }).then(poll)
+            })
+        return poll()
+    })
 
 /**
  * Waits until the aggregated votes of the talk satisfy `isReached`: the
- * aggregation triggers of the votes cast so far ran. Fails after 20 seconds.
+ * aggregation triggers of the votes cast so far ran.
  */
 export const waitForAggregatedTalkVotes = (
     talkId: string,
     description: string,
-    isReached: (votes: AggregatedTalkVotes) => boolean
-): Cypress.Chainable<AggregatedTalkVotes> => {
-    const deadline = Date.now() + AGGREGATION_TIMEOUT_MS
-    cy.log(`Wait for the aggregated votes: ${description}`)
+    isReached: (votes: AggregatedTalkVotes) => unknown
+): Cypress.Chainable<AggregatedTalkVotes> =>
+    pollUntil(
+        `the aggregated votes: ${description}`,
+        () => getAggregatedTalkVotes(talkId),
+        isReached
+    )
 
-    const poll = (): Cypress.Chainable<AggregatedTalkVotes> =>
-        getAggregatedTalkVotes(talkId).then((votes) => {
-            if (isReached(votes)) {
-                return cy.wrap(votes, { log: false })
-            }
-            if (Date.now() > deadline) {
-                throw new Error(
-                    `Aggregated votes not reached after ${AGGREGATION_TIMEOUT_MS}ms: ${description}, last: ${JSON.stringify(votes)}`
-                )
-            }
-            // A polling interval, not a guess of how long the trigger takes
-            return cy.wait(POLL_INTERVAL_MS, { log: false }).then(poll)
-        })
-
-    return poll()
+/** A `userVotes` document, the fields the aggregation reads. */
+interface UserVote {
+    voteItemId?: string
+    status?: string
+    text?: string
+    voteType?: string
 }
 
-/** Changes fields of the test project document. */
+interface RunQueryResult {
+    document?: { fields?: Record<string, FirestoreValue> }
+}
+
+/** The user votes of a talk, all users and statuses. */
+const getTalkUserVotes = (talkId: string): Cypress.Chainable<UserVote[]> =>
+    cy
+        .request<RunQueryResult[]>({
+            method: 'POST',
+            url: `${testProjectUrl()}:runQuery`,
+            headers: OWNER_HEADERS,
+            body: {
+                structuredQuery: {
+                    from: [{ collectionId: 'userVotes' }],
+                    where: {
+                        fieldFilter: {
+                            field: { fieldPath: 'talkId' },
+                            op: 'EQUAL',
+                            value: { stringValue: talkId },
+                        },
+                    },
+                },
+            },
+            log: false,
+        })
+        .then((response) =>
+            response.body.flatMap(({ document }) =>
+                // Firestore boundary: userVotes documents are user votes
+                document ? [decodeFields(document.fields) as UserVote] : []
+            )
+        )
+
+const isActive = (vote: UserVote) => vote.status === 'active'
+
+/**
+ * Whether the aggregated votes count every active user vote of these vote
+ * items (boolean counts, text votes present), so no aggregation trigger of
+ * them is still running.
+ */
+const isAggregationSettled = (
+    votes: AggregatedTalkVotes,
+    userVotes: UserVote[],
+    booleanVoteItemIds: string[],
+    textVoteItemIds: string[]
+) =>
+    booleanVoteItemIds.every(
+        (voteItemId) =>
+            booleanVoteCount(votes, voteItemId) ===
+            userVotes.filter(
+                (vote) => vote.voteItemId === voteItemId && isActive(vote)
+            ).length
+    ) &&
+    textVoteItemIds.every((voteItemId) => {
+        const aggregatedTexts = getTextVotes(votes, voteItemId)
+            .map((vote) => vote.text)
+            .filter((text) => text !== undefined)
+            .sort()
+        const activeTexts = userVotes
+            .filter(
+                (vote) =>
+                    vote.voteItemId === voteItemId &&
+                    isActive(vote) &&
+                    vote.voteType !== 'textPlus' &&
+                    vote.text !== undefined
+            )
+            .map((vote) => vote.text)
+            .sort()
+        return JSON.stringify(aggregatedTexts) === JSON.stringify(activeTexts)
+    })
+
+/**
+ * Waits until no aggregation trigger of these vote items of the talk is still
+ * running, for instance from a failed test attempt that a retry follows. Call
+ * it before the page loads the talk: it reads the vote results once.
+ */
+export const waitForSettledTalkVotes = (
+    talkId: string,
+    booleanVoteItemIds: string[],
+    textVoteItemIds: string[]
+): Cypress.Chainable<AggregatedTalkVotes> =>
+    pollUntil(
+        'the aggregation of every vote of the talk',
+        () =>
+            getAggregatedTalkVotes(talkId).then((votes) =>
+                getTalkUserVotes(talkId).then((userVotes) => ({
+                    votes,
+                    userVotes,
+                }))
+            ),
+        ({ votes, userVotes }) =>
+            isAggregationSettled(
+                votes,
+                userVotes,
+                booleanVoteItemIds,
+                textVoteItemIds
+            )
+    ).then(({ votes }) => votes)
+
+// A field path segment that is not a plain identifier is quoted with backticks
+const toFieldPath = (field: string) =>
+    /^[A-Za-z_][A-Za-z0-9_]*$/.test(field)
+        ? field
+        : `\`${field.replaceAll('\\', '\\\\').replaceAll('`', '\\`')}\``
+
+/**
+ * Changes fields of the test project document. Fails if it doesn't exist,
+ * for instance on the wrong Firebase project, instead of creating it.
+ */
 export const updateTestProject = (fields: Record<string, FirestoreValue>) =>
     cy.request({
         method: 'PATCH',
-        url: `${testProjectUrl()}?${Object.keys(fields)
-            .map((field) => `updateMask.fieldPaths=${field}`)
-            .join('&')}`,
+        url: `${testProjectUrl()}?${[
+            ...Object.keys(fields).map(
+                (field) =>
+                    `updateMask.fieldPaths=${encodeURIComponent(toFieldPath(field))}`
+            ),
+            'currentDocument.exists=true',
+        ].join('&')}`,
         headers: OWNER_HEADERS,
         body: { fields },
     })
