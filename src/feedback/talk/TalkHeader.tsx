@@ -1,5 +1,4 @@
 import Box from '@mui/material/Box'
-import { DateTime, type DateTimeFormatOptions } from 'luxon'
 import { SpeakerList } from '../speaker/SpeakerList.tsx'
 import { useTheme } from '@mui/material'
 import Typography from '@mui/material/Typography'
@@ -11,43 +10,7 @@ import {
 } from '../project/projectSelectors'
 import { QRCodeButton } from '../../baseComponents/QRCodeButton'
 import type { Speaker, Talk } from '../../core/models'
-import { toEventDateTime } from '../../core/talks/talksUtils'
-
-const DATE_FORMAT: DateTimeFormatOptions = {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-}
-
-const DATE_FORMAT_LONG: DateTimeFormatOptions = {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-}
-
-const formatTalkDateTime = (
-    startTime: string,
-    endTimeISO: string | null | undefined,
-    displayFullDates = false
-) => {
-    const startDate = toEventDateTime(startTime).toLocaleString(
-        displayFullDates ? DATE_FORMAT_LONG : DATE_FORMAT
-    )
-
-    const startHour = toEventDateTime(startTime)
-        .setZone('local', { keepLocalTime: true })
-        .toLocaleString(DateTime.TIME_SIMPLE)
-
-    const endTime = endTimeISO
-        ? ' - ' +
-          DateTime.fromISO(endTimeISO, {
-              setZone: true,
-          }).toLocaleString(DateTime.TIME_SIMPLE)
-        : ''
-
-    return `${startDate} / ${startHour}${endTime}`
-}
+import { formatTalkDateTime } from './formatTalkDateTime'
 
 interface TalkHeaderProps {
     talk: Talk
@@ -97,12 +60,11 @@ export const TalkHeader = ({ talk, speakers }: TalkHeaderProps) => {
                     color={theme.palette.textDimmed}
                     marginBottom={2}
                 >
-                    {talk.startTime &&
-                        formatTalkDateTime(
-                            talk.startTime,
-                            talk.endTime,
-                            displayFullDates
-                        )}
+                    {formatTalkDateTime(
+                        talk.startTime,
+                        talk.endTime,
+                        displayFullDates
+                    )}
                 </Box>
                 <SpeakerList speakers={speakers} />
             </Box>

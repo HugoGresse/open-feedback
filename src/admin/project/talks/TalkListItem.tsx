@@ -7,7 +7,7 @@ import { makeStyles } from '@mui/styles'
 import { OFListItem } from '../../baseComponents/layouts/OFListItem.tsx'
 import { TalkListItemSpeakerList } from './TalkListItemSpeakerList.tsx'
 import Chip from '@mui/material/Chip'
-import { DateTime } from 'luxon'
+import { toEventDateTime } from '../../../core/talks/talksUtils'
 import Typography from '@mui/material/Typography'
 import { DeleteTalkButton } from './DeleteTalkButton.tsx'
 import type { Theme } from '@mui/material/styles'
@@ -76,7 +76,7 @@ export const TalkListItem = ({
                     <Chip
                         icon={<CalendarIcon />}
                         size="small"
-                        label={DateTime.fromISO(item.startTime).toFormat(
+                        label={toEventDateTime(item.startTime).toFormat(
                             't, cccc d'
                         )}
                         style={{ marginBottom: item.startTime ? 5 : 0 }}
