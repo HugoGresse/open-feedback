@@ -22,7 +22,7 @@
         "cy:start": "env-cmd -f .env.test.local -- npm run start:local:back & env-cmd -f .env.test.local -- npm run start -- --host",
         "storybook": "storybook dev -p 9009 ",
         "build-storybook": "storybook build ",
-        "lint": "biome lint src .storybook",
+        "lint": "biome lint src .storybook .github/scripts",
         "lint:i18n": "vitest run src/utils/i18n",
         "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
         "prepare": "husky",
