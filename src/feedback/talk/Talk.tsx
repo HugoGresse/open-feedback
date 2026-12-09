@@ -20,6 +20,7 @@ import {
 import {
     getProjectChipColorsSelector,
     getProjectVoteItemsOrderedSelector,
+    getProjectVoteResultsSelector,
 } from '../project/projectSelectors'
 import {
     getActiveUserVotesByTalkAndVoteItemSelector,
@@ -61,6 +62,10 @@ export const Talk = () => {
         getActiveUserVotesByTalkAndVoteItemSelector(state, talkId)
     )
     const userVotesSettled = useAppSelector(getUserVotesSettledSelector)
+    // Failing to load them shows an error page instead of the talk
+    const voteResultsLoaded = useAppSelector(
+        (state) => getProjectVoteResultsSelector(state)?.[id] !== undefined
+    )
 
     // Whether the user had voted on the talk when it loaded: the votes cast
     // during this visit don't reveal the results hidden until the user votes.
@@ -174,7 +179,16 @@ export const Talk = () => {
     return (
         <div>
             <TalkHeader talk={talk} speakers={speakers} />
-            <Grid container spacing={SPACING.LAYOUT} sx={{ marginBottom: 6 }}>
+            {/* Busy until the user votes and the vote results load: the
+                selected vote items, whether a vote updates the user's own and
+                the counts are not known yet. */}
+            <Grid
+                container
+                spacing={SPACING.LAYOUT}
+                sx={{ marginBottom: 6 }}
+                aria-busy={!userVotesSettled || !voteResultsLoaded}
+                data-testid="VoteItems"
+            >
                 {voteItems.map((voteItem, key) => (
                     <TalkVote
                         key={key}

@@ -1,7 +1,24 @@
 import { defineConfig } from 'cypress'
+import { existsSync, readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
+
+// The Firebase project the app under test uses, so the specs reach its data on
+// the emulators: `cy:start` serves the app with env-cmd -f .env.test.local,
+// where the file wins over an exported VITE_PROJECT_ID.
+const TEST_ENV_FILE = '.env.test.local'
+const firebaseProjectId =
+    (existsSync(TEST_ENV_FILE)
+        ? parseEnv(readFileSync(TEST_ENV_FILE, 'utf8')).VITE_PROJECT_ID
+        : undefined) ?? process.env.VITE_PROJECT_ID
+if (!firebaseProjectId) {
+    throw new Error(
+        `VITE_PROJECT_ID is missing from ${TEST_ENV_FILE}: the specs need the Firebase project the app uses on the emulators`
+    )
+}
 
 export default defineConfig({
     expose: {
+        firebaseProjectId,
         firestoreTestProjectId: 'testprojectid',
     },
     viewportWidth: 1000,

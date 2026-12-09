@@ -28,26 +28,6 @@ Cypress.Commands.add('checkA11yWithoutFirebaseEmulatorsWarningAndH1', () => {
     )
 })
 
-/**
- * Return the vote number of the cell containing the text passed in parameters
- */
-Cypress.Commands.add('getVoteCountData', (baseEl) => {
-    cy.get(`div[aria-label="${baseEl}"] button`)
-        .children()
-        .then((childrens) => {
-            if (childrens.length === 3) {
-                return Promise.resolve(0)
-            } else {
-                return cy
-                    .get(`div[aria-label="${baseEl}"] span:nth-child(2)`)
-                    .invoke('text')
-                    .then((text) => {
-                        return parseInt(text.split(' ')[0])
-                    })
-            }
-        })
-})
-
 // Fill an input at once, usage: cy.get(...).fill("text")
 // From https://github.com/cypress-io/cypress/issues/566#issuecomment-605355300
 Cypress.Commands.add(

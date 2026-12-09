@@ -1,6 +1,10 @@
 import { VOTE_ITEM_TYPES } from './AdminApp'
 import { onBeforeLoadChangeNavigatorLanguages } from '../utils/onBeforeLoadChangeNavigatorLanguages.js'
 
+// /{projectId}/{date}/{talkId}
+const isTalkPath = (pathname) =>
+    pathname.split('/').filter(Boolean).length === 3
+
 export class FeedbackApp {
     open(talkId, options = {}) {
         const rootUrl = `/${Cypress.expose('firestoreTestProjectId')}`
@@ -26,16 +30,39 @@ export class FeedbackApp {
         cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
     }
 
+    // On a talk page, also waits for the new user's votes: see waitForTalkVotes
     clearUserSession() {
-        // New user account without any voted stuffs
-        indexedDB.deleteDatabase('firebaseLocalStorageDb')
-        indexedDB.deleteDatabase('firebase-installations-database')
-        indexedDB.deleteDatabase('firebase-heartbeat-database')
+        // New user account without any voted stuffs. Deleted from the command
+        // queue: called from a test body or a .then() callback, a direct call
+        // would delete the session before the commands queued before it run.
+        cy.then(() => {
+            indexedDB.deleteDatabase('firebaseLocalStorageDb')
+            indexedDB.deleteDatabase('firebase-installations-database')
+            indexedDB.deleteDatabase('firebase-heartbeat-database')
+        })
         cy.clearCookies()
 
         cy.reload()
         cy.injectAxe()
-        cy.wait(2000)
+        cy.location('pathname').then((pathname) => {
+            if (isTalkPath(pathname)) {
+                this.waitForTalkVotes()
+            }
+        })
+    }
+
+    // On a talk page: the user is signed in, their votes and the talk vote
+    // results are loaded. A vote cast before is refused, or loses its count
+    // when the results arrive.
+    waitForTalkVotes() {
+        // The anonymous sign-in may first wait for the auth emulator
+        cy.get('[data-testid=VoteItems]', { timeout: 10000 }).should(
+            'have.attr',
+            'aria-busy',
+            'false'
+        )
+        // Votes that failed to load end the loading too
+        cy.contains('Unable to load the vote results').should('not.exist')
     }
 
     assertLogo(expectedLogoUrl, eventName) {

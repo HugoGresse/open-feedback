@@ -1,11 +1,49 @@
 import { stringGenerator } from '../../utils/generateString'
 import { FeedbackApp } from '../../support/FeedbackApp'
 import { VOTE_ITEM_TYPES } from '../../support/AdminApp.VotingForm'
+import {
+    booleanVoteCount,
+    findTextVote,
+    getAggregatedTalkVotes,
+    updateTestProject,
+    waitForAggregatedTalkVotes,
+    waitForSettledTalkVotes,
+} from '../../support/firestoreEmulator'
+
+// The talk and its vote items in cypress/fixtures/firebase-emulators-data
+const talkId = 'Hv0z6Vqnlk3FsJcx04Hc'
+const talkUrl = `2019-06-28/${talkId}`
+const booleanVoteItem = { id: 'aByfj0wwqWwIA6QN0hHO', name: 'Trop de code' }
+const textVoteItemId = 'QsaKifIocXRP2IdAzMOW'
+const voteTextAreaSelector = 'textarea[placeholder="Your answer"]'
+
+// Each test waits for the aggregation of its votes before it ends, see
+// firestoreEmulator.ts, and for the votes of an earlier failed attempt before
+// the page loads the talk: it starts from settled counts.
+const waitForAggregatedVotes = (description, isReached) =>
+    waitForAggregatedTalkVotes(talkId, description, isReached)
+
+const waitForSettledVotes = () =>
+    waitForSettledTalkVotes(talkId, [booleanVoteItem.id], [textVoteItemId])
+
+const isBooleanVoteCount = (votes, count) =>
+    booleanVoteCount(votes, booleanVoteItem.id) === count
+
+// The boolean vote count the page shows, once it loaded the talk votes
+const readBooleanVoteCount = () =>
+    getAggregatedTalkVotes(talkId).then((votes) => {
+        const count = booleanVoteCount(votes, booleanVoteItem.id)
+        cy.voteCount(booleanVoteItem.name).should('equal', count)
+        return cy.wrap(count)
+    })
+
+const clickBooleanVote = () =>
+    cy.contains(booleanVoteItem.name).parent().click()
 
 describe('Single talk', function () {
     const feedback = new FeedbackApp()
     beforeEach(() => {
-        const talkUrl = '2019-06-28/Hv0z6Vqnlk3FsJcx04Hc'
+        waitForSettledVotes()
         feedback.open(talkUrl)
     })
 
@@ -32,139 +70,129 @@ describe('Single talk', function () {
     it('Check that boolean vote does work (increment/decrement count)', function () {
         feedback.clearUserSession()
 
-        // to test if this help fixing this random test
-        const voteButtonText = 'Trop de code'
-
-        cy.getVoteCountData(voteButtonText).then((originalVoteCount) => {
+        readBooleanVoteCount().then((originalVoteCount) => {
             cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
-            cy.contains(voteButtonText).parent().click()
+            clickBooleanVote()
+            cy.voteCount(booleanVoteItem.name).should(
+                'equal',
+                originalVoteCount + 1
+            )
 
-            cy.getVoteCountData(voteButtonText).should((voteCount) => {
-                expect(voteCount, 'Vote count incremented').to.equal(
-                    originalVoteCount + 1
-                )
-            })
+            // Saved and aggregated: a vote not saved yet can't be removed
+            waitForAggregatedVotes('the vote', (votes) =>
+                isBooleanVoteCount(votes, originalVoteCount + 1)
+            )
+            cy.voteCount(booleanVoteItem.name).should(
+                'equal',
+                originalVoteCount + 1
+            )
 
-            cy.wait(1000) // serverless functions runing time wait
-            cy.getVoteCountData(voteButtonText).should((voteCount) => {
-                expect(voteCount, 'Vote count still incremented').to.equal(
-                    originalVoteCount + 1
-                )
-            })
-            cy.contains(voteButtonText).parent().click()
-
-            cy.getVoteCountData(voteButtonText).should((voteCount) => {
-                expect(voteCount, 'Vote count decremented').to.equal(
-                    originalVoteCount
-                )
-            })
+            clickBooleanVote()
+            cy.voteCount(booleanVoteItem.name).should(
+                'equal',
+                originalVoteCount
+            )
             cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
+            waitForAggregatedVotes('the vote removal', (votes) =>
+                isBooleanVoteCount(votes, originalVoteCount)
+            )
         })
     })
 
     it('Check that boolean vote does work with multiples votes as the same time as text votes', function () {
         feedback.clearUserSession()
 
-        // to test if this help fixing this random test
-        const voteButtonText = 'Trop de code'
-
-        cy.getVoteCountData(voteButtonText).then((originalVoteCount) => {
+        readBooleanVoteCount().then((originalVoteCount) => {
             cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
-            cy.contains(voteButtonText).parent().click()
+            clickBooleanVote()
 
             const inputText = stringGenerator()
-            const voteTextAreaSelector = 'textarea[placeholder="Your answer"]'
             cy.get(voteTextAreaSelector).type(inputText)
             cy.contains('Save').click()
             cy.get('.comments').should('contain', inputText)
+            cy.voteCount(booleanVoteItem.name).should(
+                'equal',
+                originalVoteCount + 1
+            )
 
-            cy.getVoteCountData(voteButtonText).should((voteCount) => {
-                expect(voteCount, 'Vote count incremented').to.equal(
-                    originalVoteCount + 1
-                )
-            })
+            // The page loaded again shows the aggregated votes only
+            waitForAggregatedVotes(
+                'the boolean and the text votes',
+                (votes) =>
+                    isBooleanVoteCount(votes, originalVoteCount + 1) &&
+                    findTextVote(votes, textVoteItemId, inputText)?.plus === 1
+            )
 
-            cy.reload()
+            // Another user
             feedback.clearUserSession()
-            // cy.reload()
-            cy.wait(3000) // user login anonymous
-
-            // assert data change before reload
             cy.get('.comments').should('contain', inputText)
-            cy.getVoteCountData(voteButtonText).should((voteCount) => {
-                expect(voteCount, 'Vote count still incremented').to.equal(
-                    originalVoteCount + 1
-                )
-            })
+            cy.voteCount(booleanVoteItem.name).should(
+                'equal',
+                originalVoteCount + 1
+            )
 
             // new boolean vote
-            cy.contains(voteButtonText).parent().click()
-            cy.getVoteCountData(voteButtonText).should((voteCount) => {
-                expect(voteCount, 'Vote count still incremented').to.equal(
-                    originalVoteCount + 2
-                )
-            })
+            clickBooleanVote()
+            cy.voteCount(booleanVoteItem.name).should(
+                'equal',
+                originalVoteCount + 2
+            )
             // new text up vote
-            cy.contains(inputText).parent().parent().get('button').eq(1).click()
-            cy.contains(inputText)
-                .parent()
-                .parent()
-                .get('button')
+            cy.contains('.comments li', inputText).find('button').click()
+            cy.contains('.comments li', inputText)
+                .find('button')
                 .should('contain', '2 votes')
+
+            waitForAggregatedVotes(
+                'the boolean vote and the up vote',
+                (votes) =>
+                    isBooleanVoteCount(votes, originalVoteCount + 2) &&
+                    findTextVote(votes, textVoteItemId, inputText)?.plus === 2
+            )
         })
     })
 
     it('Check that text vote does work (post, edit and delete)', function () {
         feedback.clearUserSession()
         cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
-        cy.reload()
-        cy.wait(2000) // user login anonymous
 
         const inputText = stringGenerator()
         const textEdited = stringGenerator()
-        const voteTextAreaSelector = 'textarea[placeholder="Your answer"]'
 
         cy.get(voteTextAreaSelector).type(inputText)
         cy.contains('Save').click()
         cy.get('.comments').should('contain', inputText)
+        // Saved: the edit updates the saved vote
+        waitForAggregatedVotes('the text vote', (votes) =>
+            findTextVote(votes, textVoteItemId, inputText)
+        )
 
         cy.get(voteTextAreaSelector).type(textEdited)
         cy.contains('Update').click()
         cy.get('.comments').should('contain', inputText + textEdited)
         cy.get('.comments').should('contain', '1 vote')
+        waitForAggregatedVotes('the edited text vote', (votes) =>
+            findTextVote(votes, textVoteItemId, inputText + textEdited)
+        )
 
-        cy.wait(500)
         cy.contains('Delete').click()
         cy.get('.comments').should('not.contain', inputText + textEdited)
+        waitForAggregatedVotes(
+            'the text vote removal',
+            (votes) =>
+                !findTextVote(votes, textVoteItemId, inputText + textEdited)
+        )
     })
 })
 
 describe('Single talk with votes hidden until the user vote', function () {
     const feedback = new FeedbackApp()
-    const talkUrl = '2019-06-28/Hv0z6Vqnlk3FsJcx04Hc'
-    const voteButtonText = 'Trop de code'
-    const voteButtonSelector = `div[aria-label="${voteButtonText}"]`
+    const voteButtonSelector = `div[aria-label="${booleanVoteItem.name}"]`
 
-    // Toggles the setting on the emulator test project, the owner token
-    // bypasses the security rules
-    const setHideVotesUntilUserVote = (hideVotesUntilUserVote) => {
-        // Only .json files are parsed by cy.readFile
-        cy.readFile('.firebaserc').then((firebaserc) => {
-            const firebaseProjectId = JSON.parse(firebaserc).projects.default
-            cy.request({
-                method: 'PATCH',
-                url: `http://127.0.0.1:8080/v1/projects/${firebaseProjectId}/databases/(default)/documents/projects/${Cypress.expose('firestoreTestProjectId')}?updateMask.fieldPaths=hideVotesUntilUserVote`,
-                headers: { Authorization: 'Bearer owner' },
-                body: {
-                    fields: {
-                        hideVotesUntilUserVote: {
-                            booleanValue: hideVotesUntilUserVote,
-                        },
-                    },
-                },
-            })
+    const setHideVotesUntilUserVote = (hideVotesUntilUserVote) =>
+        updateTestProject({
+            hideVotesUntilUserVote: { booleanValue: hideVotesUntilUserVote },
         })
-    }
 
     before(() => {
         setHideVotesUntilUserVote(true)
@@ -175,22 +203,34 @@ describe('Single talk with votes hidden until the user vote', function () {
     })
 
     it('Votes cast during the visit keep the results hidden until the talk is loaded again', function () {
+        waitForSettledVotes()
         feedback.open(talkUrl, { clearUserSession: true })
 
-        const inputText = stringGenerator()
-        cy.contains(voteButtonText).parent().click()
-        cy.get('textarea[placeholder="Your answer"]').type(inputText)
-        cy.contains('Save').click()
-        cy.contains('Update')
+        getAggregatedTalkVotes(talkId).then((votesBefore) => {
+            const originalVoteCount = booleanVoteCount(
+                votesBefore,
+                booleanVoteItem.id
+            )
+            const inputText = stringGenerator()
+            clickBooleanVote()
+            cy.get(voteTextAreaSelector).type(inputText)
+            cy.contains('Save').click()
+            cy.contains('Update')
 
-        cy.wait(1000) // serverless functions runing time wait
-        cy.get(voteButtonSelector).should('not.contain', ' vote')
-        cy.get('.comments').should('not.exist')
+            // The results exist, the page keeps them hidden
+            waitForAggregatedVotes(
+                'the boolean and the text votes',
+                (votes) =>
+                    isBooleanVoteCount(votes, originalVoteCount + 1) &&
+                    findTextVote(votes, textVoteItemId, inputText)
+            )
+            cy.get(voteButtonSelector).should('not.contain', ' vote')
+            cy.get('.comments').should('not.exist')
 
-        cy.reload()
-        cy.wait(3000) // user login anonymous
-
-        cy.get(voteButtonSelector).should('contain', ' vote')
-        cy.get('.comments').should('contain', inputText)
+            cy.reload()
+            feedback.waitForTalkVotes()
+            cy.get(voteButtonSelector).should('contain', ' vote')
+            cy.get('.comments').should('contain', inputText)
+        })
     })
 })
