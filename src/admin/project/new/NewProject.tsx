@@ -26,7 +26,10 @@ import { DialogContent } from '@mui/material'
 import { LoaderMatchParent } from '../../../baseComponents/customComponent/LoaderMatchParent.tsx'
 import { newProject } from '../core/actions/newProject'
 import { importEventData } from '../core/actions/importEventData'
-import { selectProject } from '../core/actions/selectUnselectProject'
+import {
+    selectProject,
+    unselectProject,
+} from '../core/actions/selectUnselectProject'
 import { getProject } from '../core/actions/getProject'
 import { NO_ORGANIZATION_FAKE_ID } from '../../organization/core/organizationConstants'
 import { useNavigate } from 'react-router-dom'
@@ -109,6 +112,10 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
             })
             .catch(() => {
                 setCreatingEvent(false)
+                // The event may be created and selected already: left
+                // selected, the organization pages would upload their images
+                // to its folder (uploadImage), deleted with the event.
+                void dispatch(unselectProject())
             })
     }
 

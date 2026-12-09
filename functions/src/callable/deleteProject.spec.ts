@@ -14,19 +14,14 @@ const fake = vi.hoisted(() => ({
         editorUserIds: ['orgEditor'],
         adminUserIds: ['orgAdmin'],
     },
+    existingDocs: [] as string[],
     storagePrefixes: [] as string[],
     firestoreDeletes: [] as string[],
+    getProject: vi.fn(),
     deleteFiles: vi.fn(),
 }))
 
-vi.mock('../helpers/getProject', () => ({
-    getProject: async (id: string) => {
-        if (!fake.project) {
-            throw new HttpsError('not-found', 'Project has not been found.')
-        }
-        return { ...fake.project, id }
-    },
-}))
+vi.mock('../helpers/getProject', () => ({ getProject: fake.getProject }))
 
 vi.mock('../helpers/getOrganization', () => ({
     getOrganization: async (id: string) => ({ ...fake.organization, id }),
@@ -44,6 +39,15 @@ vi.mock('firebase-tools', () => ({
 
 vi.mock('firebase-admin', () => ({
     storage: () => ({ bucket: () => ({ deleteFiles: fake.deleteFiles }) }),
+    firestore: () => ({
+        collection: (name: string) => ({
+            doc: (id: string) => ({
+                get: async () => ({
+                    exists: fake.existingDocs.includes(`${name}/${id}`),
+                }),
+            }),
+        }),
+    }),
 }))
 
 const callDelete = async (data: unknown, uid: string | null = 'owner') =>
@@ -54,8 +58,15 @@ const callDelete = async (data: unknown, uid: string | null = 'owner') =>
 
 beforeEach(() => {
     fake.project = { name: 'Event', owner: 'owner' }
+    fake.existingDocs = []
     fake.storagePrefixes = []
     fake.firestoreDeletes = []
+    fake.getProject.mockReset().mockImplementation(async (id: string) => {
+        if (!fake.project) {
+            throw new HttpsError('not-found', 'Project has not been found.')
+        }
+        return { ...fake.project, id }
+    })
     fake.deleteFiles
         .mockReset()
         .mockImplementation(async ({ prefix }: { prefix: string }) => {
@@ -63,6 +74,11 @@ beforeEach(() => {
         })
     vi.spyOn(console, 'log').mockImplementation(() => undefined)
 })
+
+const expectNothingDeleted = () => {
+    expect(fake.deleteFiles).not.toHaveBeenCalled()
+    expect(fake.firestoreDeletes).toEqual([])
+}
 
 describe('deleteProject', () => {
     it('deletes the event images, legacy uploads and Firestore doc', async () => {
@@ -75,6 +91,15 @@ describe('deleteProject', () => {
             'uploads/p1/',
         ])
         expect(fake.firestoreDeletes).toEqual(['/projects/p1'])
+    })
+
+    it('keeps the legacy folder of an organization with the same id', async () => {
+        fake.existingDocs = ['organizations/p1']
+
+        await expect(callDelete({ projectId: 'p1' })).resolves.toBe(
+            'Delete successful'
+        )
+        expect(fake.storagePrefixes).toEqual(['projects/p1/'])
     })
 
     it.each(['orgOwner', 'orgEditor', 'orgAdmin'])(
@@ -101,21 +126,58 @@ describe('deleteProject', () => {
         await expect(
             callDelete({ projectId: 'p1' }, 'stranger')
         ).rejects.toMatchObject({ code: 'permission-denied' })
-        expect(fake.deleteFiles).not.toHaveBeenCalled()
-        expect(fake.firestoreDeletes).toEqual([])
+        expectNothingDeleted()
+    })
+
+    it('refuses a stranger on an organization event', async () => {
+        fake.project = {
+            name: 'Event',
+            owner: 'someoneElse',
+            organizationId: 'org1',
+        }
+
+        await expect(
+            callDelete({ projectId: 'p1' }, 'stranger')
+        ).rejects.toMatchObject({ code: 'permission-denied' })
+        expectNothingDeleted()
     })
 
     it('refuses unauthenticated calls', async () => {
         await expect(
             callDelete({ projectId: 'p1' }, null)
         ).rejects.toMatchObject({ code: 'unauthenticated' })
-        expect(fake.deleteFiles).not.toHaveBeenCalled()
+        expectNothingDeleted()
+    })
+
+    it.each([
+        ['a path to another doc', { projectId: 'x/userVotes/p1' }],
+        ['an empty id', { projectId: '' }],
+        ['a non-string id', { projectId: 42 }],
+        ['no data', null],
+    ])('refuses %s before reading anything', async (_, data) => {
+        await expect(callDelete(data)).rejects.toMatchObject({
+            code: 'invalid-argument',
+        })
+        expect(fake.getProject).not.toHaveBeenCalled()
+        expectNothingDeleted()
+    })
+
+    it('reports a missing project and deletes nothing', async () => {
+        fake.project = null
+
+        await expect(callDelete({ projectId: 'p1' })).rejects.toMatchObject({
+            code: 'not-found',
+        })
+        expectNothingDeleted()
     })
 
     it('keeps the Firestore doc when the storage cleanup fails', async () => {
-        fake.deleteFiles.mockRejectedValue(new Error('storage down'))
+        fake.deleteFiles.mockRejectedValue([new Error('storage down')])
 
-        await expect(callDelete({ projectId: 'p1' })).rejects.toThrow()
+        await expect(callDelete({ projectId: 'p1' })).rejects.toThrow(
+            'Failed to delete files under projects/p1/, uploads/p1/'
+        )
+        expect(fake.deleteFiles).toHaveBeenCalledTimes(2)
         expect(fake.firestoreDeletes).toEqual([])
     })
 })

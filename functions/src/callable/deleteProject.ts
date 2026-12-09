@@ -7,6 +7,7 @@ import type { Project } from '../types/Project'
 import { getOrganization } from '../helpers/getOrganization'
 import {
     deleteStoragePrefixes,
+    isLegacyFolderShared,
     projectStoragePrefixes,
 } from '../helpers/storagePrefixes'
 
@@ -16,32 +17,48 @@ export const deleteProject = onCall(
         memory: '2GiB',
     },
     async (request) => {
-        const data = request.data
         const uid = assertUserAuthenticated(request)
-        const project = await getProject(data.projectId)
+        const projectId: unknown = request.data?.projectId
+        if (
+            typeof projectId !== 'string' ||
+            !projectId ||
+            // doc() accepts a path: "X/userVotes/Y" would check the
+            // permission on that doc, then delete the event Y.
+            projectId.includes('/')
+        ) {
+            throw new HttpsError('invalid-argument', 'Invalid projectId.')
+        }
+        const project = await getProject(projectId)
 
         console.log(
-            `User ${uid} has requested to delete projectId ${data.projectId} (${project.name})`
+            `User ${uid} has requested to delete projectId ${projectId} (${project.name})`
         )
 
         await assertProjectDeletionGranted(project, uid)
 
         console.log(
-            `User ${uid} has requested to delete projectId ${data.projectId} (${project.name}) and was granted`
+            `User ${uid} has requested to delete projectId ${projectId} (${project.name}) and was granted`
         )
 
-        return deleteProjectStorage(project.id)
-            .then(() => {
-                return deleteProjectFirestore(project.id)
-            })
-            .then(() => {
-                return 'Delete successful'
-            })
+        // Storage first: if it fails, the event is still there and the
+        // deletion can be retried (once the Firestore doc is gone, nothing
+        // points to the files anymore).
+        await deleteProjectStorage(project.id)
+        await deleteProjectFirestore(project.id)
+        return 'Delete successful'
     }
 )
 
+// Its organization's images (organizations/{id}/) are shared by all its
+// events: they are only deleted with the organization.
 const deleteProjectStorage = async (projectId: string) => {
-    await deleteStoragePrefixes(projectStoragePrefixes(projectId))
+    const legacyFolderShared = await isLegacyFolderShared(
+        'organizations',
+        projectId
+    )
+    await deleteStoragePrefixes(
+        projectStoragePrefixes(projectId, legacyFolderShared)
+    )
     console.log(`Storage deleted for project ${projectId}`)
 }
 

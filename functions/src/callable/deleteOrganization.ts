@@ -4,6 +4,7 @@ import { assertUserAuthenticated } from '../helpers/assertUserAuthenticated'
 import { getOrganization } from '../helpers/getOrganization'
 import {
     deleteStoragePrefixes,
+    isLegacyFolderShared,
     organizationStoragePrefixes,
 } from '../helpers/storagePrefixes'
 
@@ -23,6 +24,10 @@ export const deleteOrganization = onCall(
         const organizationId: unknown = request.data?.organizationId
         if (typeof organizationId !== 'string' || !organizationId) {
             throw new HttpsError('invalid-argument', 'Missing organizationId.')
+        }
+        // doc() accepts a path: "X/private/Y" would read and delete that doc.
+        if (organizationId.includes('/')) {
+            throw new HttpsError('invalid-argument', 'Invalid organizationId.')
         }
 
         const organization = await getOrganization(organizationId)
@@ -94,8 +99,16 @@ const deleteOrganizationInvites = async (
     await writer.close()
 }
 
-// Its events' images (projects/{projectId}/) are already gone: the
-// organization can only be deleted once it has no events left, and
-// deleteProject deletes them.
-const deleteOrganizationStorage = (organizationId: string) =>
-    deleteStoragePrefixes(organizationStoragePrefixes(organizationId))
+// Its events' images (projects/{projectId}/) are deleted with each event by
+// deleteProject, and the organization can only be deleted once it has no
+// events left. (Events deleted before deleteProject cleaned that folder left
+// it behind.)
+const deleteOrganizationStorage = async (organizationId: string) => {
+    const legacyFolderShared = await isLegacyFolderShared(
+        'projects',
+        organizationId
+    )
+    await deleteStoragePrefixes(
+        organizationStoragePrefixes(organizationId, legacyFolderShared)
+    )
+}
