@@ -66,6 +66,18 @@ describe.each(VIEWER_ZONES)('viewer in %s', (viewerZone) => {
             expect(getDateFromStartTime('2026-06-28')).toBe('2026-06-28')
         })
 
+        test('writes Latin digits whatever the locale', () => {
+            const originalLocale = Settings.defaultLocale
+            try {
+                Settings.defaultLocale = 'fa-IR'
+                expect(getDateFromStartTime('2026-06-28T00:30:00+02:00')).toBe(
+                    '2026-06-28'
+                )
+            } finally {
+                Settings.defaultLocale = originalLocale
+            }
+        })
+
         test('a missing or invalid start time has no date', () => {
             expect(getDateFromStartTime(undefined)).toBe(TALK_NO_DATE)
             expect(getDateFromStartTime(null)).toBe(TALK_NO_DATE)

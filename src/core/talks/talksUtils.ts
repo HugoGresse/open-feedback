@@ -82,7 +82,8 @@ export const getDateFromStartTime = (startTime: string | null | undefined) => {
     }
     const dateTime = toEventDateTime(startTime)
     if (dateTime.isValid) {
-        return dateTime.toFormat('yyyy-MM-dd')
+        // Not toFormat: it writes the browser locale's digits (fa-IR: ۲۰۲۶)
+        return dateTime.toISODate()
     }
     return TALK_NO_DATE
 }

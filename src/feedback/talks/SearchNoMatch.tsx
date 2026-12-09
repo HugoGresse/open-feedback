@@ -3,6 +3,7 @@ import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { DateTime } from 'luxon'
 import { getProjectSelectedDateSelector } from '../project/projectSelectors'
+import { TALK_NO_DATE } from '../../core/talks/talksUtils'
 
 interface SearchNoMatchProps {
     /** Some talks of other dates match the search. */
@@ -17,6 +18,7 @@ export const SearchNoMatch = ({ otherMatch }: SearchNoMatchProps) => {
         <Typography color="textPrimary">
             {t(otherMatch ? 'searchNoMatch' : 'searchNoMatchAtAll')}{' '}
             {otherMatch &&
+                selectedDate !== TALK_NO_DATE &&
                 DateTime.fromISO(selectedDate, {
                     setZone: true,
                 }).toLocaleString({
