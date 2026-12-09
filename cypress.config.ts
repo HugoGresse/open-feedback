@@ -1,7 +1,18 @@
 import { defineConfig } from 'cypress'
+import { loadEnv } from 'vite'
+
+// The Firebase project the app under test uses, so the specs reach its data on
+// the emulators: VITE_PROJECT_ID from .env.test.local, the file `cy:start`
+// serves the app with (an exported VITE_PROJECT_ID wins, as with env-cmd).
+const { VITE_PROJECT_ID: firebaseProjectId } = loadEnv(
+    'test',
+    process.cwd(),
+    'VITE_'
+)
 
 export default defineConfig({
     expose: {
+        firebaseProjectId,
         firestoreTestProjectId: 'testprojectid',
     },
     viewportWidth: 1000,

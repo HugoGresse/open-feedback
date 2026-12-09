@@ -35,7 +35,18 @@ export class FeedbackApp {
 
         cy.reload()
         cy.injectAxe()
-        cy.wait(2000)
+        this.waitForUserVotes()
+    }
+
+    // On a talk page: the new anonymous user is signed in and their votes
+    // loaded, a vote cast before is refused.
+    waitForUserVotes() {
+        // The anonymous sign-in may first wait for the auth emulator
+        cy.get('[data-testid=VoteItems]', { timeout: 10000 }).should(
+            'have.attr',
+            'aria-busy',
+            'false'
+        )
     }
 
     assertLogo(expectedLogoUrl, eventName) {

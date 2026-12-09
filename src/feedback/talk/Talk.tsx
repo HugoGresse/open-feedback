@@ -174,7 +174,15 @@ export const Talk = () => {
     return (
         <div>
             <TalkHeader talk={talk} speakers={speakers} />
-            <Grid container spacing={SPACING.LAYOUT} sx={{ marginBottom: 6 }}>
+            {/* Busy until the user votes load: the selected vote items and
+                whether a vote updates the user's own are not known yet. */}
+            <Grid
+                container
+                spacing={SPACING.LAYOUT}
+                sx={{ marginBottom: 6 }}
+                aria-busy={!userVotesSettled}
+                data-testid="VoteItems"
+            >
                 {voteItems.map((voteItem, key) => (
                     <TalkVote
                         key={key}
