@@ -1,11 +1,14 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https'
 // @ts-expect-error: no type declaration for firebase tools
 import firebaseTools from 'firebase-tools'
-import * as admin from 'firebase-admin'
 import { assertUserAuthenticated } from '../helpers/assertUserAuthenticated'
 import { getProject } from '../helpers/getProject'
 import type { Project } from '../types/Project'
 import { getOrganization } from '../helpers/getOrganization'
+import {
+    deleteStoragePrefixes,
+    projectStoragePrefixes,
+} from '../helpers/storagePrefixes'
 
 export const deleteProject = onCall(
     {
@@ -38,15 +41,8 @@ export const deleteProject = onCall(
 )
 
 const deleteProjectStorage = async (projectId: string) => {
-    await admin
-        .storage()
-        .bucket()
-        .deleteFiles({
-            prefix: `uploads/${projectId}`,
-        })
-        .then(() => {
-            console.log(`Storage deleted for project ${projectId}`)
-        })
+    await deleteStoragePrefixes(projectStoragePrefixes(projectId))
+    console.log(`Storage deleted for project ${projectId}`)
 }
 
 const deleteProjectFirestore = async (projectId: string) => {

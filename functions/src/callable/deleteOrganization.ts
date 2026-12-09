@@ -2,6 +2,10 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https'
 import * as admin from 'firebase-admin'
 import { assertUserAuthenticated } from '../helpers/assertUserAuthenticated'
 import { getOrganization } from '../helpers/getOrganization'
+import {
+    deleteStoragePrefixes,
+    organizationStoragePrefixes,
+} from '../helpers/storagePrefixes'
 
 /**
  * Delete an organization: only its owner can, and only once it has no events
@@ -90,11 +94,8 @@ const deleteOrganizationInvites = async (
     await writer.close()
 }
 
-const deleteOrganizationStorage = async (organizationId: string) => {
-    const bucket = admin.storage().bucket()
-    // Theme images, and the legacy uploads/{id} folder used before
-    await Promise.all([
-        bucket.deleteFiles({ prefix: `organizations/${organizationId}/` }),
-        bucket.deleteFiles({ prefix: `uploads/${organizationId}/` }),
-    ])
-}
+// Its events' images (projects/{projectId}/) are already gone: the
+// organization can only be deleted once it has no events left, and
+// deleteProject deletes them.
+const deleteOrganizationStorage = (organizationId: string) =>
+    deleteStoragePrefixes(organizationStoragePrefixes(organizationId))
