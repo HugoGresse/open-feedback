@@ -23,10 +23,19 @@ const parse = (iso: string | null | undefined) => {
 }
 
 /**
+ * " (UTC+2)" when the event's clock differs from the viewer's at that time,
+ * so a remote viewer does not take the event's 9:00 for their own.
+ */
+const zoneLabel = (dateTime: DateTime) =>
+    dateTime.offset === dateTime.toLocal().offset
+        ? ''
+        : ` (${dateTime.offsetNameShort})`
+
+/**
  * The talk page's "Friday, June 28 / 9:00 AM - 9:50 AM", in the event's time
  * zone (see toEventDateTime), so it names the day the talk list files the talk
- * under. Empty without a readable start time; no end part without a readable
- * end time.
+ * under, followed by the event's offset when the viewer's differs. Empty
+ * without a readable start time; no end part without a readable end time.
  */
 export const formatTalkDateTime = (
     startTimeISO: string | null | undefined,
@@ -47,5 +56,5 @@ export const formatTalkDateTime = (
         ? ' - ' + endTime.toLocaleString(DateTime.TIME_SIMPLE)
         : ''
 
-    return `${startDate} / ${startHour}${endHour}`
+    return `${startDate} / ${startHour}${endHour}${zoneLabel(startTime)}`
 }
