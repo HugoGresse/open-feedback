@@ -13,13 +13,10 @@ import {
     initializeAuth,
     useDeviceLanguage,
 } from 'firebase/auth'
-import { getPerformance } from 'firebase/performance'
-import {
-    connectFunctionsEmulator,
-    getFunctions,
-    httpsCallable,
-} from 'firebase/functions'
-import { getAnalytics } from 'firebase/analytics'
+import type { Analytics } from 'firebase/analytics'
+import type { HttpsCallableResult } from 'firebase/functions'
+import { loadOnce } from './utils/loadOnce'
+import { whenIdle } from './utils/whenIdle'
 
 export const isUsingEmulators = import.meta.env.VITE_EMULATORS === 'true'
 
@@ -49,14 +46,73 @@ export const fireStoreMainInstance = initializeFirestore(
     // Fix issue with Cypress, see https://github.com/cypress-io/cypress/issues/6350#issuecomment-697122434
     isUsingEmulators ? { experimentalForceLongPolling: true } : {}
 )
-export const analytics = config.measurementId ? getAnalytics(firebaseApp) : null
-const firebaseFunctions = getFunctions(firebaseApp)
+
+// Analytics, Performance Monitoring and Cloud Functions are not needed to
+// render a page: their SDKs load in chunks of their own, after it.
+
+type AnalyticsSdk = typeof import('firebase/analytics')
+const loadAnalytics = loadOnce(() =>
+    import('firebase/analytics').then((sdk) => ({
+        sdk,
+        analytics: sdk.getAnalytics(firebaseApp),
+    }))
+)
+const firstIdle = whenIdle()
+const logAnalyticsError = (error: unknown) => {
+    // biome-ignore lint/suspicious/noConsole: intentional log
+    console.warn('Analytics failed to load', error)
+}
+if (config.measurementId) {
+    // Logs the page view
+    firstIdle.then(loadAnalytics).catch(logAnalyticsError)
+}
+
+/** Runs `track` once Analytics is loaded; never when it is not configured. */
+export const withAnalytics = (
+    track: (sdk: AnalyticsSdk, analytics: Analytics) => void
+) => {
+    if (!config.measurementId) {
+        return
+    }
+    firstIdle
+        .then(loadAnalytics)
+        .then(({ sdk, analytics }) => track(sdk, analytics))
+        .catch(logAnalyticsError)
+}
+
+if (import.meta.env.PROD) {
+    firstIdle
+        .then(() => import('firebase/performance'))
+        .then(({ getPerformance }) => getPerformance(firebaseApp))
+        .catch((error: unknown) => {
+            // biome-ignore lint/suspicious/noConsole: intentional log
+            console.warn('Performance Monitoring failed to load', error)
+        })
+}
+
+const loadFunctions = loadOnce(() =>
+    import('firebase/functions').then((sdk) => {
+        const instance = sdk.getFunctions(firebaseApp)
+        if (isUsingEmulators) {
+            sdk.connectFunctionsEmulator(instance, '127.0.0.1', 5001)
+        }
+        return { sdk, instance }
+    })
+)
+const callable =
+    <RequestData = unknown, ResponseData = unknown>(name: string) =>
+    async (data: RequestData): Promise<HttpsCallableResult<ResponseData>> => {
+        const { sdk, instance } = await loadFunctions()
+        return sdk.httpsCallable<RequestData, ResponseData>(
+            instance,
+            name
+        )(data)
+    }
 export const functions = {
-    alert: httpsCallable(firebaseFunctions, 'alert'),
-    deleteProject: httpsCallable(firebaseFunctions, 'deleteProject'),
-    deleteOrganization: httpsCallable(firebaseFunctions, 'deleteOrganization'),
-    deleteAnonymousUser: httpsCallable<{ idToken: string }, string>(
-        firebaseFunctions,
+    alert: callable('alert'),
+    deleteProject: callable('deleteProject'),
+    deleteOrganization: callable('deleteOrganization'),
+    deleteAnonymousUser: callable<{ idToken: string }, string>(
         'deleteAnonymousUser'
     ),
 }
@@ -67,13 +123,9 @@ export const HttpsFunctionsUrl = {
 }
 useDeviceLanguage(authProvider)
 
-if (import.meta.env.PROD) {
-    getPerformance(firebaseApp)
-}
 if (isUsingEmulators) {
     // biome-ignore lint/suspicious/noConsole: intentional log
     console.log('ℹ️ App is using Firebase Emulators')
     connectAuthEmulator(authProvider, 'http://127.0.0.1:9099')
-    connectFunctionsEmulator(firebaseFunctions, '127.0.0.1', 5001)
     connectFirestoreEmulator(fireStoreMainInstance, '127.0.0.1', 8080)
 }

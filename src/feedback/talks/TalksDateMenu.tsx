@@ -5,19 +5,17 @@ import {
     getProjectSelectedDateSelector,
     isFullDatesDisplayedSelector,
 } from '../project/projectSelectors'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { TALK_NO_DATE } from '../../core/talks/talksUtils'
 import { TalkDateMenuItem, TalkDateMenuItemBlank } from './TalkDateMenuItem.tsx'
 import { usePagination } from '@mui/lab'
 
-const useStyles = makeStyles({
-    menu: {
-        display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        marginBottom: 16,
-    },
+const Menu = styled('ul')({
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    marginBottom: 16,
 })
 
 export const TalksDateMenu = () => {
@@ -33,7 +31,6 @@ export const TalksDateMenu = () => {
         hideNextButton: true,
         hidePrevButton: true,
     })
-    const classes = useStyles()
 
     if (talksDates.length === 1 && talksDates.includes(TALK_NO_DATE)) {
         return ''
@@ -41,7 +38,7 @@ export const TalksDateMenu = () => {
 
     return (
         <>
-            <ul className={classes.menu}>
+            <Menu>
                 {items.map(({ page, type, selected }, index) => {
                     let children = null
                     // page is null on ellipsis items, coerced to 0 as before typing
@@ -71,7 +68,7 @@ export const TalksDateMenu = () => {
 
                     return <li key={index}>{children}</li>
                 })}
-            </ul>
+            </Menu>
         </>
     )
 }

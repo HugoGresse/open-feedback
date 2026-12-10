@@ -29,3 +29,10 @@ _To learn React, check out the [React documentation](https://reactjs.org/)._
 2. `npm run cy:start` start the build with test env
 3. `npm run cy:open` open cypress
 4. Run the test within the Cypress console
+
+## Bundle size
+
+Voters often open the feedback app on a phone, on a conference network: keep what it downloads small.
+
+-   `npm run size` builds the app and prints the JavaScript each app downloads for its first page (entry and route chunks, gzip and brotli). CI fails when the feedback app goes over its budget (`.github/workflows/build.yml`).
+-   `npm run analyze` writes `build/analyze/stats.html`, a treemap of every chunk, to find what grew.
