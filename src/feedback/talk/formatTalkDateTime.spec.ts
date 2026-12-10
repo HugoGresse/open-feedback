@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { DateTime, Settings } from 'luxon'
-import { formatTalkDateTime } from './formatTalkDateTime'
+import { formatTalkDateTime as format } from './formatTalkDateTime'
 import { getDateFromStartTime } from '../../core/talks/talksUtils'
 
 const originalZone = Settings.defaultZone
 const originalLocale = Settings.defaultLocale
+
+/**
+ * Newer ICU (Node 24) puts a narrow no-break space before AM/PM: compare
+ * with plain spaces so the expectations hold on every runtime.
+ */
+const formatTalkDateTime = (...args: Parameters<typeof format>) =>
+    format(...args).replace(/\s/g, ' ')
 
 const useViewer = (viewerZone: string) => {
     beforeEach(() => {
