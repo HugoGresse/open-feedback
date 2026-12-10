@@ -9,6 +9,7 @@
             "withGithub": "Se connecter avec GitHub",
             "withEmail": "Se connecter avec un e-mail",
             "withPhone": "Se connecter avec un téléphone",
+            "lastUsed": "Dernière connexion",
             "email": "E-mail",
             "invalidEmail": "Cette adresse e-mail n'est pas valide",
             "password": "Mot de passe",

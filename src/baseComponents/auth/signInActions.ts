@@ -67,6 +67,15 @@ const takeRedirectProvider = (): OAuthProviderId | null => {
     }
 }
 
+/** Whether a sign-in left for a redirect that this page has not finished */
+export const awaitingRedirect = (): boolean => {
+    try {
+        return sessionStorage.getItem(redirectProviderKey) !== null
+    } catch {
+        return false
+    }
+}
+
 /** The signed-in user, unless there is none or it is anonymous */
 export const currentPermanentUser = (): User | null => {
     const user = authProvider.currentUser
@@ -145,7 +154,13 @@ export const completeRedirectSignIn = async (): Promise<User | null> => {
     }
     const anonymousUser = currentAnonymousUser()
     try {
-        return (await getRedirectResult(authProvider))?.user ?? null
+        const result = await getRedirectResult(authProvider)
+        // Auth keeps the result of the redirect it finished at start-up
+        // until it is read: once that session has ended (signed out since,
+        // the form shown again), it is no sign-in any more
+        return result && result.user.uid === authProvider.currentUser?.uid
+            ? result.user
+            : null
     } catch (redirectError) {
         if (!anonymousUser) {
             throw accountLinkError(redirectError, providerId)

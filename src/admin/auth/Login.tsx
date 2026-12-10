@@ -23,6 +23,7 @@ import { HEX_COLORS } from '../../constants/colors'
 import { EmulatorLogin, setLoginCookie } from './EmulatorLogin.tsx'
 import { shouldSendVerificationEmail } from './verificationEmail.ts'
 import { isLinkingAccount } from '../../baseComponents/auth/linkingGate.ts'
+import { watchSignInMethod } from '../../baseComponents/auth/lastSignInMethod.ts'
 
 // Users sent a verification email since this page loaded: the listener fires
 // again for the same user when Login mounts again, so the email goes out once
@@ -76,6 +77,9 @@ export const Login = memo(({ children }: LoginProps) => {
         },
         [dispatch]
     )
+
+    // For the sign-in form to point out the last method on the next visit
+    useEffect(() => watchSignInMethod(authProvider), [])
 
     useEffect(() => {
         const unregisterAuthObserver = onAuthStateChanged(

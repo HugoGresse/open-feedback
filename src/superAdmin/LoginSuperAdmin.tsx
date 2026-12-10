@@ -16,6 +16,7 @@ import Box from '@mui/material/Box'
 import { Button } from '@mui/material'
 import { useIsSuperAdmin } from './hooks/useIsSuperAdmin.ts'
 import { isLinkingAccount } from '../baseComponents/auth/linkingGate.ts'
+import { watchSignInMethod } from '../baseComponents/auth/lastSignInMethod.ts'
 
 // The sign-in form loads only when someone has to sign in
 const SignIn = lazy(() =>
@@ -43,6 +44,9 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
             setUser(null)
         })
     }
+
+    // For the sign-in form to point out the last method on the next visit
+    useEffect(() => watchSignInMethod(authProvider), [])
 
     useEffect(() => {
         const unregisterAuthObserver = onAuthStateChanged(

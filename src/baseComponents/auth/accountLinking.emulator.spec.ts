@@ -13,6 +13,7 @@ import {
     signInWithCredential,
     signInWithEmailAndPassword,
     signOut,
+    type User,
 } from 'firebase/auth'
 import {
     type PendingLink,
@@ -20,7 +21,14 @@ import {
     signInAndLink,
 } from './accountLinking'
 import { upgradeAnonymousUser } from './upgradeAnonymousUser'
+import {
+    readLastSignInMethod,
+    rememberSignInMethod,
+    watchSignInMethod,
+} from './lastSignInMethod'
 
+// One file for every spec on the Auth emulator: each test deletes all its
+// accounts, files running at the same time would delete each other's.
 // Against the Auth emulator, as `npm test` runs it: the popups are replaced
 // by the credentials they return, the emulator accepts fake ones (claims as
 // JSON). GitHub does not vouch for the email, so the emulator, like Firebase,
@@ -38,6 +46,20 @@ const app = initializeApp(
 )
 const auth: Auth = getAuth(app)
 connectAuthEmulator(auth, `http://${emulatorHost}`, { disableWarnings: true })
+
+// Each test starts signed out, with no account
+beforeEach(async () => {
+    await signOut(auth)
+    const response = await fetch(
+        `http://${emulatorHost}/emulator/v1/projects/${projectId}/accounts`,
+        { method: 'DELETE' }
+    )
+    expect(response.ok).toBe(true)
+})
+
+afterAll(async () => {
+    await deleteApp(app)
+})
 
 const email = 'ada@example.com'
 const password = 'correct horse battery'
@@ -81,19 +103,6 @@ const expectGithubSignsInTo = async (uid: string) => {
 }
 
 describe('account linking, Auth emulator', () => {
-    beforeEach(async () => {
-        await signOut(auth)
-        const response = await fetch(
-            `http://${emulatorHost}/emulator/v1/projects/${projectId}/accounts`,
-            { method: 'DELETE' }
-        )
-        expect(response.ok).toBe(true)
-    })
-
-    afterAll(async () => {
-        await deleteApp(app)
-    })
-
     test('Google, then GitHub: GitHub is added to the Google account', async () => {
         const { user: googleUser } = await signInWithCredential(
             auth,
@@ -221,5 +230,119 @@ describe('account linking, Auth emulator', () => {
         })
         expect(deleteAnonymousAccount).toHaveBeenCalledOnce()
         expect(providerIds()).toEqual(['github.com', 'google.com'])
+    })
+})
+
+describe('last sign-in method, Auth emulator', () => {
+    const memoryStorage = () => {
+        const values = new Map<string, string>()
+        return {
+            getItem: (key: string) => values.get(key) ?? null,
+            setItem: (key: string, value: string) => {
+                values.set(key, value)
+            },
+        } as Storage
+    }
+
+    test('the ID token names the method of each sign-in', async () => {
+        const storage = memoryStorage()
+        const remember = async (signIn: () => Promise<{ user: User }>) =>
+            rememberSignInMethod((await signIn()).user, storage)
+
+        expect(
+            await remember(() =>
+                signInWithCredential(
+                    auth,
+                    googleCredential('google-ada', email)
+                )
+            )
+        ).toBe('google')
+        expect(readLastSignInMethod(storage)).toBe('google')
+
+        expect(
+            await remember(() =>
+                signInWithCredential(
+                    auth,
+                    githubCredential('gh-bob', 'bob@example.com')
+                )
+            )
+        ).toBe('github')
+        expect(
+            await remember(() =>
+                createUserWithEmailAndPassword(
+                    auth,
+                    'eve@example.com',
+                    password
+                )
+            )
+        ).toBe('email')
+        expect(
+            await remember(() =>
+                signInWithEmailAndPassword(auth, 'eve@example.com', password)
+            )
+        ).toBe('email')
+
+        // Anonymous is not a button: the last one stays
+        expect(await remember(() => signInAnonymously(auth))).toBeNull()
+        expect(readLastSignInMethod(storage)).toBe('email')
+    })
+
+    test('an anonymous user upgraded with Google: Google', async () => {
+        const storage = memoryStorage()
+        const { user: anonymousUser } = await signInAnonymously(auth)
+        const { user } = await linkWithCredential(
+            anonymousUser,
+            googleCredential('google-ada', email)
+        )
+
+        expect(user.uid).toBe(anonymousUser.uid)
+        expect(await rememberSignInMethod(user, storage)).toBe('google')
+    })
+
+    // The token after a link names the linked provider: the one the user
+    // chose first, which now signs in directly
+    test('signed in with email to link GitHub: GitHub', async () => {
+        const storage = memoryStorage()
+        await createUserWithEmailAndPassword(auth, email, password)
+        await signOut(auth)
+        const pending = await githubConflict()
+        const result = await signInAndLink(
+            pending,
+            async () =>
+                (await signInWithEmailAndPassword(auth, email, password)).user
+        )
+
+        expect(result?.status).toBe('linked')
+        expect(
+            result?.status === 'linked' &&
+                (await rememberSignInMethod(result.user, storage))
+        ).toBe('github')
+    })
+
+    test('watchSignInMethod remembers each sign-in, a link included', async () => {
+        const storage = memoryStorage()
+        const stopWatching = watchSignInMethod(auth, storage)
+        try {
+            await signInWithCredential(
+                auth,
+                githubCredential('gh-bob', 'bob@example.com')
+            )
+            await vi.waitFor(() =>
+                expect(readLastSignInMethod(storage)).toBe('github')
+            )
+
+            // Same uid, new token: no auth state change, still remembered
+            await signOut(auth)
+            const { user: anonymousUser } = await signInAnonymously(auth)
+            await linkWithCredential(
+                anonymousUser,
+                googleCredential('google-ada', email)
+            )
+            await vi.waitFor(() =>
+                expect(readLastSignInMethod(storage)).toBe('google')
+            )
+        } finally {
+            stopWatching()
+        }
     })
 })

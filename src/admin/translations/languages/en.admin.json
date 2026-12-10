@@ -9,6 +9,7 @@
             "withGithub": "Sign in with GitHub",
             "withEmail": "Sign in with email",
             "withPhone": "Sign in with phone",
+            "lastUsed": "Last used",
             "email": "Email",
             "invalidEmail": "That email address isn't correct",
             "password": "Password",

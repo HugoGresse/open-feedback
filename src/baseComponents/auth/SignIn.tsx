@@ -10,6 +10,7 @@ import { EmailSignIn } from './EmailSignIn.tsx'
 import { PhoneSignIn } from './PhoneSignIn.tsx'
 import { useSignInAction } from './useSignInAction.ts'
 import {
+    awaitingRedirect,
     completeRedirectSignIn,
     currentPermanentUser,
     signInWithGithub,
@@ -23,6 +24,7 @@ import {
 } from './accountLinking.ts'
 import { readStoredPendingLink, whileLinkingAccount } from './linkingGate.ts'
 import { LinkAccount, type UnlinkedSignIn } from './LinkAccount.tsx'
+import { readLastSignInMethod } from './lastSignInMethod.ts'
 
 const methods: SignInMethod[] = ['google', 'github', 'email', 'phone']
 
@@ -40,10 +42,12 @@ const labelKeys: Record<SignInMethod, string> = {
  * it once the user signed in to it (see LinkAccount).
  *
  * `onSignIn` gets the signed-in user: linking an anonymous user keeps its uid,
- * so onAuthStateChanged does not report it.
+ * so onAuthStateChanged does not report it. The method this browser last
+ * signed in with is pointed out (see watchSignInMethod).
  */
 export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
     const { t } = useTranslation()
+    const [lastMethod] = useState(readLastSignInMethod)
     const [form, setForm] = useState<'email' | 'phone' | null>(null)
     const [link, setLink] = useState<{
         pending: PendingLink
@@ -126,6 +130,19 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
         // Once per mount: a redirect result is read only once
     }, [])
 
+    useEffect(() => {
+        // Back from the provider's page to this page kept in memory
+        // (back/forward cache): the sign-in that left for the redirect never
+        // settles, the form would stay busy. Load it again, as a return.
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted && awaitingRedirect()) {
+                window.location.reload()
+            }
+        }
+        window.addEventListener('pageshow', onPageShow)
+        return () => window.removeEventListener('pageshow', onPageShow)
+    }, [])
+
     // A sign-in that met an account with another method: offer linking
     async function linkOnAccountExists(action: () => Promise<void>) {
         try {
@@ -193,6 +210,11 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
                     key={method}
                     method={method}
                     label={t(labelKeys[method])}
+                    badge={
+                        method === lastMethod
+                            ? t('auth.signIn.lastUsed')
+                            : undefined
+                    }
                     disabled={busy}
                     onClick={onClick[method]}
                 />
