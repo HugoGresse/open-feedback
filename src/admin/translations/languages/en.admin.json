@@ -9,6 +9,7 @@
             "withGithub": "Sign in with GitHub",
             "withEmail": "Sign in with email",
             "withPhone": "Sign in with phone",
+            "lastUsed": "Last used",
             "email": "Email",
             "invalidEmail": "That email address isn't correct",
             "password": "Password",
@@ -54,6 +55,15 @@
                 "unknown": "Something went wrong. Please try again.",
                 "missingPassword": "Enter your password",
                 "captchaFailed": "The reCAPTCHA check failed, try again"
+            },
+            "link": {
+                "title": "You already have an account",
+                "explanation": "{{email}} already has an account that uses another sign-in method. Sign in with it to add {{provider}} to that account.",
+                "signInTo": "Sign in to add {{provider}}",
+                "wrongAccount": "You signed in as {{account}}, not {{email}}: {{provider}} was not added. Sign in with the account of {{email}}, or continue as {{account}}.",
+                "linkFailed": "You are signed in, but {{provider}} could not be added to your account.",
+                "continueAs": "Continue as {{account}}",
+                "notThisMethod": "This method isn't on the account of {{email}} either. Try another one."
             }
         }
     },

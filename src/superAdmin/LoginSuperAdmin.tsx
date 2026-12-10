@@ -15,6 +15,8 @@ import { LoaderMatchParent } from '../baseComponents/customComponent/LoaderMatch
 import Box from '@mui/material/Box'
 import { Button } from '@mui/material'
 import { useIsSuperAdmin } from './hooks/useIsSuperAdmin.ts'
+import { isLinkingAccount } from '../baseComponents/auth/linkingGate.ts'
+import { watchSignInMethod } from '../baseComponents/auth/lastSignInMethod.ts'
 
 // The sign-in form loads only when someone has to sign in
 const SignIn = lazy(() =>
@@ -24,8 +26,10 @@ const SignIn = lazy(() =>
 )
 
 export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
-    const [loggedInUser, setUser] = useState<{ uid: string } | null>(
-        authProvider.currentUser
+    // A linking step still running (or back from its redirect) is finished
+    // by the sign-in form, which reports the user
+    const [loggedInUser, setUser] = useState<{ uid: string } | null>(() =>
+        isLinkingAccount() ? null : authProvider.currentUser
     )
     const isSuperAdmin = useIsSuperAdmin(loggedInUser)
 
@@ -41,10 +45,17 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
         })
     }
 
+    // For the sign-in form to point out the last method on the next visit
+    useEffect(() => watchSignInMethod(authProvider), [])
+
     useEffect(() => {
         const unregisterAuthObserver = onAuthStateChanged(
             authProvider,
             (user) => {
+                if (user && isLinkingAccount()) {
+                    // The sign-in form reports it (onSignIn) once linked
+                    return
+                }
                 if (user) {
                     if (user.isAnonymous) {
                         setUserIfNeeded(null)
@@ -112,7 +123,8 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
                         <SignIn
                             onSignIn={(user) =>
                                 // Upgrading an anonymous user keeps its uid,
-                                // which onAuthStateChanged does not report
+                                // which onAuthStateChanged does not report,
+                                // and it skips an account signed in to link
                                 setUserIfNeeded(user.isAnonymous ? null : user)
                             }
                         />

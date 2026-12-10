@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import EmailIcon from '@mui/icons-material/Email'
 import GitHubIcon from '@mui/icons-material/GitHub'
@@ -29,6 +30,19 @@ const GoogleIcon = () => (
 )
 
 const iconSx = { fontSize: 18 }
+
+// Read by screen readers, not shown
+const visuallyHidden = {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    margin: '-1px',
+    padding: 0,
+    border: 0,
+    overflow: 'hidden',
+    clip: 'rect(0 0 0 0)',
+    whiteSpace: 'nowrap',
+} as const
 const looks: Record<
     SignInMethod,
     { background: string; color: string; icon: ReactNode }
@@ -54,11 +68,14 @@ const looks: Record<
 export const ProviderButton = ({
     method,
     label,
+    badge,
     disabled,
     onClick,
 }: {
     method: SignInMethod
     label: string
+    /** A short note pinned to the top-right corner, like "Last used" */
+    badge?: string
     disabled?: boolean
     onClick: () => void
 }) => {
@@ -88,6 +105,33 @@ export const ProviderButton = ({
             }}
         >
             {label}
+            {badge && (
+                <Box
+                    component="span"
+                    sx={{
+                        position: 'absolute',
+                        top: -12,
+                        right: 8,
+                        px: 0.75,
+                        borderRadius: '9px',
+                        backgroundColor: '#ffffff',
+                        color: '#333333',
+                        border: '1px solid rgba(0, 0, 0, 0.2)',
+                        fontSize: 11,
+                        fontWeight: 500,
+                        lineHeight: '16px',
+                        whiteSpace: 'nowrap',
+                        // Above the ripple, which comes later
+                        zIndex: 1,
+                    }}
+                >
+                    {/* Read after the label: "Sign in with Google, last used" */}
+                    <Box component="span" sx={visuallyHidden}>
+                        ,{' '}
+                    </Box>
+                    {badge}
+                </Box>
+            )}
         </Button>
     )
 }

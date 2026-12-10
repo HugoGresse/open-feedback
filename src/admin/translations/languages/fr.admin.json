@@ -9,6 +9,7 @@
             "withGithub": "Se connecter avec GitHub",
             "withEmail": "Se connecter avec un e-mail",
             "withPhone": "Se connecter avec un téléphone",
+            "lastUsed": "Dernière connexion",
             "email": "E-mail",
             "invalidEmail": "Cette adresse e-mail n'est pas valide",
             "password": "Mot de passe",
@@ -54,6 +55,15 @@
                 "unknown": "Une erreur s'est produite. Veuillez réessayer.",
                 "missingPassword": "Saisissez votre mot de passe",
                 "captchaFailed": "La vérification reCAPTCHA a échoué, réessayez"
+            },
+            "link": {
+                "title": "Vous avez déjà un compte",
+                "explanation": "{{email}} a déjà un compte qui utilise une autre méthode de connexion. Connectez-vous avec celle-ci pour ajouter {{provider}} à ce compte.",
+                "signInTo": "Connectez-vous pour ajouter {{provider}}",
+                "wrongAccount": "Le compte connecté est {{account}}, et non {{email}} : {{provider}} n'a pas été ajouté. Connectez-vous avec le compte de {{email}}, ou continuez avec {{account}}.",
+                "linkFailed": "La connexion a réussi, mais {{provider}} n'a pas pu être ajouté à votre compte.",
+                "continueAs": "Continuer avec {{account}}",
+                "notThisMethod": "Cette méthode n'est pas non plus liée au compte de {{email}}. Essayez-en une autre."
             }
         }
     },

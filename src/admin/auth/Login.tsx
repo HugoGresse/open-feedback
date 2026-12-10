@@ -22,6 +22,8 @@ import Box from '@mui/material/Box'
 import { HEX_COLORS } from '../../constants/colors'
 import { EmulatorLogin, setLoginCookie } from './EmulatorLogin.tsx'
 import { shouldSendVerificationEmail } from './verificationEmail.ts'
+import { isLinkingAccount } from '../../baseComponents/auth/linkingGate.ts'
+import { watchSignInMethod } from '../../baseComponents/auth/lastSignInMethod.ts'
 
 // Users sent a verification email since this page loaded: the listener fires
 // again for the same user when Login mounts again, so the email goes out once
@@ -76,6 +78,9 @@ export const Login = memo(({ children }: LoginProps) => {
         [dispatch]
     )
 
+    // For the sign-in form to point out the last method on the next visit
+    useEffect(() => watchSignInMethod(authProvider), [])
+
     useEffect(() => {
         const unregisterAuthObserver = onAuthStateChanged(
             authProvider,
@@ -83,9 +88,19 @@ export const Login = memo(({ children }: LoginProps) => {
                 if (isUsingEmulators) {
                     setLoginCookie(!!user)
                 }
+                if (user && isLinkingAccount()) {
+                    // The account signed in to get another sign-in method
+                    // linked: the form reports it (onSignIn) once linked
+                    return
+                }
                 if (user) {
                     onUser(user)
-                } else if (hadUser.current) {
+                    return
+                }
+                // Signed out: the next sign-in of the same user is new, the
+                // sign-in form may be the only one to report it (linking)
+                handled.current = null
+                if (hadUser.current) {
                     // Checking hadUser prevent signOut if the is no user to signOut currently.
                     // It may happen with the listener is first attached, no user is logged in, and this method is called.
                     // It also prevent the inviteId to be remove from the url.
@@ -138,8 +153,9 @@ export const Login = memo(({ children }: LoginProps) => {
                         <SignIn
                             onSignIn={(user) => {
                                 // The listener misses an upgraded anonymous
-                                // user (same uid) and a name set after the
-                                // account was created
+                                // user (same uid), a name set after the
+                                // account was created and an account signed
+                                // in to link another method
                                 if (
                                     handled.current?.uid !== user.uid ||
                                     handled.current.displayName !==
