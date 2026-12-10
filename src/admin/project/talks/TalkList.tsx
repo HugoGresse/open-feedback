@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../../store'
-import { DateTime } from 'luxon'
+import {
+    toEventDateTime,
+    toStoredDateTime,
+} from '../../../core/talks/talksUtils'
 import { TalkListItem } from './TalkListItem.tsx'
 import {
     getFilteredTalksSelector,
@@ -71,9 +74,11 @@ export const TalkList = () => {
         if (talkNotReadableCheck()) return
         setEditTalk({
             ...talk,
-            // An invalid DateTime when the talk has no start/end time
-            startTime: DateTime.fromISO(talk.startTime ?? ''),
-            endTime: DateTime.fromISO(talk.endTime ?? ''),
+            // In the event's zone, so the picker edits the event's wall-clock
+            // time and saving keeps the stored offset. An invalid DateTime
+            // when the talk has no start/end time.
+            startTime: toEventDateTime(talk.startTime ?? ''),
+            endTime: toEventDateTime(talk.endTime ?? ''),
             speakers: talk.speakers
                 ? talk.speakers.map(
                       (id): Speaker =>
@@ -93,12 +98,12 @@ export const TalkList = () => {
         setSidePanelOpen(false)
     }
 
-    // The picker values (DateTime or null) are stringified then parsed back,
-    // an empty date ends up as `null`.
+    // The picker values keep their offset (the event's zone); an empty or
+    // invalid date ends up as `null`.
     const reformatTalk = (talk: TalkFormValues) => ({
         ...talk,
-        startTime: DateTime.fromISO(String(talk.startTime)).toISO(),
-        endTime: DateTime.fromISO(String(talk.endTime)).toISO(),
+        startTime: toStoredDateTime(talk.startTime),
+        endTime: toStoredDateTime(talk.endTime),
         speakers: talk.speakers.map((speaker) => speaker.id),
     })
 

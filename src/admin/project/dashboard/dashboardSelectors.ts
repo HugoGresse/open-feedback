@@ -12,6 +12,7 @@ import { VOTE_STATUS_ACTIVE } from '../../../core/contants'
 import { getSpeakersListSelector } from '../../../core/speakers/speakerSelectors'
 import { DateTime } from 'luxon'
 import { countTalkVotesAndComments } from '../talks/talkVoteCount'
+import { getDateFromStartTime } from '../../../core/talks/talksUtils'
 import { createAppSelector, type RootState } from '../../../store'
 import type { AdminDashboardState } from './dashboardReducer'
 import type {
@@ -29,8 +30,8 @@ export interface TalkWithVotes {
     trackTitle?: string
     /** `undefined` entries are speaker ids not found in the speakers list. */
     speakers: (Speaker | undefined)[]
-    /** Day of the talk (YYYY-MM-DD), from its start time. */
-    date?: string | null
+    /** Day of the talk (yyyy-MM-dd, or TALK_NO_DATE), as the talk list files it. */
+    date: string
 }
 
 /** Number of votes created during one hour. */
@@ -99,7 +100,7 @@ export const getTalksWithVotesSelector = createAppSelector(
                                   speakers[speakerId]
                           )
                         : [],
-                date: talk.startTime && talk.startTime.split('T')[0],
+                date: getDateFromStartTime(talk.startTime),
             })
 
             return acc
