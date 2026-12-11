@@ -1,23 +1,24 @@
-import { logEvent } from 'firebase/analytics'
-import { analytics } from '../../firebase.ts'
+import { withAnalytics } from '../../firebase.ts'
 
 export const trackVote = (
     projectName: string,
     projectId: string,
     voteType: string
 ) => {
-    if (!analytics) return
-    logEvent(analytics, 'vote', {
-        project_name: projectName,
-        project_id: projectId,
-        voteType: voteType,
-    })
+    withAnalytics(({ logEvent }, analytics) =>
+        logEvent(analytics, 'vote', {
+            project_name: projectName,
+            project_id: projectId,
+            voteType: voteType,
+        })
+    )
 }
 
 export const trackUnvote = (projectName: string, projectId: string) => {
-    if (!analytics) return
-    logEvent(analytics, 'unvote', {
-        project_name: projectName,
-        project_id: projectId,
-    })
+    withAnalytics(({ logEvent }, analytics) =>
+        logEvent(analytics, 'unvote', {
+            project_name: projectName,
+            project_id: projectId,
+        })
+    )
 }

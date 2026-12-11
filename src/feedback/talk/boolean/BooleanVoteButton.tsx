@@ -1,21 +1,19 @@
-import type { Theme } from '@mui/material/styles'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 import { VoteButton } from '../components/VoteButton.tsx'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    voteTitle: {
-        color: theme.palette.textVoteTitle,
-        zIndex: 2,
-        textShadow: `0px 0px 6px ${theme.palette.textVoteTitleShadow}`,
-    },
-    voteResult: {
-        position: 'absolute',
-        bottom: '5px',
-        fontSize: '14px',
-        transition: 'all 200ms ease-in-out',
-        zIndex: 2,
-        textShadow: `0px 0px 6px ${theme.palette.textVoteTitleShadow}`,
-    },
+const VoteTitle = styled('span')(({ theme }) => ({
+    color: theme.palette.textVoteTitle,
+    zIndex: 2,
+    textShadow: `0px 0px 6px ${theme.palette.textVoteTitleShadow}`,
+}))
+
+const VoteResult = styled('span')(({ theme }) => ({
+    position: 'absolute',
+    bottom: '5px',
+    fontSize: '14px',
+    transition: 'all 200ms ease-in-out',
+    zIndex: 2,
+    textShadow: `0px 0px 6px ${theme.palette.textVoteTitleShadow}`,
 }))
 
 interface BooleanVoteButtonProps {
@@ -36,7 +34,6 @@ export const BooleanVoteButton = ({
     onClick,
     chipColors,
 }: BooleanVoteButtonProps) => {
-    const classes = useStyles()
     const hasVotes = voteResult !== undefined && voteResult > 0
 
     return (
@@ -46,11 +43,11 @@ export const BooleanVoteButton = ({
             onClick={onClick}
             count={voteResult}
         >
-            <span className={classes.voteTitle}>{name}</span>
+            <VoteTitle>{name}</VoteTitle>
             {hasVotes && (
-                <span className={classes.voteResult}>
+                <VoteResult>
                     {voteResult} {voteResult > 1 ? 'votes' : 'vote'}
-                </span>
+                </VoteResult>
             )}
         </VoteButton>
     )

@@ -1,4 +1,3 @@
-import { makeStyles } from '@mui/styles'
 import { COLORS } from '../../constants/colors'
 import { useTranslation } from 'react-i18next'
 import { TALK_NO_DATE } from '../../core/talks/talksUtils'
@@ -6,21 +5,14 @@ import { DateTime, type DateTimeFormatOptions } from 'luxon'
 import { Link } from 'react-router-dom'
 import Typography from '@mui/material/Typography'
 import Box from '@mui/material/Box'
-import { useTheme } from '@mui/material'
+import { styled, useTheme } from '@mui/material'
 import type { ReactNode } from 'react'
 
-const useStyles = makeStyles(() => ({
-    a: {
-        padding: 10,
-        color: 'inherit',
-        display: 'block',
-    },
-    blank: {
-        padding: 10,
-        fontSize: 25,
-        lineHeight: '0.6em',
-    },
-}))
+const DateLink = styled(Link)({
+    padding: 10,
+    color: 'inherit',
+    display: 'block',
+})
 
 const DATE_FORMAT: DateTimeFormatOptions = {
     weekday: 'long',
@@ -50,9 +42,6 @@ export const TalkDateMenuItem = ({
 }: TalkDateMenuItemProps) => {
     const theme = useTheme()
     const { t } = useTranslation()
-    const classes = useStyles({
-        isSelected,
-    })
 
     const getDateLabel = (date: string) => {
         if (date !== TALK_NO_DATE) {
@@ -83,13 +72,9 @@ export const TalkDateMenuItem = ({
                 },
             }}
         >
-            <Link
-                to={`${url}`}
-                className={classes.a}
-                title={t('talks.date') + label}
-            >
+            <DateLink to={`${url}`} title={t('talks.date') + label}>
                 {label}
-            </Link>
+            </DateLink>
         </Box>
     )
 }
@@ -101,7 +86,15 @@ interface TalkDateMenuItemBlankProps {
 export const TalkDateMenuItemBlank = ({
     children,
 }: TalkDateMenuItemBlankProps) => {
-    const classes = useStyles()
-
-    return <Typography className={classes.blank}>{children}</Typography>
+    return (
+        <Typography
+            sx={{
+                padding: '10px',
+                fontSize: 25,
+                lineHeight: '0.6em',
+            }}
+        >
+            {children}
+        </Typography>
+    )
 }

@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useState } from 'react'
-import { emphasize, styled, type Theme } from '@mui/material'
+import { emphasize, styled, type SxProps, type Theme } from '@mui/material'
 import Grid from '@mui/material/Grid'
 import SaveIcon from '@mui/icons-material/Save'
 import DeleteIcon from '@mui/icons-material/Delete'
@@ -12,59 +12,29 @@ import { Trans, useTranslation } from 'react-i18next'
 import { VOTE_STATUS_HIDDEN, VOTE_TYPE_TEXT_PLUS } from '../../../core/contants'
 import { HEX_COLORS } from '../../../constants/colors'
 import Typography from '@mui/material/Typography'
-import { makeStyles } from '@mui/styles'
 import type { Vote, VoteItem, VoteStatus } from '../../../core/models'
 import type { OnVoteChange } from '../TalkVote.tsx'
 import type { TextVoteResult } from '../core/getVoteResultSelectorSelector'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    itemContainer: {
-        margin: -1,
-    },
-    item: {
-        overflow: 'hidden',
-        padding: `${theme.spacing(1)} ${theme.spacing(2)}`,
-        textAlign: 'center',
-        fontSize: '17px',
-        borderRadius: '0',
-        color: theme.palette.text.secondary,
-        boxShadow: 'inset 0 0 0 1px ' + theme.palette.paperBorder,
-        boxSizing: 'border-box',
-        '&:hover': {
-            backgroundColor: emphasize(theme.palette.background.paper, 0.07),
-        },
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        position: 'relative',
-        transition: 'all 200ms ease-out',
-    },
-    textArea: {},
-    leftIcon: {
-        marginRight: theme.spacing(1),
-        fontSize: 20,
-    },
-    buttonContainer: {
-        marginTop: 10,
-        marginBottom: 30,
-        display: 'flex',
-        justifyContent: 'flex-end',
-    },
-    saveButton: {
-        marginLeft: 16,
-        backgroundColor: '#3673ff',
-    },
-    voteHidden: {
-        padding: 10,
-        background: HEX_COLORS.RED_ORANGE,
-        color: 'white',
-        margin: '16px 0',
-        borderRadius: 6,
-    },
-    voteHiddenIcon: {
-        verticalAlign: 'text-bottom',
-    },
-}))
+const leftIconSx: SxProps<Theme> = (theme) => ({
+    marginRight: theme.spacing(1),
+    fontSize: 20,
+})
+
+const ButtonContainer = styled('div')({
+    marginTop: 10,
+    marginBottom: 30,
+    display: 'flex',
+    justifyContent: 'flex-end',
+})
+
+const VoteHidden = styled('div')({
+    padding: 10,
+    background: HEX_COLORS.RED_ORANGE,
+    color: 'white',
+    margin: '16px 0',
+    borderRadius: 6,
+})
 
 const VoteTextField = styled(TextField)({
     width: '100%',
@@ -100,7 +70,6 @@ export const TalkVoteText = ({
     chipColors,
 }: TalkVoteTextProps) => {
     const { t } = useTranslation()
-    const classes = useStyles()
     const [data, setData] = useState<TextVoteFormState>({
         comment: '',
         status: null,
@@ -149,16 +118,34 @@ export const TalkVoteText = ({
         currentUserVotes && data.dataLoaded ? 'comment.update' : 'comment.save'
 
     return (
-        <Grid
-            item
-            xs={12}
-            className={classes.itemContainer}
-            data-testid="VoteItem"
-        >
+        <Grid item xs={12} sx={{ margin: '-1px' }} data-testid="VoteItem">
             <Typography variant="h6" color="textPrimary" component="h3">
                 {voteItem.name}
             </Typography>
-            <Paper elevation={1} className={classes.item}>
+            <Paper
+                elevation={1}
+                sx={(theme) => ({
+                    overflow: 'hidden',
+                    padding: `${theme.spacing(1)} ${theme.spacing(2)}`,
+                    textAlign: 'center',
+                    fontSize: '17px',
+                    borderRadius: '0',
+                    color: theme.palette.text.secondary,
+                    boxShadow: 'inset 0 0 0 1px ' + theme.palette.paperBorder,
+                    boxSizing: 'border-box',
+                    '&:hover': {
+                        backgroundColor: emphasize(
+                            theme.palette.background.paper,
+                            0.07
+                        ),
+                    },
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    position: 'relative',
+                    transition: 'all 200ms ease-out',
+                })}
+            >
                 <VoteTextField
                     multiline
                     fullWidth
@@ -169,29 +156,29 @@ export const TalkVoteText = ({
                 />
             </Paper>
             {data.status && data.status === VOTE_STATUS_HIDDEN && (
-                <div className={classes.voteHidden}>
-                    <InfoIcon className={classes.voteHiddenIcon} />
+                <VoteHidden>
+                    <InfoIcon sx={{ verticalAlign: 'text-bottom' }} />
                     <Trans i18nKey="comment.hidden" />
-                </div>
+                </VoteHidden>
             )}
 
             {data.comment && (
-                <div className={classes.buttonContainer}>
+                <ButtonContainer>
                     <Button onClick={onVoteDelete}>
-                        <DeleteIcon className={classes.leftIcon} />
+                        <DeleteIcon sx={leftIconSx} />
                         <Trans i18nKey="comment.delete">Delete comment</Trans>
                     </Button>
 
                     <Button
                         variant="contained"
                         color="secondary"
-                        className={classes.saveButton}
+                        sx={{ marginLeft: '16px', backgroundColor: '#3673ff' }}
                         onClick={() => onVoteChange(voteItem, data.comment)}
                     >
-                        <SaveIcon className={classes.leftIcon} />
+                        <SaveIcon sx={leftIconSx} />
                         <Trans i18nKey={saveUpdateKey} />
                     </Button>
-                </div>
+                </ButtonContainer>
             )}
 
             {voteResult && (

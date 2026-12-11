@@ -2,26 +2,7 @@ import ErrorIcon from '@mui/icons-material/Error'
 import { Button } from '@mui/material'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { makeStyles } from '@mui/styles'
 import type { ReactNode } from 'react'
-
-const useStyles = makeStyles(() => ({
-    root: {
-        maxWidth: '100%',
-        textAlign: 'center',
-        display: 'flex',
-        alignItems: 'center',
-        height: '100vh',
-        justifyContent: 'center',
-        flexDirection: 'column',
-    },
-    errorDetail: {
-        fontFamily: 'monospace',
-    },
-    button: {
-        marginTop: '30px',
-    },
-}))
 
 interface ErrorProps {
     error?: ReactNode
@@ -29,11 +10,10 @@ interface ErrorProps {
 }
 
 export const Error = ({ error, errorDetail }: ErrorProps) => {
-    const classes = useStyles()
-    const reportString = `mailto:hugo.gresse@gmail.com?subject=OpenFeedback%20Error&body=@error:${JSON.stringify(
-        error
-    )}@detail:${JSON.stringify(errorDetail)}@url:${JSON.stringify(
-        window.location.href
+    const reportString = `mailto:hugo.gresse@gmail.com?subject=OpenFeedback%20Error&body=${encodeURIComponent(
+        `@error:${JSON.stringify(error)}@detail:${JSON.stringify(
+            errorDetail
+        )}@url:${JSON.stringify(window.location.href)}`
     )}`
 
     return (
@@ -58,12 +38,13 @@ export const Error = ({ error, errorDetail }: ErrorProps) => {
                 variant="contained"
                 color="primary"
                 sx={{ marginTop: '30px' }}
+                onClick={() => window.location.reload()}
             >
                 Reload the page
             </Button>
             <Button
                 variant="contained"
-                className={classes.button}
+                sx={{ marginTop: '30px' }}
                 href={reportString}
             >
                 Report

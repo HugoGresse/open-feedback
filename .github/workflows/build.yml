@@ -72,6 +72,14 @@ jobs:
             - name: build functions/
               working-directory: ./functions
               run: npm run build
+            # Fails when the JavaScript a voter downloads before the talk list
+            # (or a talk page opened directly) renders grows past its budget.
+            # `npm run analyze` shows what is in it.
+            - name: check the feedback app bundle size
+              shell: bash
+              run: |
+                  npx vite build --manifest --outDir build/size --emptyOutDir > /dev/null
+                  node .github/scripts/bundleSize.ts --budget=feedback:315 '--budget=feedback talk:365' build/size | tee -a "$GITHUB_STEP_SUMMARY"
             # scripts/ is never deployed, but Dependabot bumps its packages.
             - name: scripts npm install (ci)
               working-directory: ./scripts
