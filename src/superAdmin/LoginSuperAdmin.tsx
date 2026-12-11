@@ -74,7 +74,7 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
 
     if (loggedInUser && !isSuperAdmin) {
         return (
-            <Box color={'white'}>
+            <Box sx={{ color: 'white' }}>
                 <p>NOT A SUPER ADMIN, YOU CAN&apos;T SEE THIS OUST!</p>
                 <Button variant="contained" onClick={() => signOut()}>
                     LOGOUT

@@ -82,7 +82,8 @@ export class EventTheme {
 
     // `date` is a luxon DateTime. Minutes should be % 5
     editVoteRangeOpenTime(date, hour, minute, selector = 'voteStartTime') {
-        cy.get(`input[name="${selector}"`).click()
+        // The picker field is a group of sections: its <input> is hidden
+        cy.get(`input[name="${selector}"]`).parent().click()
 
         this.goToCalendarMonth(date)
 

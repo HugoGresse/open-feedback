@@ -54,7 +54,13 @@ export const AdminRoot = () => {
             >
                 <RootHeader />
                 <RootContentLayout isUserValid={isUserValid}>
-                    {!isUserValid && <EmailNotVerified dispatch={dispatch} />}
+                    {!isUserValid && (
+                        // Not a grid item: Grid v1 drew it 24px left of the
+                        // items and without the gap above it
+                        <Box sx={{ margin: '-24px 0 0 -24px' }}>
+                            <EmailNotVerified dispatch={dispatch} />
+                        </Box>
+                    )}
 
                     {isUserValid && (
                         <OrganizationList

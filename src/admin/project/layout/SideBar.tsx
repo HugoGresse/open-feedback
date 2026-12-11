@@ -19,7 +19,6 @@ import { listItemIconClasses } from '@mui/material/ListItemIcon'
 import Divider from '@mui/material/Divider'
 import ListItemAvatar from '@mui/material/ListItemAvatar'
 import Avatar from '@mui/material/Avatar'
-import ListItemSecondaryAction from '@mui/material/ListItemSecondaryAction'
 import ListSubheader from '@mui/material/ListSubheader'
 import EventNoteIcon from '@mui/icons-material/EventNote'
 import ExploreIcon from '@mui/icons-material/Explore'
@@ -61,7 +60,9 @@ const Container = styled('div')({
     background: COLORS.ADMIN_BACKGROUND,
     height: '100vh',
     minWidth: '220px',
-    '& .active': {
+    // `&&`: the active entry stays orange when hovered or focused. JSS used
+    // to win this tie by being injected after MUI's own styles.
+    '&& .active': {
         background: COLORS.RED_ORANGE,
     },
 })
@@ -274,7 +275,22 @@ export const SideBar = ({
                                     ))}
                                 </Box>
                             </Box>
-                            <ListItem>
+                            {/* Since MUI v6, ListItem only makes room for its
+                                secondary action when it gets it as a prop */}
+                            <ListItem
+                                secondaryAction={
+                                    <IconButton
+                                        edge="end"
+                                        aria-label="signout"
+                                        onClick={() =>
+                                            dispatch(signOut(navigate))
+                                        }
+                                        size="large"
+                                    >
+                                        <PowerSettingsIcon />
+                                    </IconButton>
+                                }
+                            >
                                 <ListItemAvatar>
                                     <Avatar
                                         alt={displayedUserName}
@@ -287,18 +303,6 @@ export const SideBar = ({
                                     }}
                                     primary={displayedUserName}
                                 />
-                                <ListItemSecondaryAction>
-                                    <IconButton
-                                        edge="end"
-                                        aria-label="signout"
-                                        onClick={() =>
-                                            dispatch(signOut(navigate))
-                                        }
-                                        size="large"
-                                    >
-                                        <PowerSettingsIcon />
-                                    </IconButton>
-                                </ListItemSecondaryAction>
                             </ListItem>
                         </List>
                     </Container>

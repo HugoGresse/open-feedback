@@ -150,13 +150,21 @@ export const OFAutoComplete = ({
                 other.multiple
                     ? (value, getItemProps) =>
                           (value as readonly OFAutoCompleteOption[]).map(
-                              (option, index): ReactNode => (
-                                  <Tag
-                                      label={getLabel(option)}
-                                      key={index}
-                                      {...getItemProps({ index })}
-                                  />
-                              )
+                              (option, index): ReactNode => {
+                                  // getItemProps also returns the key (not
+                                  // in its type): it can't be spread in JSX
+                                  const { key: _key, ...itemProps } =
+                                      getItemProps({ index }) as ReturnType<
+                                          typeof getItemProps
+                                      > & { key?: number }
+                                  return (
+                                      <Tag
+                                          label={getLabel(option)}
+                                          key={index}
+                                          {...itemProps}
+                                      />
+                                  )
+                              }
                           )
                     : undefined
             }

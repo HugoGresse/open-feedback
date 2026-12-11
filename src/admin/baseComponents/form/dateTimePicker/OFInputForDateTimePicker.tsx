@@ -1,3 +1,5 @@
+import { forwardRef } from 'react'
+import { useFormControl } from '@mui/material/FormControl'
 import { styled } from '@mui/material/styles'
 import {
     PickersInputBase,
@@ -33,6 +35,9 @@ const OFPickersTextField = styled(PickersTextField)(({ theme }) => ({
     },
     [`& .${pickersInputBaseClasses.sectionsContainer}`]: {
         paddingLeft: 12,
+        // An empty field shows its format, as dark as a value (MUI X v9
+        // dims it, v7 didn't)
+        opacity: 1,
     },
 }))
 
@@ -40,11 +45,17 @@ const OFPickersTextField = styled(PickersTextField)(({ theme }) => ({
  * The date picker `textField` slot: OFInput's look, without the open picker
  * button (the picker opens when the field is focused or clicked).
  */
-export const OFInputForDateTimePicker = ({
-    slots,
-    slotProps,
-    ...props
-}: PickersTextFieldProps) => {
+export const OFInputForDateTimePicker = forwardRef<
+    HTMLDivElement,
+    PickersTextFieldProps
+>(function OFInputForDateTimePicker(
+    { slots, slotProps, onFocus, onBlur, ...props },
+    ref
+) {
+    // PickersTextField is a FormControl of its own: report the focus to the
+    // OFFormControl around it too, so that its label shows it, as it did
+    // with OFInput.
+    const outerFormControl = useFormControl()
     // The field passes the open picker button as the input's end adornment
     const { input, ...otherSlotProps } = slotProps ?? {}
     const inputSlotProps =
@@ -54,8 +65,17 @@ export const OFInputForDateTimePicker = ({
     return (
         <OFPickersTextField
             {...props}
+            ref={ref}
+            onFocus={(event) => {
+                onFocus?.(event)
+                outerFormControl?.onFocus?.(event)
+            }}
+            onBlur={(event) => {
+                onBlur?.(event)
+                outerFormControl?.onBlur?.(event)
+            }}
             slots={{ ...slots, input: PickersInputBase }}
             slotProps={{ ...otherSlotProps, input: inputSlotProps }}
         />
     )
-}
+})

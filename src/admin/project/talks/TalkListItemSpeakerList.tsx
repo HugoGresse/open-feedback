@@ -1,4 +1,4 @@
-import Chip from '@mui/material/Chip'
+import Chip, { chipClasses } from '@mui/material/Chip'
 import Avatar from '@mui/material/Avatar'
 import Tooltip from '@mui/material/Tooltip'
 import WarningIcon from '@mui/icons-material/Warning'
@@ -8,6 +8,8 @@ import type { SpeakersMap } from '../../../core/models'
 const chipSx = {
     marginBottom: '4px',
     maxWidth: '100%',
+    // MUI v6+ draws the avatar of a Chip in black, v5 in grey[700]
+    [`& .${chipClasses.avatar}`]: { color: 'grey.700' },
 }
 
 export interface TalkListItemSpeakerListProps {

@@ -17,6 +17,10 @@ import AddIcon from '@mui/icons-material/Add'
 
 const LoaderContainer = styled(Paper)(({ theme }) => ({
     margin: theme.spacing(2),
+    // Not a grid item of RootContentLayout: Grid v1 drew it 24px left of the
+    // items and without the gap above it
+    marginTop: `calc(${theme.spacing(2)} - 24px)`,
+    marginLeft: `calc(${theme.spacing(2)} - 24px)`,
     padding: theme.spacing(2, 2),
 }))
 

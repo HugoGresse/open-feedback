@@ -3,7 +3,11 @@ import { FirestoreQueryLoaderAndErrorDisplay } from './FirestoreQueryLoaderAndEr
 import { getInitialDateRanges } from './utils/getYearsFilters.ts'
 import { Box, Button } from '@mui/material'
 import { useState } from 'react'
-import { DataGrid, type GridColDef } from '@mui/x-data-grid'
+import {
+    DataGrid,
+    type GridColDef,
+    type GridLocaleText,
+} from '@mui/x-data-grid'
 import { useExtraProjectsInfo } from './hooks/useExtraProjectsInfo.ts'
 import type { Project, ProjectExtraInfo } from './type.ts'
 import { formatCount } from './utils/formatCount.ts'
@@ -19,6 +23,12 @@ import { formatCount } from './utils/formatCount.ts'
  *
  * @constructor
  */
+// The row count as MUI X v8 wrote it: v9 adds thousands separators
+const localeText: Partial<GridLocaleText> = {
+    paginationDisplayedRows: ({ from, to, count }) =>
+        `${from}–${to} of ${count !== -1 ? count : `more than ${to}`}`,
+}
+
 export const SuperAdminProjects = () => {
     const [dateRanges] = useState<DateRange[]>(getInitialDateRanges())
     const [selectedDateRange, setSelectedDateRange] = useState<DateRange>(
@@ -132,6 +142,7 @@ export const SuperAdminProjects = () => {
                         },
                     }}
                     pageSizeOptions={[100]}
+                    localeText={localeText}
                     disableRowSelectionOnClick
                 />
             </Box>
