@@ -1,6 +1,6 @@
 import { OFListItem } from '../../baseComponents/layouts/OFListItem.tsx'
 import Grid from '@mui/material/Grid'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
 import { TalkListItemSpeakerList } from '../talks/TalkListItemSpeakerList.tsx'
 import { TextVoteList } from './TextVoteList.tsx'
@@ -11,16 +11,15 @@ import type { SpeakersMap, Talk } from '../../../core/models'
 import type { TextVoteListProps } from './TextVoteList.tsx'
 import type { ModerationTextVote } from './moderationActionTypes'
 
-const useStyles = makeStyles(() => ({
-    headerCell: {
-        paddingBottom: 16,
-    },
-    title: {
-        wordBreak: 'break-word',
-        fontWeight: 'bold',
-        lineHeight: '40px',
-    },
-}))
+const HeaderCell = styled(Grid)({
+    paddingBottom: 16,
+})
+
+const Title = styled(Typography)({
+    wordBreak: 'break-word',
+    fontWeight: 'bold',
+    lineHeight: '40px',
+})
 
 export interface TalkListItemProps {
     talk: Talk
@@ -39,7 +38,6 @@ export const TalkListItem = ({
     onVoteExpandClick,
     onVoteHideClick,
 }: TalkListItemProps) => {
-    const classes = useStyles()
     const { t } = useTranslation()
 
     const activeVotes = votes.filter(
@@ -51,18 +49,16 @@ export const TalkListItem = ({
 
     return (
         <OFListItem>
-            <Grid item xs={12} sm={8} className={classes.headerCell}>
-                <Typography className={classes.title} variant="h6">
-                    {talk.title}
-                </Typography>
-            </Grid>
-            <Grid xs={12} sm={4} className={classes.headerCell} item>
+            <HeaderCell item xs={12} sm={8}>
+                <Title variant="h6">{talk.title}</Title>
+            </HeaderCell>
+            <HeaderCell xs={12} sm={4} item>
                 <TalkListItemSpeakerList
                     speakersIds={talk.speakers}
                     speakers={speakers}
                     onSpeakerClicked={onSpeakerClicked}
                 />
-            </Grid>
+            </HeaderCell>
             <Grid xs={12} item>
                 <TextVoteList
                     textVotes={activeVotes}

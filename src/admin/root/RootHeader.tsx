@@ -7,52 +7,53 @@ import { signOut } from '../auth/authActions'
 import PowerSettingsIcon from '@mui/icons-material/PowerSettingsNew'
 import { useAppDispatch, useAppSelector } from '../../store'
 import { getUserSelector } from '../auth/authSelectors'
-import { makeStyles } from '@mui/styles'
 import Typography from '@mui/material/Typography'
 import Grid from '@mui/material/Grid'
 import Box from '@mui/material/Box'
-import type { Theme } from '@mui/material/styles'
+import { styled } from '@mui/material/styles'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    container: {
-        background: HEX_COLORS.RED_ORANGE,
-        padding: 32,
-        marginBottom: -300,
-        minHeight: 300,
-    },
-    logo: {
-        width: 200,
-    },
-    left: {
-        [theme.breakpoints.down('lg')]: {
-            justifyContent: 'center',
-            display: 'flex',
-        },
-    },
-    right: {
+const HeaderContainer = styled('header')({
+    background: HEX_COLORS.RED_ORANGE,
+    padding: 32,
+    marginBottom: -300,
+    minHeight: 300,
+})
+
+const Logo = styled('img')({
+    width: 200,
+})
+
+const LeftGrid = styled(Grid)(({ theme }) => ({
+    [theme.breakpoints.down('lg')]: {
+        justifyContent: 'center',
         display: 'flex',
-        justifyContent: 'flex-end',
-        [theme.breakpoints.down('lg')]: {
-            justifyContent: 'center',
-            marginTop: 30,
-        },
-    },
-    user: {
-        lineHeight: '40px',
-        marginLeft: 12,
-        marginRight: 12,
-        color: 'white',
-    },
-    logout: {
-        top: -4,
-        color: 'white',
     },
 }))
+
+const RightGrid = styled(Grid)(({ theme }) => ({
+    display: 'flex',
+    justifyContent: 'flex-end',
+    [theme.breakpoints.down('lg')]: {
+        justifyContent: 'center',
+        marginTop: 30,
+    },
+}))
+
+const UserName = styled(Typography)({
+    lineHeight: '40px',
+    marginLeft: 12,
+    marginRight: 12,
+    color: 'white',
+})
+
+const LogoutButton = styled(IconButton)({
+    top: -4,
+    color: 'white',
+})
 
 export const RootHeader = () => {
     const navigate = useNavigate()
     const dispatch = useAppDispatch()
-    const classes = useStyles()
 
     const user = useAppSelector(getUserSelector)
 
@@ -65,33 +66,26 @@ export const RootHeader = () => {
         user.displayName || (user.email?.split('@') || [''])[0]
 
     return (
-        <header className={classes.container}>
+        <HeaderContainer>
             <Grid container>
-                <Grid item xs={12} sm={6} className={classes.left}>
+                <LeftGrid item xs={12} sm={6}>
                     <Box component="a" href="/">
-                        <img
-                            className={classes.logo}
-                            src={logo}
-                            alt="open feedback logo"
-                        />
+                        <Logo src={logo} alt="open feedback logo" />
                     </Box>
-                </Grid>
-                <Grid item xs={12} sm={6} className={classes.right}>
+                </LeftGrid>
+                <RightGrid item xs={12} sm={6}>
                     <Avatar alt={displayedUserName} src={user.photoURL} />
-                    <Typography className={classes.user}>
-                        {displayedUserName}
-                    </Typography>
-                    <IconButton
+                    <UserName>{displayedUserName}</UserName>
+                    <LogoutButton
                         edge="end"
-                        className={classes.logout}
                         aria-label="signout"
                         onClick={() => dispatch(signOut(navigate))}
                         size="large"
                     >
                         <PowerSettingsIcon />
-                    </IconButton>
-                </Grid>
+                    </LogoutButton>
+                </RightGrid>
             </Grid>
-        </header>
+        </HeaderContainer>
     )
 }

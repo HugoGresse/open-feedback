@@ -2,9 +2,11 @@ import type { ReactNode, Ref } from 'react'
 import styled from 'styled-components'
 import { fontSize, fontWeight, space } from 'styled-system'
 import { COLORS } from '../../../../constants/colors'
-import InputBase, { type InputBaseProps } from '@mui/material/InputBase'
-import { useTheme } from '@mui/material/styles'
-import { makeStyles } from '@mui/styles'
+import InputBase, {
+    inputBaseClasses,
+    type InputBaseProps,
+} from '@mui/material/InputBase'
+import { styled as muiStyled, useTheme } from '@mui/material/styles'
 
 const IconWrapper = styled.div`
     position: absolute;
@@ -12,7 +14,16 @@ const IconWrapper = styled.div`
     left: 10px;
 `
 
-const OFInputStyled = styled(InputBase)<{ $primaryColor: string }>`
+const OFInputBase = muiStyled(InputBase)({
+    [`& .${inputBaseClasses.input}`]: {
+        paddingLeft: 12,
+        '&:-internal-autofill-selected': {
+            backgroundColor: 'transparent',
+        },
+    },
+})
+
+const OFInputStyled = styled(OFInputBase)<{ $primaryColor: string }>`
     height: 40px;
     font-size: 16px;
     ${(props) =>
@@ -42,15 +53,6 @@ const OFInputStyled = styled(InputBase)<{ $primaryColor: string }>`
     }
 `
 
-const useStyles = makeStyles({
-    selectedInput: {
-        paddingLeft: 12,
-        '&:-internal-autofill-selected': {
-            backgroundColor: 'transparent',
-        },
-    },
-})
-
 export interface OFInputProps extends InputBaseProps {
     // Ref forwarded to the InputBase root element
     forwardedRef?: Ref<HTMLDivElement>
@@ -58,7 +60,6 @@ export interface OFInputProps extends InputBaseProps {
 }
 
 export function OFInput(props: OFInputProps) {
-    const classes = useStyles()
     const theme = useTheme()
 
     const { forwardedRef, ...otherProps } = props
@@ -67,9 +68,6 @@ export function OFInput(props: OFInputProps) {
         <>
             {otherProps.icon && <IconWrapper>{otherProps.icon}</IconWrapper>}
             <OFInputStyled
-                classes={{
-                    input: classes.selectedInput,
-                }}
                 ref={forwardedRef}
                 $primaryColor={theme.palette.primary.main}
                 id={otherProps.name}

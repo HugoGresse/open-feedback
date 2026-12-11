@@ -1,18 +1,16 @@
 import Grid from '@mui/material/Grid'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 import { TextVoteItem, type TextVoteItemProps } from './TextVoteItem.tsx'
 import type { ModerationTextVote } from './moderationActionTypes'
 
-const useStyles = makeStyles(() => ({
-    container: {
-        background: '#DDD',
-        borderRadius: 10,
-        padding: '13px 16px',
-        wordBreak: 'break-word',
-        height: '100%',
-        boxSizing: 'border-box',
-    },
-}))
+const Container = styled('div')({
+    background: '#DDD',
+    borderRadius: 10,
+    padding: '13px 16px',
+    wordBreak: 'break-word',
+    height: '100%',
+    boxSizing: 'border-box',
+})
 
 export interface TextVoteListProps {
     textVotes?: ModerationTextVote[]
@@ -25,8 +23,6 @@ export const TextVoteList = ({
     onVoteHideClick,
     onVoteExpandClick,
 }: TextVoteListProps) => {
-    const classes = useStyles()
-
     return (
         <Grid container spacing={2} component="ul">
             {textVotes &&
@@ -39,13 +35,13 @@ export const TextVoteList = ({
                         md={4}
                         component="li"
                     >
-                        <div className={classes.container}>
+                        <Container>
                             <TextVoteItem
                                 vote={vote}
                                 onVoteExpandClick={onVoteExpandClick}
                                 onVoteHideClick={onVoteHideClick}
                             />
-                        </div>
+                        </Container>
                     </Grid>
                 ))}
         </Grid>

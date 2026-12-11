@@ -4,7 +4,7 @@ import { RootHeader } from './RootHeader.tsx'
 import { Box, Slide } from '@mui/material'
 import { HEX_COLORS } from '../../constants/colors'
 import { NewProject } from '../project/new/NewProject.tsx'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 import { isUserValidSelector } from '../auth/authSelectors'
 import { RootContentLayout } from './RootContentLayout.tsx'
 import { EmailNotVerified } from '../auth/EmailNotVerified.tsx'
@@ -14,22 +14,20 @@ import { OrganizationList } from './OrganizationList.tsx'
 import { getOrganizations } from '../organization/core/actions/getOrganizations'
 import { OrganisationNewDialog } from './OrganizationNewDialog.tsx'
 
-const useStyles = makeStyles({
-    container: {
-        background: HEX_COLORS.ADMIN_BACKGROUND_LIGHT,
-        minHeight: '100vh',
-        overflow: 'hidden',
-    },
-    newProjectContainer: {
-        position: 'absolute',
-        top: 0,
-        width: '100%',
-        overflow: 'hidden',
-    },
+const RootContainer = styled(Box)({
+    background: HEX_COLORS.ADMIN_BACKGROUND_LIGHT,
+    minHeight: '100vh',
+    overflow: 'hidden',
+})
+
+const NewProjectContainer = styled('div')({
+    position: 'absolute',
+    top: 0,
+    width: '100%',
+    overflow: 'hidden',
 })
 
 export const AdminRoot = () => {
-    const classes = useStyles()
     const dispatch = useAppDispatch()
     const isUserValid = useAppSelector(isUserValidSelector)
     // The organization id is kept after closing so the form stays rendered
@@ -51,8 +49,7 @@ export const AdminRoot = () => {
 
     return (
         <main style={{ position: 'relative' }}>
-            <Box
-                className={classes.container}
+            <RootContainer
                 style={{ height: isNewProjectOpen ? '100vh' : 'auto' }}
             >
                 <RootHeader />
@@ -68,8 +65,8 @@ export const AdminRoot = () => {
                         />
                     )}
                 </RootContentLayout>
-            </Box>
-            <div className={classes.newProjectContainer}>
+            </RootContainer>
+            <NewProjectContainer>
                 <Slide
                     direction="left"
                     mountOnEnter={true}
@@ -86,7 +83,7 @@ export const AdminRoot = () => {
                         )}
                     </div>
                 </Slide>
-            </div>
+            </NewProjectContainer>
 
             <OrganisationNewDialog
                 open={isNewOrganizationOpen}

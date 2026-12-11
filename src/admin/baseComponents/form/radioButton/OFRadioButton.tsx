@@ -1,19 +1,18 @@
 import type { ReactNode } from 'react'
 import type { FieldProps } from 'formik'
 import FormControlLabel, {
+    formControlLabelClasses,
     type FormControlLabelProps,
 } from '@mui/material/FormControlLabel'
 import Radio from '@mui/material/Radio'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 
-const useStyles = makeStyles(() => ({
-    root: {
-        alignItems: 'start',
-    },
-    label: {
+const OFRadioButtonRoot = styled(FormControlLabel)({
+    alignItems: 'start',
+    [`& .${formControlLabelClasses.label}`]: {
         padding: 4,
     },
-}))
+})
 
 export interface OFRadioButtonProps
     extends Omit<
@@ -32,10 +31,8 @@ export const OFRadioButton = ({
     label,
     ...props
 }: OFRadioButtonProps) => {
-    const classes = useStyles()
-
     return (
-        <FormControlLabel
+        <OFRadioButtonRoot
             name={name}
             id={id}
             value={id}
@@ -44,10 +41,6 @@ export const OFRadioButton = ({
             onBlur={onBlur}
             control={<Radio color="primary" />}
             label={label}
-            classes={{
-                root: classes.root,
-                label: classes.label,
-            }}
             {...props}
         />
     )

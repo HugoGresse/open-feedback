@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Grid from '@mui/material/Grid'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 import { COLORS } from '../../../constants/colors'
 import Hidden from '@mui/material/Hidden'
 import { Step1 } from './Step1.tsx'
@@ -38,17 +38,17 @@ import type { EventData } from '../../../core/setupType/eventDataNormalization'
 import type { NewProjectData } from '../core/actions/newProject'
 import type { Step3Values } from './Step3.tsx'
 
-const useStyles = makeStyles({
-    container: {
-        minHeight: '100vh',
-        minWidth: '100vw',
-    },
-    leftContainer: {
-        background: COLORS.ADMIN_BACKGROUND_LIGHT,
-    },
-    rightContainer: {
-        background: COLORS.RED_ORANGE,
-    },
+const Container = styled(Grid)({
+    minHeight: '100vh',
+    minWidth: '100vw',
+})
+
+const LeftContainer = styled(Grid)({
+    background: COLORS.ADMIN_BACKGROUND_LIGHT,
+})
+
+const RightContainer = styled(Grid)({
+    background: COLORS.RED_ORANGE,
 })
 
 export interface NewProjectProps {
@@ -57,7 +57,6 @@ export interface NewProjectProps {
 }
 
 export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
-    const classes = useStyles()
     const dispatch = useAppDispatch()
     const navigate = useNavigate()
     const { t } = useTranslation()
@@ -120,8 +119,8 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
     }
 
     return (
-        <Grid container className={classes.container}>
-            <Grid item xs={12} lg={9} className={classes.leftContainer}>
+        <Container container>
+            <LeftContainer item xs={12} lg={9}>
                 {currentStep === 1 && (
                     <Step1
                         onCancel={onCancel}
@@ -206,10 +205,10 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
                         }}
                     />
                 )}
-            </Grid>
+            </LeftContainer>
 
             <Hidden lgDown>
-                <Grid item sm={3} className={classes.rightContainer} />
+                <RightContainer item sm={3} />
             </Hidden>
             <Dialog
                 aria-labelledby="creating-event-waiting"
@@ -223,6 +222,6 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
                     <LoaderMatchParent height="80px" />
                 </DialogContent>
             </Dialog>
-        </Grid>
+        </Container>
     )
 }

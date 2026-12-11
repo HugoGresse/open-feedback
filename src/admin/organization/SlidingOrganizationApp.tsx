@@ -2,36 +2,33 @@ import { useEffect, useState, forwardRef, useRef } from 'react'
 import { useMatch, useNavigate } from 'react-router-dom'
 import { Modal, Slide } from '@mui/material'
 import { OrganizationApp } from './OrganizationApp.tsx'
-import { makeStyles } from '@mui/styles'
 import Container from '@mui/material/Container'
+import { styled } from '@mui/material/styles'
 import { ROUTE_ADMIN } from '../RoutingMap'
 
-const useStyles = makeStyles(() => ({
-    container: {
-        display: 'flex',
-        flexDirection: 'column',
-        flex: '1 0 auto',
-        zIndex: 1,
-        WebkitOverflowScrolling: 'touch',
-        position: 'fixed',
-        overflowY: 'auto',
-        top: 50,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        height: 'auto',
-        maxHeight: '100%',
-        '&:focus': {
-            outline: 'none',
-        },
+const SlidingContainer = styled(Container)({
+    display: 'flex',
+    flexDirection: 'column',
+    flex: '1 0 auto',
+    zIndex: 1,
+    WebkitOverflowScrolling: 'touch',
+    position: 'fixed',
+    overflowY: 'auto',
+    top: 50,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 'auto',
+    maxHeight: '100%',
+    '&:focus': {
+        outline: 'none',
     },
-}))
+})
 
 export const SlidingOrganizationApp = forwardRef<
     HTMLDivElement,
     Record<string, never>
 >(function SlidingOrganizationApp(_props, ref) {
-    const classes = useStyles()
     const navigate = useNavigate()
     const [open, setOpen] = useState(false)
     const [isClosing, setClosing] = useState(false)
@@ -75,12 +72,7 @@ export const SlidingOrganizationApp = forwardRef<
                     setClosing(false)
                 }}
             >
-                <Container
-                    maxWidth="md"
-                    fixed
-                    disableGutters
-                    className={classes.container}
-                >
+                <SlidingContainer maxWidth="md" fixed disableGutters>
                     {open && match && (
                         <OrganizationApp
                             key={match.params.organizationId}
@@ -88,7 +80,7 @@ export const SlidingOrganizationApp = forwardRef<
                             onClose={close}
                         />
                     )}
-                </Container>
+                </SlidingContainer>
             </Slide>
         </Modal>
     )

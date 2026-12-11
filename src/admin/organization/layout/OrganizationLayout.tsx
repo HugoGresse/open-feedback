@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
-import { makeStyles } from '@mui/styles'
-import type { Theme } from '@mui/material/styles'
+import { styled } from '@mui/material/styles'
 import { HEX_COLORS } from '../../../constants/colors'
 import Container from '@mui/material/Container'
 import { getSelectedOrganizationSelector } from '../core/organizationSelectors'
@@ -11,17 +10,16 @@ import { Box } from '@mui/material'
 import { OrganizationWriteInfo } from './OrganizationWriteInfo.tsx'
 import { useAppSelector } from '../../../store'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    container: {
-        background: HEX_COLORS.ADMIN_BACKGROUND_LIGHT,
-        minHeight: 'calc(100vh - 50px)',
-        overflow: 'hidden',
-        paddingTop: theme.spacing(2),
-        paddingBottom: theme.spacing(2),
-    },
-    content: {
-        marginTop: theme.spacing(1),
-    },
+const LayoutContainer = styled(Container)(({ theme }) => ({
+    background: HEX_COLORS.ADMIN_BACKGROUND_LIGHT,
+    minHeight: 'calc(100vh - 50px)',
+    overflow: 'hidden',
+    paddingTop: theme.spacing(2),
+    paddingBottom: theme.spacing(2),
+}))
+
+const Content = styled('div')(({ theme }) => ({
+    marginTop: theme.spacing(1),
 }))
 
 export interface OrganizationLayoutProps {
@@ -35,7 +33,6 @@ export const OrganizationLayout = ({
     onClose,
     baseUrl,
 }: OrganizationLayoutProps) => {
-    const classes = useStyles()
     const selectedOrganization = useAppSelector(getSelectedOrganizationSelector)
     // Rendered by <Organization> only once the organization is loaded.
     const orgName = selectedOrganization?.name || ''
@@ -45,15 +42,15 @@ export const OrganizationLayout = ({
             <Helmet>
                 <title>{orgName} - Admin</title>
             </Helmet>
-            <Container className={classes.container}>
+            <LayoutContainer>
                 <OrganizationHeader
                     organizationName={orgName}
                     onClose={onClose}
                 />
                 <OrganizationWriteInfo />
                 <OrganizationTabs baseUrl={baseUrl} />
-                <div className={classes.content}>{children}</div>
-            </Container>
+                <Content>{children}</Content>
+            </LayoutContainer>
         </Box>
     )
 }

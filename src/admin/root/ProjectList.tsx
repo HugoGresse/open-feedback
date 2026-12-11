@@ -5,14 +5,13 @@ import CardContent from '@mui/material/CardContent'
 import Card from '@mui/material/Card'
 import AddIcon from '@mui/icons-material/Add'
 import CardActionArea from '@mui/material/CardActionArea'
-import { makeStyles } from '@mui/styles'
 import { useTranslation } from 'react-i18next'
 import { OFButton } from '../baseComponents/button/OFButton.tsx'
 import Box from '@mui/material/Box'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import { useTheme } from '@mui/material'
-import type { Theme } from '@mui/material/styles'
+import { styled } from '@mui/material/styles'
 import { Link } from 'react-router-dom'
 import { ROUTE_EVENT_BASE, RoutingMap } from '../RoutingMap'
 import { DateTime } from 'luxon'
@@ -22,32 +21,37 @@ interface StyleProps {
     invertedColor: boolean
 }
 
-const useStyles = makeStyles((theme: Theme) => ({
-    newEventCard: {
+const shouldForwardProp = (prop: PropertyKey) => prop !== 'invertedColor'
+
+const NewEventCard = styled(Card, { shouldForwardProp })<StyleProps>(
+    ({ theme, invertedColor }) => ({
         textAlign: 'center',
-        color: (props: StyleProps) =>
-            props.invertedColor
-                ? theme.palette.secondary.main
-                : theme.palette.primary.main,
+        color: invertedColor
+            ? theme.palette.secondary.main
+            : theme.palette.primary.main,
         '& svg': {
             marginTop: 40,
             marginBottom: 16,
         },
-    },
-    cardActionArea: {
-        color: theme.palette.text.primary,
-    },
-    newProjectCard: {
-        color: (props: StyleProps) =>
-            props.invertedColor
-                ? theme.palette.secondary.dark
-                : theme.palette.primary.dark,
-        minHeight: 140,
-    },
-    cardContent: {
-        minHeight: 140,
-    },
+    })
+)
+
+const ProjectCardActionArea = styled(CardActionArea)(({ theme }) => ({
+    color: theme.palette.text.primary,
 }))
+
+const NewProjectCardContent = styled(CardContent, {
+    shouldForwardProp,
+})<StyleProps>(({ theme, invertedColor }) => ({
+    color: invertedColor
+        ? theme.palette.secondary.dark
+        : theme.palette.primary.dark,
+    minHeight: 140,
+}))
+
+const ProjectCardContent = styled(CardContent)({
+    minHeight: 140,
+})
 
 const DEFAULT_PROJECTS_DISPLAY = 5
 
@@ -64,7 +68,6 @@ export const ProjectList = ({
     onNewEventClick,
     invertedColor,
 }: ProjectListProps) => {
-    const classes = useStyles({ invertedColor })
     const theme = useTheme()
     const { t } = useTranslation()
     const [displayedProjects, setDisplayedProjects] = useState<Project[]>([])
@@ -79,16 +82,16 @@ export const ProjectList = ({
     return (
         <>
             <Grid item xs={6} sm={6} md={4} key="new-event" component="li">
-                <Card className={`${classes.newEventCard}`}>
+                <NewEventCard invertedColor={invertedColor}>
                     <CardActionArea
                         onClick={() => onNewEventClick(organizationId)}
                     >
-                        <CardContent className={classes.newProjectCard}>
+                        <NewProjectCardContent invertedColor={invertedColor}>
                             <AddIcon />
                             <Typography>{t('root.create')}</Typography>
-                        </CardContent>
+                        </NewProjectCardContent>
                     </CardActionArea>
-                </Card>
+                </NewEventCard>
             </Grid>
 
             {displayedProjects.map((project) => {
@@ -116,12 +119,8 @@ export const ProjectList = ({
                                 to={`${ROUTE_EVENT_BASE}/${project.id}${RoutingMap.dashboard.url}`}
                                 title={`${t('root.selectEvent')}${project.name}`}
                             >
-                                <CardActionArea
-                                    className={classes.cardActionArea}
-                                >
-                                    <CardContent
-                                        className={classes.cardContent}
-                                    >
+                                <ProjectCardActionArea>
+                                    <ProjectCardContent>
                                         <Typography variant="h6">
                                             {project.name}
                                         </Typography>
@@ -147,8 +146,8 @@ export const ProjectList = ({
                                             <br />
                                             {project.id}
                                         </Typography>
-                                    </CardContent>
-                                </CardActionArea>
+                                    </ProjectCardContent>
+                                </ProjectCardActionArea>
                             </Link>
                         </Card>
                     </Grid>

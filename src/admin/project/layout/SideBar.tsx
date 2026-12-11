@@ -5,11 +5,17 @@ import type { DrawerToggleHandler } from './ProjectLayout.tsx'
 import { getUserSelector } from '../../auth/authSelectors'
 import { signOut } from '../../auth/authActions'
 import { createTheme } from '@mui/material'
-import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles'
-import { makeStyles } from '@mui/styles'
+import {
+    ThemeProvider,
+    StyledEngineProvider,
+    styled,
+    type SxProps,
+    type Theme,
+} from '@mui/material/styles'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemText from '@mui/material/ListItemText'
+import { listItemIconClasses } from '@mui/material/ListItemIcon'
 import Divider from '@mui/material/Divider'
 import ListItemAvatar from '@mui/material/ListItemAvatar'
 import Avatar from '@mui/material/Avatar'
@@ -29,7 +35,7 @@ import IconButton from '@mui/material/IconButton'
 import { OFMenuItem } from './OFMenuItem.tsx'
 import { getSelectedProjectIdSelector } from '../core/projectSelectors'
 import { RoutingMap } from '../../RoutingMap'
-import Drawer from '@mui/material/Drawer'
+import Drawer, { drawerClasses } from '@mui/material/Drawer'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useOSSSponsors } from '../../../baseComponents/useOSSSponsors'
@@ -42,42 +48,46 @@ const innerTheme = createTheme({
     },
 })
 
-const useStyles = makeStyles({
-    container: {
-        display: 'flex',
-        flexDirection: 'column',
-        background: COLORS.ADMIN_BACKGROUND,
-        height: '100vh',
-        minWidth: '220px',
-        '& .active': {
-            background: COLORS.RED_ORANGE,
-        },
-    },
-    drawer: {
+const StyledDrawer = styled(Drawer)({
+    [`& .${drawerClasses.paper}`]: {
         position: 'relative',
         width: 270,
     },
-    list: {
-        padding: 15,
-        '& > a': {
-            borderRadius: 2,
-        },
+})
+
+const Container = styled('div')({
+    display: 'flex',
+    flexDirection: 'column',
+    background: COLORS.ADMIN_BACKGROUND,
+    height: '100vh',
+    minWidth: '220px',
+    '& .active': {
+        background: COLORS.RED_ORANGE,
     },
-    listItemIcon: {
-        minWidth: 40,
+})
+
+// sx: lengths as strings, so that they are not multiplied by the theme
+// spacing or shape.borderRadius
+const listSx: SxProps<Theme> = {
+    padding: '15px',
+    '& > a': {
+        borderRadius: '2px',
     },
-    logoContainer: {
-        justifyContent: 'center',
+}
+
+// The menu lists also set the width of their OFMenuItem icons
+const menuListSx: SxProps<Theme> = {
+    ...listSx,
+    [`& .${listItemIconClasses.root}`]: {
+        minWidth: '40px',
     },
-    logo: {
-        width: '80%',
-        maxWidth: 170,
-        marginTop: 10,
-        marginBottom: 10,
-    },
-    userBox: {
-        marginTop: 'auto',
-    },
+}
+
+const Logo = styled('img')({
+    width: '80%',
+    maxWidth: 170,
+    marginTop: 10,
+    marginBottom: 10,
 })
 
 export interface SideBarProps {
@@ -95,7 +105,6 @@ export const SideBar = ({
 }: SideBarProps) => {
     const dispatch = useAppDispatch()
     const navigate = useNavigate()
-    const classes = useStyles()
     const { t } = useTranslation()
 
     const sponsors = useOSSSponsors()
@@ -110,24 +119,17 @@ export const SideBar = ({
     return (
         <StyledEngineProvider injectFirst>
             <ThemeProvider theme={innerTheme}>
-                <Drawer
+                <StyledDrawer
                     variant={isMobile ? 'temporary' : 'persistent'}
                     open={drawerOpen}
                     onClose={(event) => toggleDrawer(event)}
                     anchor="left"
-                    classes={{
-                        paper: classes.drawer,
-                    }}
                 >
-                    <div className={classes.container}>
+                    <Container>
                         <List component="nav">
-                            <ListItem className={classes.logoContainer}>
+                            <ListItem sx={{ justifyContent: 'center' }}>
                                 <Link to="/admin/">
-                                    <img
-                                        className={classes.logo}
-                                        src={logo}
-                                        alt="open feedback logo"
-                                    />
+                                    <Logo src={logo} alt="open feedback logo" />
                                 </Link>
                             </ListItem>
                             <Divider />
@@ -136,7 +138,7 @@ export const SideBar = ({
                         <List
                             component="nav"
                             aria-label="Main menu"
-                            className={classes.list}
+                            sx={menuListSx}
                             onClick={(event) => toggleDrawer(event)}
                             subheader={
                                 <ListSubheader
@@ -151,25 +153,21 @@ export const SideBar = ({
                                 to={`${baseUrl}/${selectedProjectId}${RoutingMap.dashboard.url}`}
                                 icon={<ExploreIcon />}
                                 text={t(RoutingMap.dashboard.i18key)}
-                                iconClassName={classes.listItemIcon}
                             />
                             <OFMenuItem
                                 to={`${baseUrl}/${selectedProjectId}${RoutingMap.talks.url}`}
                                 text={t(RoutingMap.talks.i18key)}
                                 icon={<SlideshowIcon />}
-                                iconClassName={classes.listItemIcon}
                             />
                             <OFMenuItem
                                 to={`${baseUrl}/${selectedProjectId}${RoutingMap.speakers.url}`}
                                 icon={<RecordVoiceOverIcon />}
                                 text={t(RoutingMap.speakers.i18key)}
-                                iconClassName={classes.listItemIcon}
                             />
                             <OFMenuItem
                                 to={`${baseUrl}/${selectedProjectId}${RoutingMap.moderation.url}`}
                                 icon={<CommentIcon />}
                                 text={t(RoutingMap.moderation.i18key)}
-                                iconClassName={classes.listItemIcon}
                             />
                         </List>
                         <Divider />
@@ -177,7 +175,7 @@ export const SideBar = ({
                         <List
                             component="nav"
                             aria-label="Settings menu"
-                            className={classes.list}
+                            sx={menuListSx}
                             onClick={(event) => toggleDrawer(event)}
                             subheader={
                                 <ListSubheader
@@ -190,39 +188,34 @@ export const SideBar = ({
                         >
                             <OFMenuItem
                                 text={t(RoutingMap.settingEvent.i18key)}
-                                iconClassName={classes.listItemIcon}
                                 icon={<EventNoteIcon />}
                                 to={`${baseUrl}/${selectedProjectId}${RoutingMap.settingEvent.url}`}
                             />
                             <OFMenuItem
                                 text={t(RoutingMap.settingVotingform.i18key)}
-                                iconClassName={classes.listItemIcon}
                                 icon={<HowToVoteIcon />}
                                 to={`${baseUrl}/${selectedProjectId}${RoutingMap.settingVotingform.url}`}
                             />
                             <OFMenuItem
                                 text={t(RoutingMap.settingSetup.i18key)}
-                                iconClassName={classes.listItemIcon}
                                 icon={<SettingsIcon />}
                                 to={`${baseUrl}/${selectedProjectId}${RoutingMap.settingSetup.url}`}
                             />
                             <OFMenuItem
                                 text={t(RoutingMap.settingUsers.i18key)}
-                                iconClassName={classes.listItemIcon}
                                 icon={<PeopleIcon />}
                                 to={`${baseUrl}/${selectedProjectId}${RoutingMap.settingUsers.url}`}
                             />
                             <OFMenuItem
                                 text={t(RoutingMap.settingIntegration.i18key)}
-                                iconClassName={classes.listItemIcon}
                                 icon={<ExtensionIcon />}
                                 to={`${baseUrl}/${selectedProjectId}${RoutingMap.settingIntegration.url}`}
                             />
                         </List>
                         <Divider />
 
-                        <List component="nav" className={classes.userBox}>
-                            <div className={classes.list}>
+                        <List component="nav" sx={{ marginTop: 'auto' }}>
+                            <Box sx={listSx}>
                                 <Box
                                     display="flex"
                                     alignItems="center"
@@ -278,7 +271,7 @@ export const SideBar = ({
                                         </Box>
                                     ))}
                                 </Box>
-                            </div>
+                            </Box>
                             <ListItem>
                                 <ListItemAvatar>
                                     <Avatar
@@ -306,8 +299,8 @@ export const SideBar = ({
                                 </ListItemSecondaryAction>
                             </ListItem>
                         </List>
-                    </div>
-                </Drawer>
+                    </Container>
+                </StyledDrawer>
             </ThemeProvider>
         </StyledEngineProvider>
     )

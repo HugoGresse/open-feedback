@@ -4,8 +4,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import RemoveButton from '@mui/icons-material/RemoveCircle'
 import IconButton from '@mui/material/IconButton'
 import Grid from '@mui/material/Grid'
-import { makeStyles } from '@mui/styles'
-import type { Theme } from '@mui/material/styles'
+import { styled } from '@mui/material/styles'
 import { OFListItem } from '../baseComponents/layouts/OFListItem.tsx'
 import { Box } from '@mui/material'
 import Typography from '@mui/material/Typography'
@@ -14,22 +13,26 @@ import { TranslatedTypography } from '../baseComponents/TranslatedTypography.tsx
 import { DateTime } from 'luxon'
 import type { Invite, Timestamp } from '../../core/models'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    icon: {
-        width: 40,
-        height: 40,
-        paddingRight: 12,
-    },
-    cell: {
-        paddingRight: 12,
-        [theme.breakpoints.down('xl')]: {
-            paddingTop: 12,
-        },
-    },
-    buttonCell: {
-        textAlign: 'right',
+const iconStyle = {
+    width: 40,
+    height: 40,
+    paddingRight: 12,
+}
+
+const AcceptedIcon = styled(CheckCircleIcon)(iconStyle)
+
+const PendingIcon = styled(ScheduleIcon)(iconStyle)
+
+const Cell = styled(Grid)(({ theme }) => ({
+    paddingRight: 12,
+    [theme.breakpoints.down('xl')]: {
+        paddingTop: 12,
     },
 }))
+
+const ButtonCell = styled(Grid)({
+    textAlign: 'right',
+})
 
 const dateFormat = Object.assign({}, DateTime.DATE_SHORT, {
     weekday: 'long',
@@ -51,7 +54,6 @@ export const UserInviteItem = ({
     cancelInvite,
     onAcceptedShown,
 }: UserInviteItemProps) => {
-    const classes = useStyles()
     const { t } = useTranslation()
     const isAccepted = invite.status === 'completed'
 
@@ -72,15 +74,12 @@ export const UserInviteItem = ({
 
     return (
         <OFListItem>
-            <Grid item xs={12} sm={7} className={classes.cell}>
+            <Cell item xs={12} sm={7}>
                 <Box display="flex">
                     {isAccepted ? (
-                        <CheckCircleIcon
-                            className={classes.icon}
-                            color="success"
-                        />
+                        <AcceptedIcon color="success" />
                     ) : (
-                        <ScheduleIcon className={classes.icon} />
+                        <PendingIcon />
                     )}
                     <Box>
                         <Typography>{invite.destinationUserInfo}</Typography>
@@ -94,15 +93,15 @@ export const UserInviteItem = ({
                         </Typography>
                     </Box>
                 </Box>
-            </Grid>
-            <Grid item xs={12} sm={3} className={classes.cell}>
+            </Cell>
+            <Cell item xs={12} sm={3}>
                 {'role' in invite && invite.role ? (
                     <Typography>{t(`users.${invite.role}`)}</Typography>
                 ) : (
                     <TranslatedTypography i18nKey="users.Member" />
                 )}
-            </Grid>
-            <Grid item xs={12} sm={2} className={classes.buttonCell}>
+            </Cell>
+            <ButtonCell item xs={12} sm={2}>
                 {!isAccepted && (
                     <IconButton
                         aria-label="Cancel the invitation"
@@ -112,7 +111,7 @@ export const UserInviteItem = ({
                         <RemoveButton />
                     </IconButton>
                 )}
-            </Grid>
+            </ButtonCell>
         </OFListItem>
     )
 }

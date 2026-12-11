@@ -4,30 +4,31 @@ import { OFInput } from '../form/input/OFInput.tsx'
 import Fade from '@mui/material/Fade'
 import CircularProgress from '@mui/material/CircularProgress'
 import { OFButton } from '../button/OFButton.tsx'
-import { makeStyles } from '@mui/styles'
-import type { Theme } from '@mui/material/styles'
+import { styled } from '@mui/material/styles'
 import { Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import InputAdornment from '@mui/material/InputAdornment'
 import IconButton from '@mui/material/IconButton'
 import CloseIcon from '@mui/icons-material/Close'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    progress: {
-        width: 30,
-        height: 30,
-        marginRight: 10,
-        position: 'relative',
-        verticalAlign: 'middle',
-    },
-    header: {
-        padding: 20,
-    },
-    headerRight: {
-        textAlign: 'right',
-        [theme.breakpoints.down('xl')]: {
-            marginTop: (props: { title: boolean }) => (props.title ? 0 : 12),
-        },
+const Progress = styled(CircularProgress)({
+    width: 30,
+    height: 30,
+    marginRight: 10,
+    position: 'relative',
+    verticalAlign: 'middle',
+})
+
+const Header = styled(Grid)({
+    padding: 20,
+})
+
+const HeaderRight = styled(Grid, {
+    shouldForwardProp: (prop) => prop !== 'hasTitle',
+})<{ hasTitle: boolean }>(({ theme, hasTitle }) => ({
+    textAlign: 'right',
+    [theme.breakpoints.down('xl')]: {
+        marginTop: hasTitle ? 0 : 12,
     },
 }))
 
@@ -53,10 +54,9 @@ export const OFListHeader = ({
     buttonText,
 }: OFListHeaderProps) => {
     const { t } = useTranslation()
-    const classes = useStyles({ title: !!title })
 
     return (
-        <Grid container className={classes.header}>
+        <Header container>
             {title && (
                 <Grid item xs={8} sm={6} component={Typography} variant="h6">
                     {title}
@@ -83,14 +83,9 @@ export const OFListHeader = ({
                 </Grid>
             )}
 
-            <Grid
-                item
-                xs={title ? 4 : 12}
-                sm={6}
-                className={classes.headerRight}
-            >
+            <HeaderRight item xs={title ? 4 : 12} sm={6} hasTitle={!!title}>
                 <Fade in={buttonProcessing}>
-                    <CircularProgress size={30} className={classes.progress} />
+                    <Progress size={30} />
                 </Fade>
 
                 {buttonText && (
@@ -98,7 +93,7 @@ export const OFListHeader = ({
                         {buttonText}
                     </OFButton>
                 )}
-            </Grid>
-        </Grid>
+            </HeaderRight>
+        </Header>
     )
 }

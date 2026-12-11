@@ -1,4 +1,4 @@
-import type { Theme } from '@mui/material/styles'
+import { styled } from '@mui/material/styles'
 import { useAppSelector } from '../../store'
 import {
     getSortedProjectsByOrganizationIdsSelector,
@@ -6,7 +6,6 @@ import {
 } from '../project/core/projectSelectors'
 import Paper from '@mui/material/Paper'
 import { LoaderMatchParent } from '../../baseComponents/customComponent/LoaderMatchParent.tsx'
-import { makeStyles } from '@mui/styles'
 import { OrganizationListItem } from './OrganizationListItem.tsx'
 import { NO_ORGANIZATION_FAKE_ID } from '../organization/core/organizationConstants'
 import { useTranslation } from 'react-i18next'
@@ -16,16 +15,15 @@ import Grid from '@mui/material/Grid'
 import { OFButton } from '../baseComponents/button/OFButton.tsx'
 import AddIcon from '@mui/icons-material/Add'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    loaderContainer: {
-        margin: theme.spacing(2),
-        padding: theme.spacing(2, 2),
-    },
-    newOrg: {
-        marginTop: 32,
-        marginBottom: 32,
-    },
+const LoaderContainer = styled(Paper)(({ theme }) => ({
+    margin: theme.spacing(2),
+    padding: theme.spacing(2, 2),
 }))
+
+const NewOrganizationButton = styled(OFButton)({
+    marginTop: 32,
+    marginBottom: 32,
+})
 
 interface OrganizationListProps {
     onNewEventClick: (organizationId: string) => void
@@ -36,7 +34,6 @@ export const OrganizationList = ({
     onNewEventClick,
     onNewOrganizationClick,
 }: OrganizationListProps) => {
-    const classes = useStyles()
     const projectsByOrganizations = useAppSelector(
         getSortedProjectsByOrganizationIdsSelector
     )
@@ -50,9 +47,9 @@ export const OrganizationList = ({
         return (
             <>
                 <OrganizationHeader title={t('root.loading')} />
-                <Paper className={classes.loaderContainer}>
+                <LoaderContainer>
                     <LoaderMatchParent height="50" />
-                </Paper>
+                </LoaderContainer>
             </>
         )
     }
@@ -74,14 +71,13 @@ export const OrganizationList = ({
             ))}
 
             <Grid item xs={12} key="new-org" component="li">
-                <OFButton
+                <NewOrganizationButton
                     onClick={onNewOrganizationClick}
                     color="secondary"
-                    className={classes.newOrg}
                     startIcon={<AddIcon />}
                 >
                     {t('organization.new')}
-                </OFButton>
+                </NewOrganizationButton>
             </Grid>
         </>
     )

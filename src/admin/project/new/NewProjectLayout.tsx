@@ -1,34 +1,41 @@
 import Grid from '@mui/material/Grid'
-import { makeStyles } from '@mui/styles'
 import CloseIcon from '@mui/icons-material/Close'
 import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
-import type { Theme } from '@mui/material/styles'
+import { styled } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    container: {
-        padding: theme.spacing(7),
-        [theme.breakpoints.down('xl')]: {
-            padding: theme.spacing(4),
-        },
+const Container = styled(Grid)(({ theme }) => ({
+    padding: theme.spacing(7),
+    [theme.breakpoints.down('xl')]: {
+        padding: theme.spacing(4),
     },
-    title: {
-        textAlign: 'right',
-    },
-    newProjectTitle: {
-        marginTop: 8,
+}))
+
+const Title = styled(Grid)({
+    textAlign: 'right',
+})
+
+// The font sizes are under `&&`: the admin theme uses responsiveFontSizes,
+// whose h2/h3 font sizes are in media queries, which come after this
+// component's own declarations in the emotion class and would override them.
+const NewProjectTitle = styled(Typography)({
+    marginTop: 8,
+    '&&': {
         fontSize: 32,
     },
-    stepName: {
-        fontSize: 44,
-        marginTop: theme.spacing(10),
-        marginBottom: theme.spacing(3),
+})
 
-        [theme.breakpoints.down('xl')]: {
-            marginTop: theme.spacing(5),
-            marginBottom: theme.spacing(2),
-        },
+const StepName = styled(Typography)(({ theme }) => ({
+    '&&': {
+        fontSize: 44,
+    },
+    marginTop: theme.spacing(10),
+    marginBottom: theme.spacing(3),
+
+    [theme.breakpoints.down('xl')]: {
+        marginTop: theme.spacing(5),
+        marginBottom: theme.spacing(2),
     },
 }))
 
@@ -45,11 +52,9 @@ export const NewProjectLayout = ({
     onCancel,
     children,
 }: NewProjectLayoutProps) => {
-    const classes = useStyles()
-
     return (
-        <Grid container spacing={2} className={classes.container}>
-            <Grid item xs={12} sm={2} className={classes.title}>
+        <Container container spacing={2}>
+            <Title item xs={12} sm={2}>
                 <IconButton
                     aria-label="edit"
                     onClick={() => onCancel()}
@@ -57,19 +62,15 @@ export const NewProjectLayout = ({
                 >
                     <CloseIcon />
                 </IconButton>
-            </Grid>
+            </Title>
 
             <Grid item xs={12} sm={10}>
-                <Typography variant="h2" className={classes.newProjectTitle}>
-                    {stepTitle}
-                </Typography>
+                <NewProjectTitle variant="h2">{stepTitle}</NewProjectTitle>
 
-                <Typography variant="h3" className={classes.stepName}>
-                    {title}
-                </Typography>
+                <StepName variant="h3">{title}</StepName>
 
                 {children}
             </Grid>
-        </Grid>
+        </Container>
     )
 }
