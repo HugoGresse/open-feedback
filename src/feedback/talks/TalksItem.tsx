@@ -31,10 +31,7 @@ export const TalksItem = ({ talk, userVote }: TalksItemProps) => {
     const date = getDateFromStartTime(talk.startTime)
     return (
         <Grid
-            item
-            xs={12}
-            sm={6}
-            md={4}
+            size={{ xs: 12, sm: 6, md: 4 }}
             className="talk"
             sx={{ margin: '-1px' }}
         >

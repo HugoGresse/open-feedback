@@ -4,7 +4,6 @@ import CardContent from '@mui/material/CardContent'
 import Typography from '@mui/material/Typography'
 import { styled } from '@mui/material/styles'
 import type { ReactNode } from 'react'
-import { Box } from '@mui/material'
 import Grid from '@mui/material/Grid'
 
 const Container = styled(Card)(({ theme }) => ({
@@ -52,14 +51,14 @@ export const DashboardCard = ({
     return (
         <Container>
             <Content>
-                <Header container justifyContent="space-between">
-                    <Grid item xs={12} sm={6}>
+                <Header container sx={{ justifyContent: 'space-between' }}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                         <Typography component="h3" gutterBottom>
                             <Icon>{titleIcon}</Icon>
                             {title}
                         </Typography>
                     </Grid>
-                    <Grid item xs={12} sm={6} component={Box} textAlign="right">
+                    <Grid size={{ xs: 12, sm: 6 }} sx={{ textAlign: 'right' }}>
                         {rightChildren && <div>{rightChildren}</div>}
                     </Grid>
                 </Header>

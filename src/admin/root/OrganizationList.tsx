@@ -70,7 +70,7 @@ export const OrganizationList = ({
                 />
             ))}
 
-            <Grid item xs={12} key="new-org" component="li">
+            <Grid size={12} key="new-org" component="li">
                 <NewOrganizationButton
                     onClick={onNewOrganizationClick}
                     color="secondary"

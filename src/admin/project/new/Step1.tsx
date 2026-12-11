@@ -83,8 +83,10 @@ export const Step1 = ({ onCancel, onSubmit, initialValues }: Step1Props) => {
                         />
 
                         <Box
-                            position="relative"
-                            marginTop={errors.name ? 1 : 3}
+                            sx={{
+                                position: 'relative',
+                                marginTop: errors.name ? 1 : 3,
+                            }}
                         >
                             <Chip
                                 avatar={<EditIcon />}
@@ -121,7 +123,7 @@ export const Step1 = ({ onCancel, onSubmit, initialValues }: Step1Props) => {
                             />
                         </Box>
 
-                        <Box textAlign="right">
+                        <Box sx={{ textAlign: 'right' }}>
                             <OFButton
                                 disabled={isSubmitting}
                                 type="submit"

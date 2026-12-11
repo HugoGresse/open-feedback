@@ -49,17 +49,17 @@ export const TalkListItem = ({
 
     return (
         <OFListItem>
-            <HeaderCell item xs={12} sm={8}>
+            <HeaderCell size={{ xs: 12, sm: 8 }}>
                 <Title variant="h6">{talk.title}</Title>
             </HeaderCell>
-            <HeaderCell xs={12} sm={4} item>
+            <HeaderCell size={{ xs: 12, sm: 4 }}>
                 <TalkListItemSpeakerList
                     speakersIds={talk.speakers}
                     speakers={speakers}
                     onSpeakerClicked={onSpeakerClicked}
                 />
             </HeaderCell>
-            <Grid xs={12} item>
+            <Grid size={12}>
                 <TextVoteList
                     textVotes={activeVotes}
                     onVoteHideClick={onVoteHideClick}
@@ -67,7 +67,7 @@ export const TalkListItem = ({
                 />
             </Grid>
             {hiddenVotes.length > 0 && (
-                <Grid xs={12} item>
+                <Grid size={12}>
                     <CollapsePanel buttonText={t('moderation.hidden')}>
                         <TextVoteList
                             textVotes={hiddenVotes}

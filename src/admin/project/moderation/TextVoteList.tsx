@@ -28,11 +28,8 @@ export const TextVoteList = ({
             {textVotes &&
                 textVotes.map((vote) => (
                     <Grid
-                        item
                         key={vote.voteId}
-                        xs={12}
-                        sm={6}
-                        md={4}
+                        size={{ xs: 12, sm: 6, md: 4 }}
                         component="li"
                     >
                         <Container>

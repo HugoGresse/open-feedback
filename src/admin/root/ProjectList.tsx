@@ -81,7 +81,7 @@ export const ProjectList = ({
 
     return (
         <>
-            <Grid item xs={6} sm={6} md={4} key="new-event" component="li">
+            <Grid size={{ xs: 6, sm: 6, md: 4 }} key="new-event" component="li">
                 <NewEventCard invertedColor={invertedColor}>
                     <CardActionArea
                         onClick={() => onNewEventClick(organizationId)}
@@ -107,10 +107,7 @@ export const ProjectList = ({
                     : null
                 return (
                     <Grid
-                        item
-                        xs={6}
-                        sm={6}
-                        md={4}
+                        size={{ xs: 6, sm: 6, md: 4 }}
                         key={project.id}
                         component="li"
                     >
@@ -155,8 +152,8 @@ export const ProjectList = ({
             })}
 
             {showHideAllProject && (
-                <Grid item xs={12} key="show-all" component="li">
-                    <Box textAlign="end">
+                <Grid size={12} key="show-all" component="li">
+                    <Box sx={{ textAlign: 'end' }}>
                         <OFButton
                             onClick={() => {
                                 setDisplayedProjects(

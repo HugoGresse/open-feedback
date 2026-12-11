@@ -115,7 +115,12 @@ export const SetupJSONForm = ({
                         </Collapse>
                     </JsonExample>
 
-                    <Box justifyContent="space-between" display="flex">
+                    <Box
+                        sx={{
+                            justifyContent: 'space-between',
+                            display: 'flex',
+                        }}
+                    >
                         {backText && (
                             <OFButton
                                 disabled={isSubmitting}

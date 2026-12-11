@@ -82,12 +82,14 @@ export const ProjectLayout = ({ baseUrl, children }: ProjectLayoutProps) => {
 
     return (
         <Box
-            display="flex"
-            flexDirection="row"
-            justifyContent="flex-start"
-            flexGrow="1"
-            height="100vh"
-            bgcolor={HEX_COLORS.ADMIN_BACKGROUND_LIGHT}
+            sx={{
+                display: 'flex',
+                flexDirection: 'row',
+                justifyContent: 'flex-start',
+                flexGrow: 1,
+                height: '100vh',
+                bgcolor: HEX_COLORS.ADMIN_BACKGROUND_LIGHT,
+            }}
         >
             {project && (
                 <Helmet>

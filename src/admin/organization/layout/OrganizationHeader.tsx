@@ -38,7 +38,7 @@ export const OrganizationHeader = ({
                 {t('organization.goBackToProjects')}
             </OFButton>
             <Grid container>
-                <Grid item xs={12} sm={9}>
+                <Grid size={{ xs: 12, sm: 9 }}>
                     <OrganizationName
                         name={organizationName}
                         editable={canEdit}
@@ -46,13 +46,13 @@ export const OrganizationHeader = ({
                     />
                 </Grid>
                 <Grid
-                    item
-                    xs={12}
-                    sm={3}
+                    size={{ xs: 12, sm: 3 }}
                     component={Box}
-                    display="flex"
-                    alignSelf="center"
-                    justifyContent="flex-end"
+                    sx={{
+                        display: 'flex',
+                        alignSelf: 'center',
+                        justifyContent: 'flex-end',
+                    }}
                 >
                     <OFButton
                         onClick={() => setSettingsDisplayed(true)}

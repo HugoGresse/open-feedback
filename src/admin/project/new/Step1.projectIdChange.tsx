@@ -47,7 +47,13 @@ export const ProjectIdChange = ({
                     displayErrorMessageDirectly={true}
                 />
 
-                <Box marginTop={3} display="flex" justifyContent="flex-end">
+                <Box
+                    sx={{
+                        marginTop: 3,
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                    }}
+                >
                     <OFButton
                         onClick={onCancel}
                         style={{ design: 'text', marginRight: 20 }}

@@ -35,7 +35,7 @@ export const OrganizationVotingFormSettings = () => {
     const displayFullDates = useAppSelector(displayFullEventDatesSelector)
 
     return (
-        <Box padding={2} paddingTop={0}>
+        <Box sx={{ padding: 2, paddingTop: 0 }}>
             <OrgDataInfo />
             <Suspense fallback={<LoaderMatchParent height="100px" />}>
                 <SettingsForm

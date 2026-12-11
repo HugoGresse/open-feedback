@@ -22,7 +22,15 @@ export const RootContentLayout = ({
 
     return (
         <ContentContainer maxWidth="md" fixed>
-            <Grid container spacing={3} component="ul">
+            {/* Grid v1 spaced its items with a 24px top padding and pulled
+                the list up by 24px, but that negative margin collapsed into
+                the header's -300px one: the space above the first row stays. */}
+            <Grid
+                container
+                spacing={3}
+                component="ul"
+                sx={{ paddingTop: '24px' }}
+            >
                 {!isUserValid && (
                     <OrganizationHeader title={t('root.userNotVerified')} />
                 )}

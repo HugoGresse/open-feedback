@@ -65,7 +65,7 @@ export const Layout404 = () => {
     const goToAdminLabel: string = t('layout.goToAdmin')
 
     return (
-        <Box padding={4} bgcolor="#eee">
+        <Box sx={{ padding: 4, bgcolor: '#eee' }}>
             <QuatreCentQuatre variant="h1">404</QuatreCentQuatre>
 
             <Typography>

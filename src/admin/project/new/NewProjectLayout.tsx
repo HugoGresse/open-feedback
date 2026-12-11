@@ -54,7 +54,7 @@ export const NewProjectLayout = ({
 }: NewProjectLayoutProps) => {
     return (
         <Container container spacing={2}>
-            <Title item xs={12} sm={2}>
+            <Title size={{ xs: 12, sm: 2 }}>
                 <IconButton
                     aria-label="edit"
                     onClick={() => onCancel()}
@@ -64,7 +64,7 @@ export const NewProjectLayout = ({
                 </IconButton>
             </Title>
 
-            <Grid item xs={12} sm={10}>
+            <Grid size={{ xs: 12, sm: 10 }}>
                 <NewProjectTitle variant="h2">{stepTitle}</NewProjectTitle>
 
                 <StepName variant="h3">{title}</StepName>

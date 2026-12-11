@@ -9,6 +9,9 @@ export type OFListItemProps = GridProps & {
 
 const StyledGrid = styled(Grid)<OFListItemProps>(
     ({ theme, noBorderBottom }) => ({
+        // Grid v1 containers were full width, v2 ones size to their content
+        // when their parent is a flex row (a Grid container list)
+        width: '100%',
         padding: '12px 30px',
         borderBottom: noBorderBottom
             ? 'none'

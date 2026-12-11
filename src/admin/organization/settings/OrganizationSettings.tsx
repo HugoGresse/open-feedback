@@ -82,10 +82,12 @@ export const OrganizationSettings = ({
                             />
 
                             <Box
-                                display="flex"
-                                justifyContent="flex-end"
-                                marginTop={4}
-                                marginBottom={2}
+                                sx={{
+                                    display: 'flex',
+                                    justifyContent: 'flex-end',
+                                    marginTop: 4,
+                                    marginBottom: 2,
+                                }}
                             >
                                 <OFButton
                                     onClick={onClose}
@@ -106,11 +108,14 @@ export const OrganizationSettings = ({
                 {organization && isOwner && (
                     <>
                         <Divider />
-                        <Box marginTop={2} marginBottom={1}>
+                        <Box sx={{ marginTop: 2, marginBottom: 1 }}>
                             <Typography variant="h6">
                                 {t('organization.delete.sectionTitle')}
                             </Typography>
-                            <Typography variant="body2" marginBottom={1}>
+                            <Typography
+                                variant="body2"
+                                sx={{ marginBottom: 1 }}
+                            >
                                 {t('organization.delete.sectionDescription')}
                             </Typography>
                             <DeleteOrganization

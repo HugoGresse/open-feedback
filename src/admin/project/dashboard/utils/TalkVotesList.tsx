@@ -131,11 +131,10 @@ const getItem = (
     countKey: TalkVotesListProps['countKey']
 ) => {
     return (
-        <Grid item xs={12} component="li" key={voteWithTalk.talkId}>
+        <Grid size={12} component="li" key={voteWithTalk.talkId}>
             <Grid container>
                 <Grid
-                    item
-                    xs={10}
+                    size={10}
                     sx={titleSx}
                     component="a"
                     target="_blank"
@@ -149,8 +148,7 @@ const getItem = (
                     </Speakers>
                 </Grid>
                 <Grid
-                    item
-                    xs={2}
+                    size={2}
                     component="a"
                     target="_blank"
                     href={`/${projectId}/${voteWithTalk.date}/${voteWithTalk.talkId}`}

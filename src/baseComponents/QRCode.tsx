@@ -110,9 +110,11 @@ export const QRCode: FC<QRCodeProps> = ({
     return (
         <Box
             className={className}
-            display="flex"
-            flexDirection="column"
-            alignItems="center"
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+            }}
         >
             <Typography variant="body1" gutterBottom>
                 {data}
@@ -126,11 +128,13 @@ export const QRCode: FC<QRCodeProps> = ({
             />
             {showDownload && (
                 <Box
-                    display="flex"
-                    gap={1}
-                    justifyContent="center"
-                    alignItems="center"
-                    mt={1}
+                    sx={{
+                        display: 'flex',
+                        gap: 1,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        mt: 1,
+                    }}
                 >
                     <Button
                         variant="contained"

@@ -78,7 +78,7 @@ export const VoteTimeline = ({ dinoStartDelay }: VoteTimelineProps) => {
         >
             <NoData datas={voteByDayKeys} dinoStartDelay={dinoStartDelay}>
                 {votes && (
-                    <Box height={300}>
+                    <Box sx={{ height: 300 }}>
                         <VoteTimelineGraph votes={votes} />
                     </Box>
                 )}

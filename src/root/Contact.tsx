@@ -107,13 +107,15 @@ export const Contact = () => {
 
     return (
         <Box
-            display="flex"
-            flexDirection="column"
-            justifyContent="center"
-            alignItems="center"
-            bgcolor="#eee"
-            flexGrow="1"
-            textAlign="center"
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                alignItems: 'center',
+                bgcolor: '#eee',
+                flexGrow: '1',
+                textAlign: 'center',
+            }}
         >
             <Typography variant="h2" id="contact" style={{ marginTop: 16 }}>
                 {t('contact.title')}
@@ -122,10 +124,12 @@ export const Contact = () => {
             <InnerWrapper>
                 <form onSubmit={submit} ref={formRef}>
                     <Box
-                        display="flex"
-                        flexDirection="column"
-                        maxWidth={400}
-                        margin="40px  auto"
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            maxWidth: 400,
+                            margin: '40px  auto',
+                        }}
                     >
                         <TextField
                             id="email"

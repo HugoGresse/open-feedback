@@ -5,10 +5,12 @@ import { TranslatedTypography } from '../../baseComponents/TranslatedTypography.
 export const OrgDataInfo = () => {
     return (
         <Box
-            bgcolor="primary.main"
-            borderRadius="4px"
-            padding={2}
-            color="white"
+            sx={{
+                bgcolor: 'primary.main',
+                borderRadius: '4px',
+                padding: 2,
+                color: 'white',
+            }}
         >
             <InfoIcon />
             <TranslatedTypography i18nKey="organization.infoData" />

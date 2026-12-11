@@ -43,8 +43,8 @@ export const SidePanelLayout = ({
             onClose={onClose}
             {...containerProps}
         >
-            <Box margin={1}>
-                <Box textAlign="right" marginBottom={2}>
+            <Box sx={{ margin: 1 }}>
+                <Box sx={{ textAlign: 'right', marginBottom: 2 }}>
                     <IconButton
                         aria-label="Close the side panel"
                         onClick={onClose}

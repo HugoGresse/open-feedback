@@ -95,14 +95,23 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
     }
 
     return (
-        <Box height="100vh" padding={1} display="flex" boxSizing="border-box">
+        <Box
+            sx={{
+                height: '100vh',
+                padding: 1,
+                display: 'flex',
+                boxSizing: 'border-box',
+            }}
+        >
             <Box
-                display="flex"
-                flexDirection="column"
-                justifyContent="center"
-                alignItems="center"
-                flexGrow="1"
-                textAlign="center"
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    flexGrow: '1',
+                    textAlign: 'center',
+                }}
             >
                 <img
                     height="40"

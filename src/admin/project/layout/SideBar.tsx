@@ -217,19 +217,19 @@ export const SideBar = ({
                         <List component="nav" sx={{ marginTop: 'auto' }}>
                             <Box sx={listSx}>
                                 <Box
-                                    display="flex"
-                                    alignItems="center"
                                     sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        borderRadius: 2,
+                                        padding: 2,
+                                        marginBottom: 2,
+                                        justifyContent: 'center',
+                                        color: '#999',
                                         backgroundImage: `url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' stroke='%23555' stroke-width='3' stroke-dasharray='4%2c 8' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e")`,
                                         ':hover': {
                                             filter: 'brightness(150%)',
                                         },
                                     }}
-                                    borderRadius={2}
-                                    padding={2}
-                                    marginBottom={2}
-                                    justifyContent="center"
-                                    color="#999"
                                     component="a"
                                     target="_blank"
                                     href="https://github.com/sponsors/HugoGresse"
@@ -239,10 +239,12 @@ export const SideBar = ({
                                     </Typography>
                                 </Box>
                                 <Box
-                                    display="flex"
-                                    alignItems="center"
-                                    gap={2}
-                                    justifyContent="space-evenly"
+                                    sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 2,
+                                        justifyContent: 'space-evenly',
+                                    }}
                                 >
                                     {sponsors.map((sponsor) => (
                                         <Box
@@ -280,8 +282,8 @@ export const SideBar = ({
                                     />
                                 </ListItemAvatar>
                                 <ListItemText
-                                    primaryTypographyProps={{
-                                        color: 'textPrimary',
+                                    slotProps={{
+                                        primary: { color: 'textPrimary' },
                                     }}
                                     primary={displayedUserName}
                                 />

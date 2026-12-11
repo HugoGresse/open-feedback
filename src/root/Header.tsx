@@ -138,18 +138,19 @@ export const Header = () => {
             <InnerWrapper>
                 <Menu />
                 <Box
-                    display="flex"
-                    flexDirection="row"
                     className="headerContent"
+                    sx={{ display: 'flex', flexDirection: 'row' }}
                 >
                     <Box
-                        display="flex"
-                        flexDirection="column"
-                        justifyContent="center"
-                        alignItems="center"
-                        flexGrow="1"
-                        textAlign="center"
                         className="headerHeroText"
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            flexGrow: '1',
+                            textAlign: 'center',
+                        }}
                     >
                         <Typography variant="h1" style={{ color: '#FFFFFF' }}>
                             {t('home.title')}
@@ -175,12 +176,14 @@ export const Header = () => {
                     </Box>
 
                     <Box
-                        display="flex"
-                        flexDirection="column"
-                        justifyContent="flex-end"
-                        alignItems="center"
-                        flexGrow="1"
-                        textAlign="center"
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'flex-end',
+                            alignItems: 'center',
+                            flexGrow: '1',
+                            textAlign: 'center',
+                        }}
                     >
                         <Box className="mockupContainerPosition">
                             <MockupContainer>

@@ -192,7 +192,7 @@ export const VoteItem = ({
             data-testid="VoteItem"
             sx={{ transition: 'transform 200ms ease' }}
         >
-            <Grid item xs={12} sm={6} sx={{ paddingRight: '12px' }}>
+            <Grid size={{ xs: 12, sm: 6 }} sx={{ paddingRight: '12px' }}>
                 <OFInput
                     value={item.name}
                     inputRef={(input: HTMLInputElement | null) =>
@@ -237,7 +237,7 @@ export const VoteItem = ({
                         />
                     ))}
             </Grid>
-            <Grid item xs={12} sm={2}>
+            <Grid size={{ xs: 12, sm: 2 }}>
                 <Select<VoteItemType>
                     id="vote-item-type"
                     value={item.type}
@@ -251,7 +251,7 @@ export const VoteItem = ({
                     ))}
                 </Select>
             </Grid>
-            <Grid item xs={12} sm={4} sx={{ textAlign: 'right' }}>
+            <Grid size={{ xs: 12, sm: 4 }} sx={{ textAlign: 'right' }}>
                 <IconButton
                     aria-label="drag to reorder"
                     size="large"

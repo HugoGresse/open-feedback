@@ -4,13 +4,13 @@ import IconButton from '@mui/material/IconButton'
 import { OFListItem } from '../../baseComponents/layouts/OFListItem.tsx'
 import Grid from '@mui/material/Grid'
 import Avatar from '@mui/material/Avatar'
-import { Box } from '@mui/material'
 import Typography from '@mui/material/Typography'
 import type { SxProps, Theme } from '@mui/material/styles'
 import type { Speaker } from '../../../core/models'
 
-/** Cell padding: 12px on the right, and on top below the `xl` breakpoint. */
+/** Flex cell, padding: 12px on the right, and on top below the `xl` breakpoint. */
 const cellSx: SxProps<Theme> = (theme) => ({
+    display: 'flex',
     paddingRight: '12px',
     [theme.breakpoints.down('xl')]: {
         paddingTop: '12px',
@@ -30,14 +30,7 @@ export const SpeakerListItem = ({
 }: SpeakerListItemProps) => {
     return (
         <OFListItem>
-            <Grid
-                item
-                xs={12}
-                sm={10}
-                sx={cellSx}
-                component={Box}
-                display="flex"
-            >
+            <Grid size={{ xs: 12, sm: 10 }} sx={cellSx}>
                 <Avatar
                     alt={speaker.name}
                     src={speaker.photoUrl}
@@ -47,7 +40,7 @@ export const SpeakerListItem = ({
                     {speaker.name}
                 </Typography>
             </Grid>
-            <Grid item xs={12} sm={2} sx={{ textAlign: 'right' }}>
+            <Grid size={{ xs: 12, sm: 2 }} sx={{ textAlign: 'right' }}>
                 <IconButton
                     aria-label="edit"
                     onClick={() => onEdit(speaker)}

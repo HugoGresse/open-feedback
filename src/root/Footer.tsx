@@ -31,9 +31,9 @@ export const Footer = () => {
         <>
             <Wrapper>
                 <InnerWrapper>
-                    <Grid container component={Box} textAlign="right">
-                        <Grid item xs={12} sm={6}>
-                            <Box textAlign="left">
+                    <Grid container sx={{ textAlign: 'right' }}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                            <Box sx={{ textAlign: 'left' }}>
                                 <img
                                     height="30"
                                     src={logoColorWhite}
@@ -41,10 +41,10 @@ export const Footer = () => {
                                 />
                             </Box>
                         </Grid>
-                        <Grid item xs={6} sm={2}>
+                        <Grid size={{ xs: 6, sm: 2 }}>
                             <a href="#about">{t('footer.about')}</a>
                         </Grid>
-                        <Grid item xs={6} sm={2}>
+                        <Grid size={{ xs: 6, sm: 2 }}>
                             <Link
                                 href="https://github.com/HugoGresse/open-feedback"
                                 target="_blank"
@@ -52,24 +52,28 @@ export const Footer = () => {
                                 GitHub
                             </Link>
                         </Grid>
-                        <Grid item xs={6} sm={2}>
+                        <Grid size={{ xs: 6, sm: 2 }}>
                             <a href="#contact">{t('footer.contact')}</a>
                         </Grid>
                     </Grid>
                 </InnerWrapper>
             </Wrapper>
-            <Box bgcolor="#444" padding={9} paddingTop={2} color={COLORS.WHITE}>
+            <Box
+                sx={{
+                    bgcolor: '#444',
+                    padding: 9,
+                    paddingTop: 2,
+                    color: COLORS.WHITE,
+                }}
+            >
                 <InnerWrapper>
                     <Grid container>
-                        <Grid item xs={12} sm={8}>
+                        <Grid size={{ xs: 12, sm: 8 }}>
                             © 2021-{year} OpenFeedback
                         </Grid>
                         <Grid
-                            item
-                            xs={12}
-                            sm={4}
-                            component={Box}
-                            textAlign="right"
+                            size={{ xs: 12, sm: 4 }}
+                            sx={{ textAlign: 'right' }}
                         >
                             <Link
                                 href="https://twitter.com/openFeedback_io"

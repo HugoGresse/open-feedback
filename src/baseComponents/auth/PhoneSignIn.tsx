@@ -35,7 +35,7 @@ export const PhoneSignIn = ({
     )
 
     const errorText = error && (
-        <Typography color="error" fontSize={14} role="alert">
+        <Typography color="error" role="alert" sx={{ fontSize: 14 }}>
             {error}
         </Typography>
     )
@@ -105,7 +105,7 @@ export const PhoneSignIn = ({
                 </>
             }
         >
-            <Typography fontSize={14}>
+            <Typography sx={{ fontSize: 14 }}>
                 {t('auth.signIn.codeSent', { phone: toE164(phone) })}{' '}
                 <Link
                     component="button"
@@ -122,7 +122,7 @@ export const PhoneSignIn = ({
             </Typography>
             <TextField
                 label={t('auth.signIn.code')}
-                inputProps={{ inputMode: 'numeric' }}
+                slotProps={{ htmlInput: { inputMode: 'numeric' } }}
                 autoComplete="one-time-code"
                 required
                 value={code}

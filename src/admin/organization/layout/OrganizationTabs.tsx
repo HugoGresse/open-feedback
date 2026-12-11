@@ -48,7 +48,7 @@ export const OrganizationTabs = ({ baseUrl }: OrganizationTabsProps) => {
               : 0
 
     return (
-        <Box marginTop={2}>
+        <Box sx={{ marginTop: 2 }}>
             <OFTabs value={selectedTab} aria-label="Organization tabs">
                 <Tab
                     label={t('rooting.settingUsers')}

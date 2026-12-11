@@ -118,7 +118,7 @@ export const TalkVoteText = ({
         currentUserVotes && data.dataLoaded ? 'comment.update' : 'comment.save'
 
     return (
-        <Grid item xs={12} sx={{ margin: '-1px' }} data-testid="VoteItem">
+        <Grid size={12} sx={{ margin: '-1px' }} data-testid="VoteItem">
             <Typography variant="h6" color="textPrimary" component="h3">
                 {voteItem.name}
             </Typography>

@@ -107,8 +107,10 @@ export const Notifications = () => {
             open={isOpen}
             autoHideDuration={4000}
             onClose={handleClose}
-            TransitionProps={{
-                onExited: handleExited,
+            slotProps={{
+                transition: {
+                    onExited: handleExited,
+                },
             }}
         >
             <NotificationContent

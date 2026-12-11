@@ -20,6 +20,8 @@ const Progress = styled(CircularProgress)({
 })
 
 const Header = styled(Grid)({
+    // Grid v1 containers were full width
+    width: '100%',
     padding: 20,
 })
 
@@ -58,12 +60,16 @@ export const OFListHeader = ({
     return (
         <Header container>
             {title && (
-                <Grid item xs={8} sm={6} component={Typography} variant="h6">
+                <Grid
+                    size={{ xs: 8, sm: 6 }}
+                    component={Typography}
+                    variant="h6"
+                >
                     {title}
                 </Grid>
             )}
             {!disableFilter && (
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                     <OFInput
                         placeholder={t('baseComponents.search')}
                         value={filterValue}
@@ -83,7 +89,10 @@ export const OFListHeader = ({
                 </Grid>
             )}
 
-            <HeaderRight item xs={title ? 4 : 12} sm={6} hasTitle={!!title}>
+            <HeaderRight
+                size={{ xs: title ? 4 : 12, sm: 6 }}
+                hasTitle={!!title}
+            >
                 <Fade in={buttonProcessing}>
                     <Progress size={30} />
                 </Fade>

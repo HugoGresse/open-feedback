@@ -25,16 +25,18 @@ export const TalkHeader = ({ talk, speakers }: TalkHeaderProps) => {
     const displayFullDates = useAppSelector(isFullDatesDisplayedSelector)
 
     if (hideHeader && hideHeader === 'true') {
-        return <Box height={2}></Box>
+        return <Box sx={{ height: 2 }}></Box>
     }
 
     return (
         <Box
-            display="flex"
-            gap={2}
-            marginBottom={4}
-            justifyContent="space-between"
-            alignItems="flex-start"
+            sx={{
+                display: 'flex',
+                gap: 2,
+                marginBottom: 4,
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+            }}
         >
             <Box>
                 <Typography
@@ -44,10 +46,12 @@ export const TalkHeader = ({ talk, speakers }: TalkHeaderProps) => {
                 >
                     {talk.title}
                     <Box
-                        color={theme.palette.textDimmed}
-                        fontSize={20}
-                        marginLeft={1}
                         component="span"
+                        sx={{
+                            color: theme.palette.textDimmed,
+                            fontSize: 20,
+                            marginLeft: 1,
+                        }}
                     >
                         {talk.tags &&
                             talk.tags.map((tag, key) => (
@@ -56,9 +60,11 @@ export const TalkHeader = ({ talk, speakers }: TalkHeaderProps) => {
                     </Box>
                 </Typography>
                 <Box
-                    fontSize={16}
-                    color={theme.palette.textDimmed}
-                    marginBottom={2}
+                    sx={{
+                        fontSize: 16,
+                        color: theme.palette.textDimmed,
+                        marginBottom: 2,
+                    }}
                 >
                     {formatTalkDateTime(
                         talk.startTime,

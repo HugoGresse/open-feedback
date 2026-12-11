@@ -102,7 +102,7 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
             {({ isSubmitting, values, errors }) => (
                 <Form method="POST">
                     <Grid container spacing={2}>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <Typography variant="h5">Event</Typography>
                             <OFFormControlInputFormiked
                                 name={t('settingsEvent.fieldName')}
@@ -154,11 +154,11 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
                                 isOpen={!!values.restrictVoteRange}
                             />
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <Typography variant="h5">Theme</Typography>
 
                             <Grid container spacing={2}>
-                                <Grid item xs={6}>
+                                <Grid size={6}>
                                     <SidePanelUploadLayout
                                         name={t('settingsEvent.fieldLogoUrl')}
                                         fieldName="logoUrl"
@@ -167,7 +167,7 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
                                         helpText={t('baseComponents.imageHelp')}
                                     />
                                 </Grid>
-                                <Grid item xs={6}>
+                                <Grid size={6}>
                                     <SidePanelUploadLayout
                                         name={t(
                                             'settingsEvent.fieldFaviconUrl'
@@ -195,7 +195,7 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
                             <ChipColorsPreview chipColors={values.chipColors} />
                         </Grid>
 
-                        <Grid item xs={12} sx={{ textAlign: 'right' }}>
+                        <Grid size={12} sx={{ textAlign: 'right' }}>
                             <OFButton
                                 disabled={isSubmitting}
                                 type="submit"

@@ -38,21 +38,21 @@ export const TalkListItem = ({
 }: TalkListItemProps) => {
     return (
         <OFListItem>
-            <Grid item xs={12} sm={4} lg={6} sx={cellSx}>
+            <Grid size={{ xs: 12, sm: 4, lg: 6 }} sx={cellSx}>
                 <Typography
                     sx={{ fontWeight: 'bold', wordBreak: 'break-word' }}
                 >
                     {item.title}
                 </Typography>
             </Grid>
-            <Grid item xs={12} sm={4} lg={2} sx={cellSx}>
+            <Grid size={{ xs: 12, sm: 4, lg: 2 }} sx={cellSx}>
                 <TalkListItemSpeakerList
                     speakersIds={item.speakers}
                     speakers={speakers}
                     onSpeakerClicked={onSpeakerClicked}
                 />
             </Grid>
-            <Grid item xs={12} sm={2} lg={2} sx={cellSx}>
+            <Grid size={{ xs: 12, sm: 2, lg: 2 }} sx={cellSx}>
                 {item.trackTitle && (
                     <Chip
                         icon={<RoomIcon />}
@@ -77,7 +77,7 @@ export const TalkListItem = ({
                     />
                 )}
             </Grid>
-            <Grid item xs={12} sm={2} lg={2} sx={{ textAlign: 'right' }}>
+            <Grid size={{ xs: 12, sm: 2, lg: 2 }} sx={{ textAlign: 'right' }}>
                 <IconButton
                     aria-label="edit"
                     onClick={() => onEdit(item)}

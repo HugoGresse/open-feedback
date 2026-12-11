@@ -6,6 +6,7 @@ import {
     ThemeProvider,
     StyledEngineProvider,
     styled,
+    type Theme,
 } from '@mui/material/styles'
 import AppBar from '@mui/material/AppBar'
 import Toolbar from '@mui/material/Toolbar'
@@ -22,7 +23,7 @@ import Button from '@mui/material/Button'
 import Menu from '@mui/material/Menu'
 import { RoutingMap } from '../../RoutingMap'
 import { useNavigate, useLocation, type Location } from 'react-router-dom'
-import Hidden from '@mui/material/Hidden'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import IconButton, { iconButtonClasses } from '@mui/material/IconButton'
 import MenuIcon from '@mui/icons-material/Menu'
 import { useTranslation } from 'react-i18next'
@@ -128,6 +129,11 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
             .map((key) => t(RoutingMap[key].i18key))
     }
 
+    // Was <Hidden mdUp>: the drawer toggle only shows below md
+    const isMdUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), {
+        noSsr: true,
+    })
+
     const menuId = 'primary-project-selection-menu'
 
     return (
@@ -140,14 +146,16 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                             noShadow={!triggerScrollShadow}
                         >
                             <Toolbar>
-                                <Grid container>
-                                    <TopHeader item xs={12}>
+                                <Grid container sx={{ width: '100%' }}>
+                                    <TopHeader size={12}>
                                         <Grid
                                             container
-                                            justifyContent="space-between"
+                                            sx={{
+                                                justifyContent: 'space-between',
+                                            }}
                                         >
-                                            <Grid item xs={12} sm={7}>
-                                                <Hidden mdUp>
+                                            <Grid size={{ xs: 12, sm: 7 }}>
+                                                {!isMdUp && (
                                                     <IconButton
                                                         onClick={(event) =>
                                                             toggleDrawer(event)
@@ -156,7 +164,7 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                                                     >
                                                         <MenuIcon />
                                                     </IconButton>
-                                                </Hidden>
+                                                )}
 
                                                 {selectedProject && (
                                                     <ChangeEventButton
@@ -181,7 +189,7 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                                                     </ChangeEventButton>
                                                 )}
                                             </Grid>
-                                            <TopRight item xs={12} sm={5}>
+                                            <TopRight size={{ xs: 12, sm: 5 }}>
                                                 <Help />
 
                                                 {selectedProject && (
@@ -226,7 +234,7 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                                             </TopRight>
                                         </Grid>
                                     </TopHeader>
-                                    <Grid item xs={12}>
+                                    <Grid size={12}>
                                         <Typography
                                             variant="h5"
                                             component="h2"
@@ -253,12 +261,14 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                         }}
                         open={!!anchorEventSelect}
                         onClose={() => handleMenuClose()}
-                        TransitionProps={{
-                            onEnter: () => {
-                                if (projects.length === 1) {
-                                    dispatch(getProjects())
-                                    dispatch(getOrganizations())
-                                }
+                        slotProps={{
+                            transition: {
+                                onEnter: () => {
+                                    if (projects.length === 1) {
+                                        dispatch(getProjects())
+                                        dispatch(getOrganizations())
+                                    }
+                                },
                             },
                         }}
                     >

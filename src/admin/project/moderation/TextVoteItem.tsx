@@ -58,7 +58,7 @@ export const TextVoteItem = ({
                     </OFButton>
                 )}
             </Typography>
-            <Box textAlign="right" marginTop={1}>
+            <Box sx={{ textAlign: 'right', marginTop: 1 }}>
                 <OFButton
                     onClick={() => onVoteHideClick(vote)}
                     style={{

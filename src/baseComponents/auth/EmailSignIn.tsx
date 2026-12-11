@@ -77,7 +77,7 @@ export const EmailSignIn = ({
         />
     )
     const errorText = error && (
-        <Typography color="error" fontSize={14} role="alert">
+        <Typography color="error" role="alert" sx={{ fontSize: 14 }}>
             {error}
         </Typography>
     )
@@ -148,10 +148,10 @@ export const EmailSignIn = ({
                         'current-password'
                     )}
                     {errorText}
-                    <Typography fontSize={14}>
+                    <Typography sx={{ fontSize: 14 }}>
                         {stepLink(t('auth.signIn.troubleSigningIn'), 'reset')}
                     </Typography>
-                    <Typography fontSize={14}>
+                    <Typography sx={{ fontSize: 14 }}>
                         {t('auth.signIn.noAccount')}{' '}
                         {stepLink(t('auth.signIn.createAccount'), 'create')}
                     </Typography>
@@ -209,7 +209,7 @@ export const EmailSignIn = ({
                         goTo('resetSent')
                     }),
                 <>
-                    <Typography fontSize={14}>
+                    <Typography sx={{ fontSize: 14 }}>
                         {t('auth.signIn.recoverPasswordHelp')}
                     </Typography>
                     {emailField(true)}
@@ -228,7 +228,7 @@ export const EmailSignIn = ({
                         </Button>
                     }
                 >
-                    <Typography fontSize={14}>
+                    <Typography sx={{ fontSize: 14 }}>
                         {t('auth.signIn.resetSent', { email: email.trim() })}
                     </Typography>
                 </SignInCard>

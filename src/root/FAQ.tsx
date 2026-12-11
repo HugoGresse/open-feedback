@@ -50,12 +50,14 @@ export const FAQ = () => {
     return (
         <InnerWrapper>
             <Box
-                display="flex"
-                flexDirection="column"
-                justifyContent="center"
-                alignItems="center"
-                flexGrow="1"
-                textAlign="center"
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    flexGrow: '1',
+                    textAlign: 'center',
+                }}
             >
                 <Typography
                     variant="h2"
@@ -142,7 +144,7 @@ export const FAQ = () => {
                     </li>
                 </List>
 
-                <Box margin="20px">
+                <Box sx={{ margin: '20px' }}>
                     <Trans i18nKey="faq.additionalSupport">
                         {{ adminEmail }}
                     </Trans>

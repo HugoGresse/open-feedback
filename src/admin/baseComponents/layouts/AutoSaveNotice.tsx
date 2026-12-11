@@ -26,7 +26,7 @@ export const AutoSaveNotice = ({ saveDate }: AutoSaveNoticeProps) => {
     }, [saveDate])
 
     return (
-        <Box margin={1} textAlign="right">
+        <Box sx={{ margin: 1, textAlign: 'right' }}>
             <Fade in={isDisplayed}>
                 <Typography>
                     <CheckIcon

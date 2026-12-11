@@ -39,16 +39,21 @@ export const SignInCard = ({
             <Typography
                 id={titleId}
                 component="h1"
-                fontSize={20}
-                fontWeight={500}
-                mb={2}
+                sx={{ fontSize: 20, fontWeight: 500, mb: 2 }}
             >
                 {title}
             </Typography>
-            <Box display="flex" flexDirection="column" gap={2}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {children}
             </Box>
-            <Box display="flex" justifyContent="flex-end" gap={1} mt={3}>
+            <Box
+                sx={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: 1,
+                    mt: 3,
+                }}
+            >
                 {actions}
             </Box>
         </Paper>

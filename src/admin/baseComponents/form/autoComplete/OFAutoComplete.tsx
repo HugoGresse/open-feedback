@@ -73,7 +73,7 @@ export interface OFAutoCompleteProps
         | 'onClose'
         | 'onChange'
         | 'onInputChange'
-        | 'renderTags'
+        | 'renderValue'
         | 'renderInput'
     > {
     field: OFAutoCompleteField
@@ -144,24 +144,34 @@ export const OFAutoComplete = ({
                     form.setFieldValue(field.name, value, false)
                 }
             }}
-            renderTags={(value, getTagProps) =>
-                value.map((option, index): ReactNode => {
-                    const { key, ...tagProps } = getTagProps({ index })
-                    return (
-                        <Tag label={getLabel(option)} key={key} {...tagProps} />
-                    )
-                })
+            // renderValue also renders a single value; chips are only for
+            // multiple values, as renderTags did.
+            renderValue={
+                other.multiple
+                    ? (value, getItemProps) =>
+                          (value as readonly OFAutoCompleteOption[]).map(
+                              (option, index): ReactNode => (
+                                  <Tag
+                                      label={getLabel(option)}
+                                      key={index}
+                                      {...getItemProps({ index })}
+                                  />
+                              )
+                          )
+                    : undefined
             }
             renderInput={(params) => {
-                const { InputProps, InputLabelProps, inputProps, ...other } =
-                    params
-                const { ref, ...otherInputProps } = InputProps
+                const {
+                    slotProps: { input, htmlInput },
+                    ...other
+                } = params
+                const { ref, ...otherInputProps } = input
 
                 return (
                     <AutoCompleteInput
                         {...other}
                         {...otherInputProps}
-                        inputProps={inputProps}
+                        inputProps={htmlInput}
                         forwardedRef2={ref}
                         onKeyPress={(ev) => {
                             if (ev.key === 'Enter') {

@@ -57,21 +57,21 @@ export const Highlights = () => {
                 ]}
             >
                 <Grid container spacing={2}>
-                    <Grid item xs={12}>
+                    <Grid size={12}>
                         <TranslatedTypography
                             variant="body1"
                             i18nKey="dashboard.totalVoters"
                         />
                         <Count variant="body1">{voterCount}</Count>
                     </Grid>
-                    <Grid item xs={12} sm={6}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                         <TranslatedTypography
                             variant="body1"
                             i18nKey="dashboard.votes"
                         />
                         <Count variant="body1">{voteCount}</Count>
                     </Grid>
-                    <Grid item xs={12} sm={6}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                         <TranslatedTypography
                             variant="body1"
                             i18nKey="dashboard.comments"
@@ -79,7 +79,7 @@ export const Highlights = () => {
                         <Count variant="body1">{commentCount}</Count>
                     </Grid>
 
-                    <Grid item xs={12} sm={6}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                         <TranslatedTypography
                             variant="body1"
                             i18nKey="dashboard.votesPerUser"
@@ -87,7 +87,7 @@ export const Highlights = () => {
                         <Count variant="body1">{voteCountByUser}</Count>
                     </Grid>
 
-                    <Grid item xs={12} sm={6}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                         <TranslatedTypography
                             variant="body1"
                             i18nKey="dashboard.commentsPerUser"

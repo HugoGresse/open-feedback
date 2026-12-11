@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from 'react'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
-import ListItem from '@mui/material/ListItem'
+import ListItemButton from '@mui/material/ListItemButton'
 import { NavLinkMui } from './NavLinkMui.tsx'
 
 export interface OFMenuItemProps {
@@ -15,15 +15,15 @@ export class OFMenuItem extends Component<OFMenuItemProps> {
     override render() {
         const { to, icon, text, iconClassName } = this.props
         return (
-            <ListItem button component={NavLinkMui} to={to}>
+            <ListItemButton component={NavLinkMui} to={to}>
                 <ListItemIcon className={iconClassName}>{icon}</ListItemIcon>
                 <ListItemText
-                    primaryTypographyProps={{
-                        color: 'textPrimary',
+                    slotProps={{
+                        primary: { color: 'textPrimary' },
                     }}
                     primary={text}
                 />
-            </ListItem>
+            </ListItemButton>
         )
     }
 }

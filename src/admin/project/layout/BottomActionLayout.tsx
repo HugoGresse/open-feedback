@@ -7,10 +7,12 @@ export interface BottomActionLayoutProps {
 
 export const BottomActionLayout = ({ children }: BottomActionLayoutProps) => (
     <Box
-        textAlign="center"
-        borderTop="1px solid #ccc"
-        marginTop={5}
-        paddingTop={4}
+        sx={{
+            textAlign: 'center',
+            borderTop: '1px solid #ccc',
+            marginTop: 5,
+            paddingTop: 4,
+        }}
     >
         {children}
     </Box>

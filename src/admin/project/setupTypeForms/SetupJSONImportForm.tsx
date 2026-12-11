@@ -146,10 +146,12 @@ export const SetupJSONImportForm = ({
                             }
                             error={Boolean(errors.jsonText)}
                             helperText={errors.jsonText as string}
-                            inputProps={{
-                                style: {
-                                    fontFamily: 'monospace',
-                                    fontSize: 12,
+                            slotProps={{
+                                htmlInput: {
+                                    style: {
+                                        fontFamily: 'monospace',
+                                        fontSize: 12,
+                                    },
                                 },
                             }}
                         />
@@ -194,7 +196,12 @@ export const SetupJSONImportForm = ({
                             </Collapse>
                         </JsonExample>
 
-                        <Box justifyContent="space-between" display="flex">
+                        <Box
+                            sx={{
+                                justifyContent: 'space-between',
+                                display: 'flex',
+                            }}
+                        >
                             {backText && (
                                 <OFButton
                                     disabled={isSubmitting}

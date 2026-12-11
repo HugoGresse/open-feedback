@@ -1,4 +1,4 @@
-import AddIcon from '@mui/icons-material/AddCircleOutline'
+import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined'
 import { ColorBlock } from './ColorBlock.tsx'
 import IconButton from '@mui/material/IconButton'
 import { styled } from '@mui/material/styles'

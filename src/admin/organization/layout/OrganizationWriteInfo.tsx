@@ -10,7 +10,14 @@ export const OrganizationWriteInfo = () => {
         return null
     }
     return (
-        <Box bgcolor="primary.main" borderRadius="4px" marginY={4} padding={2}>
+        <Box
+            sx={{
+                bgcolor: 'primary.main',
+                borderRadius: '4px',
+                marginY: 4,
+                padding: 2,
+            }}
+        >
             <InfoIcon />
             <TranslatedTypography i18nKey="organization.rightDenied" />
         </Box>

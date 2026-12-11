@@ -18,13 +18,15 @@ export const Error = ({ error, errorDetail }: ErrorProps) => {
 
     return (
         <Box
-            maxWidth="100%"
-            textAlign="center"
-            display="flex"
-            alignItems="center"
-            height="100vh"
-            justifyContent="center"
-            flexDirection="column"
+            sx={{
+                maxWidth: '100%',
+                textAlign: 'center',
+                display: 'flex',
+                alignItems: 'center',
+                height: '100vh',
+                justifyContent: 'center',
+                flexDirection: 'column',
+            }}
         >
             <ErrorIcon />
             <p>

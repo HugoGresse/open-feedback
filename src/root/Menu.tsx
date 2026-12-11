@@ -42,9 +42,8 @@ export const Menu = () => {
     return (
         <Box
             className="wrapperLogoMenu"
-            display="flex"
-            justifyContent="space-between"
             component="nav"
+            sx={{ display: 'flex', justifyContent: 'space-between' }}
         >
             <img height="40" src={logoWhite} alt="open feedback" />
             <MenuList>

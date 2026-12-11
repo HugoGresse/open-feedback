@@ -145,7 +145,7 @@ export const LinkAccount = ({
         })
 
     const errorText = error && (
-        <Typography color="error" fontSize={14} role="alert">
+        <Typography color="error" role="alert" sx={{ fontSize: 14 }}>
             {error}
         </Typography>
     )
@@ -182,7 +182,7 @@ export const LinkAccount = ({
                     type="email"
                     autoComplete="email"
                     value={email}
-                    inputProps={{ readOnly: true }}
+                    slotProps={{ htmlInput: { readOnly: true } }}
                     fullWidth
                 />
                 <TextField
@@ -196,7 +196,7 @@ export const LinkAccount = ({
                     fullWidth
                 />
                 {errorText}
-                <Typography fontSize={14}>
+                <Typography sx={{ fontSize: 14 }}>
                     <Link
                         component="button"
                         type="button"
@@ -239,14 +239,14 @@ export const LinkAccount = ({
                     </>
                 }
             >
-                <Typography fontSize={14}>
+                <Typography sx={{ fontSize: 14 }}>
                     {t('auth.signIn.recoverPasswordHelp')}
                 </Typography>
                 <TextField
                     label={t('auth.signIn.email')}
                     type="email"
                     value={email}
-                    inputProps={{ readOnly: true }}
+                    slotProps={{ htmlInput: { readOnly: true } }}
                     fullWidth
                 />
                 {errorText}
@@ -266,7 +266,7 @@ export const LinkAccount = ({
                     </Button>
                 }
             >
-                <Typography fontSize={14}>
+                <Typography sx={{ fontSize: 14 }}>
                     {t('auth.signIn.resetSent', { email })}
                 </Typography>
             </SignInCard>
@@ -302,12 +302,12 @@ export const LinkAccount = ({
             }
         >
             {canRetry && (
-                <Typography fontSize={14}>
+                <Typography sx={{ fontSize: 14 }}>
                     {t('auth.signIn.link.explanation', { email, provider })}
                 </Typography>
             )}
             {unlinked && (
-                <Typography color="error" fontSize={14} role="alert">
+                <Typography color="error" role="alert" sx={{ fontSize: 14 }}>
                     {unlinked.status === 'wrongAccount'
                         ? t('auth.signIn.link.wrongAccount', {
                               email,

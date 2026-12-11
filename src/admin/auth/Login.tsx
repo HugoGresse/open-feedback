@@ -120,19 +120,23 @@ export const Login = memo(({ children }: LoginProps) => {
 
     return (
         <Box
-            height="100vh"
-            bgcolor={HEX_COLORS.RED_ORANGE}
-            padding={1}
-            display="flex"
-            boxSizing="border-box"
+            sx={{
+                height: '100vh',
+                bgcolor: HEX_COLORS.RED_ORANGE,
+                padding: 1,
+                display: 'flex',
+                boxSizing: 'border-box',
+            }}
         >
             <Box
-                display="flex"
-                flexDirection="column"
-                justifyContent="center"
-                alignItems="center"
-                flexGrow="1"
-                textAlign="center"
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    flexGrow: '1',
+                    textAlign: 'center',
+                }}
             >
                 <img
                     height="40"
@@ -141,7 +145,7 @@ export const Login = memo(({ children }: LoginProps) => {
                     style={{ marginBottom: '40px' }}
                 />
                 {isUsingEmulators && <EmulatorLogin />}
-                <Box width="100%" mt={isUsingEmulators ? 2 : 0}>
+                <Box sx={{ width: '100%', mt: isUsingEmulators ? 2 : 0 }}>
                     <Suspense
                         fallback={
                             <LoaderMatchParent

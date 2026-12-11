@@ -68,12 +68,12 @@ export const RootHeader = () => {
     return (
         <HeaderContainer>
             <Grid container>
-                <LeftGrid item xs={12} sm={6}>
+                <LeftGrid size={{ xs: 12, sm: 6 }}>
                     <Box component="a" href="/">
                         <Logo src={logo} alt="open feedback logo" />
                     </Box>
                 </LeftGrid>
-                <RightGrid item xs={12} sm={6}>
+                <RightGrid size={{ xs: 12, sm: 6 }}>
                     <Avatar alt={displayedUserName} src={user.photoURL} />
                     <UserName>{displayedUserName}</UserName>
                     <LogoutButton

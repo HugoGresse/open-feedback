@@ -66,7 +66,7 @@ export const HowItWorks = () => {
     const { t } = useTranslation()
 
     return (
-        <Box bgcolor="#eee" padding={4} id="howitworks">
+        <Box id="howitworks" sx={{ bgcolor: '#eee', padding: 4 }}>
             <InnerWrapperResponsive>
                 <Box>
                     <DemoContainer>

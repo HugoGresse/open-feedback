@@ -74,8 +74,8 @@ export const UserInviteItem = ({
 
     return (
         <OFListItem>
-            <Cell item xs={12} sm={7}>
-                <Box display="flex">
+            <Cell size={{ xs: 12, sm: 7 }}>
+                <Box sx={{ display: 'flex' }}>
                     {isAccepted ? (
                         <AcceptedIcon color="success" />
                     ) : (
@@ -94,14 +94,14 @@ export const UserInviteItem = ({
                     </Box>
                 </Box>
             </Cell>
-            <Cell item xs={12} sm={3}>
+            <Cell size={{ xs: 12, sm: 3 }}>
                 {'role' in invite && invite.role ? (
                     <Typography>{t(`users.${invite.role}`)}</Typography>
                 ) : (
                     <TranslatedTypography i18nKey="users.Member" />
                 )}
             </Cell>
-            <ButtonCell item xs={12} sm={2}>
+            <ButtonCell size={{ xs: 12, sm: 2 }}>
                 {!isAccepted && (
                     <IconButton
                         aria-label="Cancel the invitation"

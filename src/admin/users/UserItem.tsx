@@ -84,8 +84,8 @@ export const UserItem = ({
 
     return (
         <OFListItem>
-            <Cell item xs={12} sm={7}>
-                <Box display="flex">
+            <Cell size={{ xs: 12, sm: 7 }}>
+                <Box sx={{ display: 'flex' }}>
                     <Avatar
                         alt={user.displayName ?? undefined}
                         src={user.photoURL ?? undefined}
@@ -99,8 +99,8 @@ export const UserItem = ({
                     </Box>
                 </Box>
             </Cell>
-            <Cell item xs={12} sm={3}>
-                <Box display="flex" alignItems="center">
+            <Cell size={{ xs: 12, sm: 3 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <UserRoleSelect
                         disabled={isMe || isOwner}
                         selectedUserRole={role}
@@ -112,7 +112,7 @@ export const UserItem = ({
                     {userTypes.length > 0 && <OrganizationRoleInfo />}
                 </Box>
             </Cell>
-            <ButtonCell item xs={12} sm={2}>
+            <ButtonCell size={{ xs: 12, sm: 2 }}>
                 {!isOwner && !isMe && (
                     <IconButton
                         aria-label="Remove the user from the event"

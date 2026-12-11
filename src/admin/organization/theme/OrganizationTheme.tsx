@@ -27,7 +27,7 @@ export const OrganizationTheme = () => {
     }
 
     return (
-        <Box padding={2} paddingTop={0}>
+        <Box sx={{ padding: 2, paddingTop: 0 }}>
             <OrgDataInfo />
             <Formik
                 validationSchema={object().shape({
@@ -52,7 +52,7 @@ export const OrganizationTheme = () => {
                 {({ isSubmitting }) => (
                     <Form method="POST">
                         <Grid container spacing={2}>
-                            <Grid item xs={6} sm={4}>
+                            <Grid size={{ xs: 6, sm: 4 }}>
                                 <SidePanelUploadLayout
                                     name={t('settingsEvent.fieldLogoUrl')}
                                     fieldName="logoUrl"
@@ -61,7 +61,7 @@ export const OrganizationTheme = () => {
                                     helpText={t('baseComponents.imageHelp')}
                                 />
                             </Grid>
-                            <Grid item xs={6} sm={4}>
+                            <Grid size={{ xs: 6, sm: 4 }}>
                                 <SidePanelUploadLayout
                                     name={t('settingsEvent.fieldFaviconUrl')}
                                     fieldName="faviconUrl"
@@ -71,7 +71,7 @@ export const OrganizationTheme = () => {
                                     finalImageWidthHeight={200}
                                 />
                             </Grid>
-                            <Grid item xs={6} sm={4}>
+                            <Grid size={{ xs: 6, sm: 4 }}>
                                 <OFFormControl
                                     name={t('settingsEvent.fieldChipColors')}
                                     fieldName="chipColors"
@@ -82,7 +82,7 @@ export const OrganizationTheme = () => {
                                     />
                                 </OFFormControl>
                             </Grid>
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                                 <Divider />
                                 <br />
                                 <OFButton
