@@ -13,17 +13,19 @@ export const Footer = () => {
 
     return (
         <Box
-            display="flex"
-            alignItems="top"
-            justifyContent="center"
-            padding={1}
-            marginTop={2}
-            flexWrap="wrap"
-            gap={2}
-            color={theme.palette.textDimmed}
             component="footer"
+            sx={{
+                display: 'flex',
+                alignItems: 'top',
+                justifyContent: 'center',
+                padding: 1,
+                marginTop: 2,
+                flexWrap: 'wrap',
+                gap: 2,
+                color: theme.palette.textDimmed,
+            }}
         >
-            <Box display="flex" flexDirection="row">
+            <Box sx={{ display: 'flex', flexDirection: 'row' }}>
                 <span style={{ marginRight: 6, marginTop: -2 }}>
                     {t('footer.madeBy')}
                 </span>
@@ -41,20 +43,22 @@ export const Footer = () => {
             </Box>
 
             <Box
-                display="flex"
-                flexDirection="row"
-                paddingRight={1.8}
-                paddingTop={0.5}
-                gap={2}
-                borderRadius={10}
-                border="1px solid #888"
-                alignItems="center"
-                marginTop={-2}
-                marginLeft={2}
-                justifyContent="center"
-                flexWrap="wrap"
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    paddingRight: 1.8,
+                    paddingTop: 0.5,
+                    gap: 2,
+                    borderRadius: 10,
+                    border: '1px solid #888',
+                    alignItems: 'center',
+                    marginTop: -2,
+                    marginLeft: 2,
+                    justifyContent: 'center',
+                    flexWrap: 'wrap',
+                }}
             >
-                <Box marginInlineEnd={2}>
+                <Box sx={{ marginInlineEnd: 2 }}>
                     <Link
                         href="https://github.com/sponsors/HugoGresse"
                         target="_blank"

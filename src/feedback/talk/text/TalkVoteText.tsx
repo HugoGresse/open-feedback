@@ -118,7 +118,7 @@ export const TalkVoteText = ({
         currentUserVotes && data.dataLoaded ? 'comment.update' : 'comment.save'
 
     return (
-        <Grid item xs={12} sx={{ margin: '-1px' }} data-testid="VoteItem">
+        <Grid size={12} sx={{ margin: '-1px' }} data-testid="VoteItem">
             <Typography variant="h6" color="textPrimary" component="h3">
                 {voteItem.name}
             </Typography>
@@ -172,7 +172,18 @@ export const TalkVoteText = ({
                     <Button
                         variant="contained"
                         color="secondary"
-                        sx={{ marginLeft: '16px', backgroundColor: '#3673ff' }}
+                        sx={{
+                            marginLeft: '16px',
+                            backgroundColor: '#3673ff',
+                            // MUI v6+ only changes a CSS variable on hover,
+                            // which this background would hide
+                            '&:hover': {
+                                backgroundColor: 'secondary.dark',
+                                '@media (hover: none)': {
+                                    backgroundColor: '#3673ff',
+                                },
+                            },
+                        }}
                         onClick={() => onVoteChange(voteItem, data.comment)}
                     >
                         <SaveIcon sx={leftIconSx} />

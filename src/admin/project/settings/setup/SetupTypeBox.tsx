@@ -10,15 +10,17 @@ interface SetupTypeBoxProps {
 export const SetupTypeBox = ({ title, isSelected }: SetupTypeBoxProps) => {
     return (
         <Box
-            display="flex"
-            alignItems="flex-start"
-            width={240}
-            marginRight={2}
-            marginBottom={2}
-            padding={2}
-            border={isSelected ? 'none' : '1px solid #eee'}
-            bgcolor={isSelected ? '#eeeeee' : 'transparent'}
-            borderRadius="5px"
+            sx={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                width: 240,
+                marginRight: 2,
+                marginBottom: 2,
+                padding: 2,
+                border: isSelected ? 'none' : '1px solid #eee',
+                bgcolor: isSelected ? '#eeeeee' : 'transparent',
+                borderRadius: '5px',
+            }}
         >
             <Radio
                 color="primary"

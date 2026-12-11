@@ -51,7 +51,7 @@ export const ExportButton = () => {
                 onClose={() => setAnchor(null)}
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
                 transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                MenuListProps={{ 'aria-labelledby': buttonId }}
+                slotProps={{ list: { 'aria-labelledby': buttonId } }}
             >
                 {EXPORT_FORMATS.map((format) => (
                     <MenuItem

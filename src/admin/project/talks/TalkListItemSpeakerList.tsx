@@ -1,17 +1,16 @@
-import { makeStyles } from '@mui/styles'
-import Chip from '@mui/material/Chip'
+import Chip, { chipClasses } from '@mui/material/Chip'
 import Avatar from '@mui/material/Avatar'
 import Tooltip from '@mui/material/Tooltip'
 import WarningIcon from '@mui/icons-material/Warning'
 import { useTranslation } from 'react-i18next'
 import type { SpeakersMap } from '../../../core/models'
 
-const useStyles = makeStyles(() => ({
-    chip: {
-        marginBottom: 4,
-        maxWidth: '100%',
-    },
-}))
+const chipSx = {
+    marginBottom: '4px',
+    maxWidth: '100%',
+    // MUI v6+ draws the avatar of a Chip in black, v5 in grey[700]
+    [`& .${chipClasses.avatar}`]: { color: 'grey.700' },
+}
 
 export interface TalkListItemSpeakerListProps {
     speakers: SpeakersMap
@@ -24,7 +23,6 @@ export const TalkListItemSpeakerList = ({
     speakersIds,
     onSpeakerClicked,
 }: TalkListItemSpeakerListProps) => {
-    const classes = useStyles()
     const { t } = useTranslation()
 
     if (!speakersIds) {
@@ -37,9 +35,7 @@ export const TalkListItemSpeakerList = ({
                 if (speakers[speakerId]) {
                     return (
                         <Chip
-                            classes={{
-                                root: classes.chip,
-                            }}
+                            sx={chipSx}
                             key={speakerId}
                             label={speakers[speakerId].name}
                             variant="outlined"
@@ -63,12 +59,9 @@ export const TalkListItemSpeakerList = ({
                         >
                             <Chip
                                 label={speakerId}
-                                className={classes.chip}
                                 variant="outlined"
                                 icon={<WarningIcon style={{ width: 20 }} />}
-                                classes={{
-                                    root: classes.chip,
-                                }}
+                                sx={chipSx}
                             />
                         </Tooltip>
                     )

@@ -11,25 +11,22 @@ import WhatshotIcon from '@mui/icons-material/WhatshotOutlined'
 import { DashboardCard } from './utils/DashboardCard.tsx'
 import Grid from '@mui/material/Grid'
 import Typography from '@mui/material/Typography'
+import { styled } from '@mui/material/styles'
 import { HEX_COLORS } from '../../../constants/colors'
 import { getVoteItems } from '../settings/votingForm/votingFormActions.tsx'
 import { NoData } from './utils/NoData.tsx'
 import { useTranslation } from 'react-i18next'
 import { TranslatedTypography } from '../../baseComponents/TranslatedTypography.tsx'
 import { getSelectedProjectIdSelector } from '../core/projectSelectors'
-import { makeStyles } from '@mui/styles'
 import { ExportButton } from './export/ExportButton.tsx'
 
-const useStyles = makeStyles({
-    count: {
-        color: HEX_COLORS.RED_ORANGE,
-        fontSize: 40,
-        fontWeight: 'bold',
-    },
+const Count = styled(Typography)({
+    color: HEX_COLORS.RED_ORANGE,
+    fontSize: 40,
+    fontWeight: 'bold',
 })
 
 export const Highlights = () => {
-    const classes = useStyles()
     const projectId = useAppSelector(getSelectedProjectIdSelector)
     const voterCount = useAppSelector(getTotalVoterCountSelector)
     const voteCount = useAppSelector(getTotalVoteCountSelector)
@@ -60,52 +57,42 @@ export const Highlights = () => {
                 ]}
             >
                 <Grid container spacing={2}>
-                    <Grid item xs={12}>
+                    <Grid size={12}>
                         <TranslatedTypography
                             variant="body1"
                             i18nKey="dashboard.totalVoters"
                         />
-                        <Typography variant="body1" className={classes.count}>
-                            {voterCount}
-                        </Typography>
+                        <Count variant="body1">{voterCount}</Count>
                     </Grid>
-                    <Grid item xs={12} sm={6}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                         <TranslatedTypography
                             variant="body1"
                             i18nKey="dashboard.votes"
                         />
-                        <Typography variant="body1" className={classes.count}>
-                            {voteCount}
-                        </Typography>
+                        <Count variant="body1">{voteCount}</Count>
                     </Grid>
-                    <Grid item xs={12} sm={6}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                         <TranslatedTypography
                             variant="body1"
                             i18nKey="dashboard.comments"
                         />
-                        <Typography variant="body1" className={classes.count}>
-                            {commentCount}
-                        </Typography>
+                        <Count variant="body1">{commentCount}</Count>
                     </Grid>
 
-                    <Grid item xs={12} sm={6}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                         <TranslatedTypography
                             variant="body1"
                             i18nKey="dashboard.votesPerUser"
                         />
-                        <Typography variant="body1" className={classes.count}>
-                            {voteCountByUser}
-                        </Typography>
+                        <Count variant="body1">{voteCountByUser}</Count>
                     </Grid>
 
-                    <Grid item xs={12} sm={6}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                         <TranslatedTypography
                             variant="body1"
                             i18nKey="dashboard.commentsPerUser"
                         />
-                        <Typography variant="body1" className={classes.count}>
-                            {commentCountByUser}
-                        </Typography>
+                        <Count variant="body1">{commentCountByUser}</Count>
                     </Grid>
                 </Grid>
             </NoData>

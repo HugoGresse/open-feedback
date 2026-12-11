@@ -26,8 +26,10 @@ export const Snackbar = ({
             open={true}
             autoHideDuration={6000}
             onClose={closeCallback}
-            ContentProps={{
-                'aria-describedby': 'message-id',
+            slotProps={{
+                content: {
+                    'aria-describedby': 'message-id',
+                },
             }}
             message={<span id="message-id">{text}</span>}
             action={

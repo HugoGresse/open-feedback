@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import AddIcon from '@mui/icons-material/AddCircleOutline'
+import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined'
 import { VoteItem } from './VoteItem.tsx'
 import { useAppDispatch, useAppSelector } from '../../../../store'
 import {
@@ -117,7 +117,18 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                 buttonText={t('common.save')}
             />
 
-            <Grid container component="ul" spacing={1}>
+            {/* Grid v1 spacing={1} only pulled the list up/left by 8px and
+                widened it by 8px: the rows are not grid items, so they never
+                got the spacing padding. Kept as is to render the same. */}
+            <Grid
+                container
+                component="ul"
+                sx={{
+                    marginTop: -1,
+                    marginLeft: -1,
+                    width: 'calc(100% + 8px)',
+                }}
+            >
                 <DndContext
                     sensors={sensors}
                     collisionDetection={closestCenter}

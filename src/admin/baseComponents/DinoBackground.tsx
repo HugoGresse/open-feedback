@@ -1,21 +1,21 @@
 import { useEffect, useState, createRef } from 'react'
 import { newRandomHexColor } from '../../utils/colorsUtils'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 
-const useStyles = makeStyles({
-    container: {
-        height: 250,
-        width: '100%',
-        position: 'absolute',
-    },
-    canvas: {
-        position: 'relative',
-    },
-    refElement: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-    },
+const Container = styled('div')({
+    height: 250,
+    width: '100%',
+    position: 'absolute',
+})
+
+const Canvas = styled('canvas')({
+    position: 'relative',
+})
+
+const RefElement = styled('div')({
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
 })
 
 export interface DinoBackgroundProps {
@@ -35,7 +35,6 @@ export const DinoBackground = ({
     dinoScale = 1,
     startDelay = 0,
 }: DinoBackgroundProps) => {
-    const classes = useStyles()
     const [canvasRef] = useState(createRef<HTMLCanvasElement>())
     const [refElement] = useState(createRef<HTMLDivElement>())
 
@@ -143,10 +142,10 @@ export const DinoBackground = ({
     ])
 
     return (
-        <div className={classes.container}>
-            <div ref={refElement} className={classes.refElement} />
-            <canvas ref={canvasRef} className={classes.canvas} style={{}} />
-        </div>
+        <Container>
+            <RefElement ref={refElement} />
+            <Canvas ref={canvasRef} style={{}} />
+        </Container>
     )
 }
 

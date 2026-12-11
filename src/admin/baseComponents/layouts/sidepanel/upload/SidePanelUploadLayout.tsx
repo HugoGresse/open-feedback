@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { SidePanelLayout } from '../SidePanelLayout.tsx'
 import { useField } from 'formik'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 import AddAPhotoIcon from '@mui/icons-material/AddAPhoto'
 import { OFFormControl } from '../../../form/formControl/OFFormControl.tsx'
 import { useDropzone } from 'react-dropzone'
-import { HEX_COLORS } from '../../../../../constants/colors'
 import {
     SidePanelUploadForm,
     type SidePanelUpload,
@@ -15,44 +14,31 @@ import { addNotification } from '../../../../notification/notifcationActions'
 import { useTranslation } from 'react-i18next'
 import { useAppDispatch } from '../../../../../store.ts'
 
-const useStyles = makeStyles(() => ({
-    imageButton: {
-        width: 100,
-        minWidth: 100,
-        minHeight: 50,
-        background: 'none',
-        padding: 0,
-        textAlign: 'center',
-        color: '#CCC',
-        borderRadius: 4,
-        border: '1px solid #EEE',
-        outline: 'none',
-        userSelect: 'none',
-        '&:hover': {
-            boxShadow: '0 2px 8px 1px rgba(0,0,0,0.3)',
-            cursor: 'pointer',
-            borderColor: 'white',
-        },
-        '&:disabled': {
-            opacity: 0.5,
-        },
+const ImageButton = styled('button')({
+    width: 100,
+    minWidth: 100,
+    minHeight: 50,
+    background: 'none',
+    padding: 0,
+    textAlign: 'center',
+    color: '#CCC',
+    borderRadius: 4,
+    border: '1px solid #EEE',
+    outline: 'none',
+    userSelect: 'none',
+    '&:hover': {
+        boxShadow: '0 2px 8px 1px rgba(0,0,0,0.3)',
+        cursor: 'pointer',
+        borderColor: 'white',
     },
-    previewImage: {
-        width: '100%',
+    '&:disabled': {
+        opacity: 0.5,
     },
-    dropZone: {
-        border: (props: { isDragActive?: boolean }) =>
-            `3px dashed ${
-                props.isDragActive ? 'royalblue' : HEX_COLORS.RED_ORANGE
-            }`,
-        background: 'rgba(0,0,0,0.04)',
-        color: HEX_COLORS.GRAY,
-        transition: 'all 300ms',
-        borderRadius: 6,
-        textAlign: 'center',
-        padding: 16,
-    },
-}))
+})
+
+const PreviewImage = styled('img')({
+    width: '100%',
+})
 
 export interface SidePanelUploadLayoutProps {
     // Label of the field, also used in the preview image alt
@@ -73,8 +59,6 @@ export const SidePanelUploadLayout = ({
     finalImageWidthHeight = 500,
 }: SidePanelUploadLayoutProps) => {
     const { t } = useTranslation()
-    // Same as the makeStyles default props: `dropZone` is not rendered here.
-    const classes = useStyles({})
     const dispatch = useAppDispatch()
     const [isOpen, setOpen] = useState(false)
     const [field, , helpers] = useField<string>(fieldName)
@@ -143,21 +127,20 @@ export const SidePanelUploadLayout = ({
     return (
         <>
             <OFFormControl name={name} fieldName={fieldName}>
-                <button
+                <ImageButton
                     type="button"
-                    className={`addImage ${classes.imageButton}`}
+                    className="addImage"
                     onClick={() => setOpen(true)}
                     disabled={isSubmitting}
                 >
                     {field.value && (
-                        <img
+                        <PreviewImage
                             src={field.value}
                             alt={`${t('common.edit')} ${name}`}
-                            className={classes.previewImage}
                         />
                     )}
                     {!field.value && <AddAPhotoIcon />}
-                </button>
+                </ImageButton>
             </OFFormControl>
 
             <SidePanelLayout

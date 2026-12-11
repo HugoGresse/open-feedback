@@ -182,7 +182,12 @@ export const Step2 = ({
                             </OFFormControl>
                         )}
 
-                        <Box justifyContent="space-between" display="flex">
+                        <Box
+                            sx={{
+                                justifyContent: 'space-between',
+                                display: 'flex',
+                            }}
+                        >
                             <OFButton
                                 disabled={isSubmitting}
                                 onClick={() => onBack()}

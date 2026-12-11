@@ -40,7 +40,16 @@ export const SearchExtendedMatch = ({
                 </Typography>
             }
 
-            <Grid container spacing={2} sx={{ transform: 'scale(0.9)' }}>
+            {/* The origin is the centre of the box the grid had before it
+                spaced its items with a gap: 16px larger, up and to the left. */}
+            <Grid
+                container
+                spacing={2}
+                sx={{
+                    transform: 'scale(0.9)',
+                    transformOrigin: 'calc(50% - 8px) calc(50% - 8px)',
+                }}
+            >
                 {talks.map((talk, key) => (
                     <TalksItem
                         key={key}

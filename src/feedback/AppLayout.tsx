@@ -114,13 +114,15 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     } else {
         return (
             <Box
-                bgcolor={theme.palette.pageBackground}
-                minHeight="100vh"
-                display="flex"
-                flexDirection="column"
+                sx={{
+                    bgcolor: theme.palette.pageBackground,
+                    minHeight: '100vh',
+                    display: 'flex',
+                    flexDirection: 'column',
+                }}
             >
                 {project ? (
-                    <Box flex={1}>
+                    <Box sx={{ flex: 1 }}>
                         <Header project={project} />
 
                         <Layout> {children}</Layout>

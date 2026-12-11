@@ -1,4 +1,4 @@
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
 import { textEllipsis } from '../../../utils/stringUtils'
 import { OFButton } from '../../baseComponents/button/OFButton.tsx'
@@ -9,15 +9,14 @@ import Box from '@mui/material/Box'
 import { VOTE_STATUS_HIDDEN } from '../../../core/contants'
 import type { ModerationTextVote } from './moderationActionTypes'
 
-const useStyles = makeStyles(() => ({
-    date: {
-        color: '#888',
-    },
-    content: {
-        textOverflow: 'ellipsis',
-        overflow: 'hidden',
-    },
-}))
+const DateText = styled(Typography)({
+    color: '#888',
+})
+
+const Content = styled('div')({
+    textOverflow: 'ellipsis',
+    overflow: 'hidden',
+})
 
 export interface TextVoteItemProps {
     vote: ModerationTextVote
@@ -30,14 +29,13 @@ export const TextVoteItem = ({
     onVoteExpandClick,
     onVoteHideClick,
 }: TextVoteItemProps) => {
-    const classes = useStyles()
     const { t } = useTranslation()
 
     const [text, isCutted] = textEllipsis(vote.text, 140)
 
     return (
-        <div className={classes.content}>
-            <Typography className={classes.date}>
+        <Content>
+            <DateText>
                 {DateTime.fromJSDate(vote.updatedAt.toDate()).toLocaleString({
                     weekday: 'long',
                     month: 'long',
@@ -45,7 +43,7 @@ export const TextVoteItem = ({
                     hour: 'numeric',
                     minute: 'numeric',
                 })}
-            </Typography>
+            </DateText>
             <Typography>
                 {text}
                 {isCutted && (
@@ -60,7 +58,7 @@ export const TextVoteItem = ({
                     </OFButton>
                 )}
             </Typography>
-            <Box textAlign="right" marginTop={1}>
+            <Box sx={{ textAlign: 'right', marginTop: 1 }}>
                 <OFButton
                     onClick={() => onVoteHideClick(vote)}
                     style={{
@@ -73,6 +71,6 @@ export const TextVoteItem = ({
                         : t('moderation.hide')}
                 </OFButton>
             </Box>
-        </div>
+        </Content>
     )
 }

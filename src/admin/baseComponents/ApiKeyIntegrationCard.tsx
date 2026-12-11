@@ -142,33 +142,37 @@ export const ApiKeyIntegrationCard = ({
                                               Math.min(apiKey.length, 32)
                                           )
                                 }
-                                InputProps={{
-                                    readOnly: true,
-                                    sx: { fontFamily: 'monospace' },
-                                    endAdornment: (
-                                        <InputAdornment position="end">
-                                            <IconButton
-                                                aria-label={t(
-                                                    'settingsIntegration.toggleVisibility'
-                                                )}
-                                                onClick={() =>
-                                                    setRevealed(!revealed)
-                                                }
-                                            >
-                                                {revealed ? (
-                                                    <VisibilityOffIcon />
-                                                ) : (
-                                                    <VisibilityIcon />
-                                                )}
-                                            </IconButton>
-                                            <IconButton
-                                                aria-label={t('common.copy')}
-                                                onClick={copyKey}
-                                            >
-                                                <ContentCopyIcon />
-                                            </IconButton>
-                                        </InputAdornment>
-                                    ),
+                                slotProps={{
+                                    input: {
+                                        readOnly: true,
+                                        sx: { fontFamily: 'monospace' },
+                                        endAdornment: (
+                                            <InputAdornment position="end">
+                                                <IconButton
+                                                    aria-label={t(
+                                                        'settingsIntegration.toggleVisibility'
+                                                    )}
+                                                    onClick={() =>
+                                                        setRevealed(!revealed)
+                                                    }
+                                                >
+                                                    {revealed ? (
+                                                        <VisibilityOffIcon />
+                                                    ) : (
+                                                        <VisibilityIcon />
+                                                    )}
+                                                </IconButton>
+                                                <IconButton
+                                                    aria-label={t(
+                                                        'common.copy'
+                                                    )}
+                                                    onClick={copyKey}
+                                                >
+                                                    <ContentCopyIcon />
+                                                </IconButton>
+                                            </InputAdornment>
+                                        ),
+                                    },
                                 }}
                             />
                             <Typography

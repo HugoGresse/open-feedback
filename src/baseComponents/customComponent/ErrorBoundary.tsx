@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<
     override render() {
         if (this.state.hasError) {
             return (
-                <Box margin={4}>
+                <Box sx={{ margin: 4 }}>
                     <h3>
                         Something went wrong. It may be linked to an issue with
                         Open Feedback itself or your internet connection.{' '}

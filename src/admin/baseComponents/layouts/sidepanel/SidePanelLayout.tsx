@@ -3,12 +3,11 @@ import Typography from '@mui/material/Typography'
 import Box from '@mui/material/Box'
 import CloseIcon from '@mui/icons-material/Close'
 import IconButton from '@mui/material/IconButton'
-import Drawer, { type DrawerProps } from '@mui/material/Drawer'
-import { makeStyles } from '@mui/styles'
-import type { Theme } from '@mui/material/styles'
+import Drawer, { drawerClasses, type DrawerProps } from '@mui/material/Drawer'
+import { styled } from '@mui/material/styles'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    paper: {
+const SidePanelDrawer = styled(Drawer)(({ theme }) => ({
+    [`& .${drawerClasses.paper}`]: {
         maxWidth: 300,
         minWidth: 300,
         padding: 36,
@@ -37,20 +36,15 @@ export const SidePanelLayout = ({
     children,
     containerProps,
 }: SidePanelLayoutProps) => {
-    const classes = useStyles()
-
     return (
-        <Drawer
+        <SidePanelDrawer
             anchor="right"
-            classes={{
-                paper: classes.paper,
-            }}
             open={isOpen}
             onClose={onClose}
             {...containerProps}
         >
-            <Box margin={1}>
-                <Box textAlign="right" marginBottom={2}>
+            <Box sx={{ margin: 1 }}>
+                <Box sx={{ textAlign: 'right', marginBottom: 2 }}>
                     <IconButton
                         aria-label="Close the side panel"
                         onClick={onClose}
@@ -62,6 +56,6 @@ export const SidePanelLayout = ({
                 <Typography variant="h6">{title}</Typography>
                 {children}
             </Box>
-        </Drawer>
+        </SidePanelDrawer>
     )
 }

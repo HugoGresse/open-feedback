@@ -23,7 +23,9 @@ export const NoData = ({
     const isDesktop = window.screen.width > 1000
 
     return (
-        <Box display="flex" justifyContent="center" height="150px">
+        <Box
+            sx={{ display: 'flex', justifyContent: 'center', height: '150px' }}
+        >
             {t('dashboard.noVotes')}
             <DinoBackground
                 snake={false}

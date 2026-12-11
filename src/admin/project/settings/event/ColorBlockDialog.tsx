@@ -2,19 +2,17 @@ import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { ChromePicker, type ColorResult } from 'react-color'
 import Dialog from '@mui/material/Dialog'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 import DialogTitle from '@mui/material/DialogTitle'
 import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useTranslation } from 'react-i18next'
 
-const useStyles = makeStyles(() => ({
-    chromePicker: {
-        boxShadow: 'none !important',
-        border: '1px solid #ccc',
-    },
-}))
+const BorderedChromePicker = styled(ChromePicker)({
+    boxShadow: 'none !important',
+    border: '1px solid #ccc',
+})
 
 interface ColorBlockDialogProps {
     /** Hex color without `#`. */
@@ -32,7 +30,6 @@ export const ColorBlockDialog = ({
     onClose,
     onColorDeleted,
 }: ColorBlockDialogProps) => {
-    const classes = useStyles()
     const [pickerColor, setColor] = useState(`#${color}`)
     const { t } = useTranslation()
 
@@ -56,11 +53,10 @@ export const ColorBlockDialog = ({
                 {t('settingsEvent.chooseColor')}
             </DialogTitle>
             <DialogContent>
-                <ChromePicker
+                <BorderedChromePicker
                     color={pickerColor}
                     disableAlpha={true}
                     onChange={onColorPicked}
-                    className={classes.chromePicker}
                 />
                 <br />
             </DialogContent>

@@ -3,24 +3,19 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import IconButton from '@mui/material/IconButton'
 import { OFListItem } from '../../baseComponents/layouts/OFListItem.tsx'
 import Grid from '@mui/material/Grid'
-import { makeStyles } from '@mui/styles'
 import Avatar from '@mui/material/Avatar'
-import { Box } from '@mui/material'
 import Typography from '@mui/material/Typography'
-import type { Theme } from '@mui/material/styles'
+import type { SxProps, Theme } from '@mui/material/styles'
 import type { Speaker } from '../../../core/models'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    cell: {
-        paddingRight: 12,
-        [theme.breakpoints.down('xl')]: {
-            paddingTop: 12,
-        },
+/** Flex cell, padding: 12px on the right, and on top below the `xl` breakpoint. */
+const cellSx: SxProps<Theme> = (theme) => ({
+    display: 'flex',
+    paddingRight: '12px',
+    [theme.breakpoints.down('xl')]: {
+        paddingTop: '12px',
     },
-    buttonCell: {
-        textAlign: 'right',
-    },
-}))
+})
 
 export interface SpeakerListItemProps {
     speaker: Speaker
@@ -33,18 +28,9 @@ export const SpeakerListItem = ({
     onEdit,
     onRemove,
 }: SpeakerListItemProps) => {
-    const classes = useStyles()
-
     return (
         <OFListItem>
-            <Grid
-                item
-                xs={12}
-                sm={10}
-                className={classes.cell}
-                component={Box}
-                display="flex"
-            >
+            <Grid size={{ xs: 12, sm: 10 }} sx={cellSx}>
                 <Avatar
                     alt={speaker.name}
                     src={speaker.photoUrl}
@@ -54,7 +40,7 @@ export const SpeakerListItem = ({
                     {speaker.name}
                 </Typography>
             </Grid>
-            <Grid item xs={12} sm={2} className={classes.buttonCell}>
+            <Grid size={{ xs: 12, sm: 2 }} sx={{ textAlign: 'right' }}>
                 <IconButton
                     aria-label="edit"
                     onClick={() => onEdit(speaker)}

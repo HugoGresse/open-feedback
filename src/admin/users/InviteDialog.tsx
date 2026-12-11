@@ -111,7 +111,7 @@ export const InviteDialog = ({ inviteId, onClose }: InviteDialogProps) => {
                     : t('users.invitation')}
             </DialogTitle>
             <DialogContent>
-                <Box display="flex" alignItems="center" gap={2}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     {status === 'accepted' && (
                         <CheckCircleIcon color="success" fontSize="large" />
                     )}
@@ -120,7 +120,7 @@ export const InviteDialog = ({ inviteId, onClose }: InviteDialogProps) => {
                     </DialogContentText>
                 </Box>
                 {pending && (
-                    <Box margin={2}>
+                    <Box sx={{ margin: 2 }}>
                         <CircularProgress />
                     </Box>
                 )}

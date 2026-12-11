@@ -52,10 +52,12 @@ export const SetupValidation = ({
 
             <Grow in={connectionState !== STATE_IDLE}>
                 <Box
-                    bgcolor="#eee"
-                    borderRadius="5px"
-                    padding={2}
-                    marginTop={2}
+                    sx={{
+                        bgcolor: '#eee',
+                        borderRadius: '5px',
+                        padding: 2,
+                        marginTop: 2,
+                    }}
                 >
                     <Check state={connectionState} text={connectionText} />
                     <Check
@@ -106,7 +108,7 @@ const Check = ({ state, text, subText }: CheckProps) => {
     }
 
     return (
-        <Box display="flex" marginBottom={1}>
+        <Box sx={{ display: 'flex', marginBottom: 1 }}>
             {stateIcon}
             <Box>
                 <Typography>{text}</Typography>

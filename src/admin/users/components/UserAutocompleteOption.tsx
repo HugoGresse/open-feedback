@@ -27,7 +27,7 @@ export const renderUserAutoCompleteOption = (
     const { displayName, email, photoURL } = option as UserOption
     return (
         <li key={key ?? email ?? displayName} {...liProps}>
-            <Box display="flex">
+            <Box sx={{ display: 'flex' }}>
                 <Avatar
                     alt={displayName ?? undefined}
                     src={photoURL ?? undefined}

@@ -90,7 +90,7 @@ export const SettingsForm = ({
                             />
                         )}
                         <Grid container spacing={4}>
-                            <Grid item xs={12} sm={6}>
+                            <Grid size={{ xs: 12, sm: 6 }}>
                                 <OFFormControl
                                     name={t('settingsSetup.languages')}
                                     fieldName="languages"
@@ -124,7 +124,7 @@ export const SettingsForm = ({
                                     />
                                 </OFFormControl>
                             </Grid>
-                            <Grid item xs={12} sm={6}>
+                            <Grid size={{ xs: 12, sm: 6 }}>
                                 <OFFormControl fieldName="disableSoloTalkRedirect">
                                     <FormControlLabel
                                         label={t(
@@ -203,7 +203,7 @@ export const SettingsForm = ({
                             }) => (
                                 <div>
                                     {isSaving ? (
-                                        <Box textAlign="right">
+                                        <Box sx={{ textAlign: 'right' }}>
                                             {' '}
                                             <CircularProgress />{' '}
                                         </Box>

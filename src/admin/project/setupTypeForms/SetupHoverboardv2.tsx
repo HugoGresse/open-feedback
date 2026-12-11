@@ -38,7 +38,7 @@ export const SetupHoverboardv2 = ({
 
     return (
         <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
                 <Typography variant="h5">{leftColumnTitle}</Typography>
                 <SetupHoverboardv2Form
                     submitText={submitText}
@@ -52,7 +52,7 @@ export const SetupHoverboardv2 = ({
                 />
             </Grid>
             {isFieldNotEmpty && (
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                     <Typography variant="h5">{rightColumnTitle}</Typography>
                     <SetupValidationContainer
                         setupType={PROJECT_TYPE_HOVERBOARDV2}

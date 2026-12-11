@@ -5,10 +5,9 @@ import CalendarToday from '@mui/icons-material/CalendarToday'
 import { grey } from '@mui/material/colors'
 import { darken, styled } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
-import { Typography } from '@mui/material'
+import { Typography, useMediaQuery } from '@mui/material'
 import { isInIFrame } from '../utils/isInIFrame'
 import { useQuery } from '../../utils/useQuery'
-import Hidden from '@mui/material/Hidden'
 import type { Project } from '../../core/models'
 
 interface HeaderStyleProps {
@@ -103,6 +102,10 @@ export const Header = ({ project }: HeaderProps) => {
     const { t } = useTranslation()
     const matchParams = useParams()
     const hideHeader = useQuery().get('hideHeader')
+    const showProjectName = useMediaQuery(
+        (theme) => theme.breakpoints.up('lg'),
+        { noSsr: true }
+    )
 
     if (hideHeader && hideHeader === 'true') {
         return null
@@ -138,7 +141,7 @@ export const Header = ({ project }: HeaderProps) => {
                         src={project.logoSmall}
                         alt={`logo ${project.name}`}
                     />
-                    <Hidden lgDown>
+                    {showProjectName && (
                         <Typography
                             variant="h1"
                             color="textPrimary"
@@ -148,7 +151,7 @@ export const Header = ({ project }: HeaderProps) => {
                         >
                             {!project.hideEventName && project.name}
                         </Typography>
-                    </Hidden>
+                    )}
                 </BoxCenter>
             </HeaderBar>
             {!matchParams.talkId && <SearchBar />}

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import Grid from '@mui/material/Grid'
-import { makeStyles } from '@mui/styles'
+import { styled, type Theme } from '@mui/material/styles'
 import { COLORS } from '../../../constants/colors'
-import Hidden from '@mui/material/Hidden'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { Step1 } from './Step1.tsx'
 import { Step2 } from './Step2.tsx'
 import { Step3 } from './Step3.tsx'
@@ -38,17 +38,19 @@ import type { EventData } from '../../../core/setupType/eventDataNormalization'
 import type { NewProjectData } from '../core/actions/newProject'
 import type { Step3Values } from './Step3.tsx'
 
-const useStyles = makeStyles({
-    container: {
-        minHeight: '100vh',
-        minWidth: '100vw',
-    },
-    leftContainer: {
-        background: COLORS.ADMIN_BACKGROUND_LIGHT,
-    },
-    rightContainer: {
-        background: COLORS.RED_ORANGE,
-    },
+// Grid v1 containers had width: 100%, v2 ones don't
+const Container = styled(Grid)({
+    width: '100%',
+    minHeight: '100vh',
+    minWidth: '100vw',
+})
+
+const LeftContainer = styled(Grid)({
+    background: COLORS.ADMIN_BACKGROUND_LIGHT,
+})
+
+const RightContainer = styled(Grid)({
+    background: COLORS.RED_ORANGE,
 })
 
 export interface NewProjectProps {
@@ -57,7 +59,6 @@ export interface NewProjectProps {
 }
 
 export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
-    const classes = useStyles()
     const dispatch = useAppDispatch()
     const navigate = useNavigate()
     const { t } = useTranslation()
@@ -74,6 +75,10 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
     )
     const [step3Data, setStep3Data] = useState<Step3Values>()
     const [isCreatingEvent, setCreatingEvent] = useState(false)
+    // Was <Hidden lgDown>: the right panel only shows from lg up
+    const isLgUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'), {
+        noSsr: true,
+    })
 
     const createEvent = (
         projectId: string,
@@ -120,8 +125,8 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
     }
 
     return (
-        <Grid container className={classes.container}>
-            <Grid item xs={12} lg={9} className={classes.leftContainer}>
+        <Container container>
+            <LeftContainer size={{ xs: 12, lg: 9 }}>
                 {currentStep === 1 && (
                     <Step1
                         onCancel={onCancel}
@@ -206,14 +211,12 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
                         }}
                     />
                 )}
-            </Grid>
+            </LeftContainer>
 
-            <Hidden lgDown>
-                <Grid item sm={3} className={classes.rightContainer} />
-            </Hidden>
+            {isLgUp && <RightContainer size={{ sm: 3 }} />}
             <Dialog
                 aria-labelledby="creating-event-waiting"
-                TransitionProps={{ role: 'presentation' }}
+                slotProps={{ transition: { role: 'presentation' } }}
                 open={isCreatingEvent}
             >
                 <DialogTitle id="creating-event-waiting">
@@ -223,6 +226,6 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
                     <LoaderMatchParent height="80px" />
                 </DialogContent>
             </Dialog>
-        </Grid>
+        </Container>
     )
 }

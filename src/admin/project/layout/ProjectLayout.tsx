@@ -5,8 +5,7 @@ import { HEX_COLORS } from '../../../constants/colors'
 import { Helmet } from 'react-helmet-async'
 import { useAppSelector } from '../../../store'
 import { getSelectedProjectSelector } from '../core/projectSelectors'
-import { createTheme, ThemeProvider } from '@mui/material/styles'
-import { makeStyles } from '@mui/styles'
+import { createTheme, styled, ThemeProvider } from '@mui/material/styles'
 import { useTheme } from '@mui/material'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import Container from '@mui/material/Container'
@@ -23,18 +22,14 @@ const innerTheme = createTheme({
     },
 })
 
-const useStyles = makeStyles(() => ({
-    container: {
-        padding: 24,
-    },
-    containerWrapped: {
-        position: 'relative',
-    },
-    content: {
-        overflow: 'auto',
-        flexGrow: 1,
-    },
-}))
+const ContainerWrapped = styled('div')({
+    position: 'relative',
+})
+
+const Content = styled('div')({
+    overflow: 'auto',
+    flexGrow: 1,
+})
 
 /** What the drawer toggle reads from the triggering event. */
 export interface DrawerToggleEvent {
@@ -50,8 +45,6 @@ export interface ProjectLayoutProps {
 }
 
 export const ProjectLayout = ({ baseUrl, children }: ProjectLayoutProps) => {
-    const classes = useStyles()
-
     const project = useAppSelector(getSelectedProjectSelector)
     const [scrollTargetRef, setRef] = useState<HTMLDivElement | undefined>(
         undefined
@@ -89,12 +82,14 @@ export const ProjectLayout = ({ baseUrl, children }: ProjectLayoutProps) => {
 
     return (
         <Box
-            display="flex"
-            flexDirection="row"
-            justifyContent="flex-start"
-            flexGrow="1"
-            height="100vh"
-            bgcolor={HEX_COLORS.ADMIN_BACKGROUND_LIGHT}
+            sx={{
+                display: 'flex',
+                flexDirection: 'row',
+                justifyContent: 'flex-start',
+                flexGrow: 1,
+                height: '100vh',
+                bgcolor: HEX_COLORS.ADMIN_BACKGROUND_LIGHT,
+            }}
         >
             {project && (
                 <Helmet>
@@ -109,24 +104,24 @@ export const ProjectLayout = ({ baseUrl, children }: ProjectLayoutProps) => {
                 toggleDrawer={toggleDrawer(false)}
             />
 
-            <div className={classes.content} ref={scrollRef} id="content">
+            <Content ref={scrollRef} id="content">
                 <Header
                     refTarget={scrollTargetRef}
                     toggleDrawer={toggleDrawer(true)}
                 />
 
-                <div className={classes.containerWrapped}>
+                <ContainerWrapped>
                     <Container
                         maxWidth="lg"
-                        className={classes.container}
+                        sx={{ padding: '24px' }}
                         component="main"
                     >
                         <ThemeProvider theme={innerTheme}>
                             {children}
                         </ThemeProvider>
                     </Container>
-                </div>
-            </div>
+                </ContainerWrapped>
+            </Content>
         </Box>
     )
 }

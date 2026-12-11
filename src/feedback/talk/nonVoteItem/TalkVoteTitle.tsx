@@ -8,7 +8,7 @@ interface TalkVoteTitleProps {
 
 export const TalkVoteTitle = ({ voteItem }: TalkVoteTitleProps) => {
     return (
-        <Grid item xs={12} data-testid="VoteItem">
+        <Grid size={12} data-testid="VoteItem">
             <Typography variant="h4" color="textPrimary" component="h3">
                 {voteItem.name}
             </Typography>

@@ -11,7 +11,6 @@ import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import IconButton from '@mui/material/IconButton'
 import Grid from '@mui/material/Grid'
 import { OFListItem } from '../../../baseComponents/layouts/OFListItem.tsx'
-import { makeStyles } from '@mui/styles'
 import Select, { type SelectChangeEvent } from '@mui/material/Select'
 import MenuItem from '@mui/material/MenuItem'
 import { useTranslation } from 'react-i18next'
@@ -50,28 +49,6 @@ interface VoteItemProps {
     noBorderBottom?: boolean
 }
 
-const useStyles = makeStyles(() => ({
-    cell: {
-        paddingRight: 12,
-    },
-    inputLang: {
-        marginTop: 8,
-    },
-    typeCell: {},
-    buttonCell: {
-        textAlign: 'right',
-    },
-    dragIndicator: {
-        cursor: 'grab',
-        '&:active': {
-            cursor: 'grabbing',
-        },
-    },
-    sortableItem: {
-        transition: 'transform 200ms ease',
-    },
-}))
-
 const getTypes = (t: TFunction): VoteType[] => [
     {
         type: VOTE_TYPE_BOOLEAN,
@@ -105,7 +82,6 @@ export const VoteItem = ({
     noBorderBottom,
 }: VoteItemProps) => {
     const { t } = useTranslation()
-    const classes = useStyles()
     const types = getTypes(t)
     const [focusedLangIndex, setFocusLangIndex] = useState<number>(-1)
 
@@ -214,9 +190,9 @@ export const VoteItem = ({
             }}
             noBorderBottom={noBorderBottom}
             data-testid="VoteItem"
-            className={classes.sortableItem}
+            sx={{ transition: 'transform 200ms ease' }}
         >
-            <Grid item xs={12} sm={6} className={classes.cell}>
+            <Grid size={{ xs: 12, sm: 6 }} sx={{ paddingRight: '12px' }}>
                 <OFInput
                     value={item.name}
                     inputRef={(input: HTMLInputElement | null) =>
@@ -237,7 +213,7 @@ export const VoteItem = ({
                                 shouldFocusLangInput(input, index) &&
                                 input?.focus()
                             }
-                            className={classes.inputLang}
+                            sx={{ marginTop: '8px' }}
                             disabled={isSeparator}
                             onChange={(event: ChangeEvent<HTMLInputElement>) =>
                                 handleLangInputChange(langTag, event)
@@ -261,7 +237,7 @@ export const VoteItem = ({
                         />
                     ))}
             </Grid>
-            <Grid item xs={12} sm={2} className={classes.typeCell}>
+            <Grid size={{ xs: 12, sm: 2 }}>
                 <Select<VoteItemType>
                     id="vote-item-type"
                     value={item.type}
@@ -275,11 +251,16 @@ export const VoteItem = ({
                     ))}
                 </Select>
             </Grid>
-            <Grid item xs={12} sm={4} className={classes.buttonCell}>
+            <Grid size={{ xs: 12, sm: 4 }} sx={{ textAlign: 'right' }}>
                 <IconButton
                     aria-label="drag to reorder"
                     size="large"
-                    className={classes.dragIndicator}
+                    sx={{
+                        cursor: 'grab',
+                        '&:active': {
+                            cursor: 'grabbing',
+                        },
+                    }}
                     {...attributes}
                     {...listeners}
                 >

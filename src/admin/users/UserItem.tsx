@@ -3,8 +3,7 @@ import type { User } from '../../core/models'
 import RemoveButton from '@mui/icons-material/RemoveCircle'
 import IconButton from '@mui/material/IconButton'
 import Grid from '@mui/material/Grid'
-import { makeStyles } from '@mui/styles'
-import type { Theme } from '@mui/material/styles'
+import { styled } from '@mui/material/styles'
 import {
     changeUserRole,
     getUserDetails,
@@ -23,17 +22,16 @@ import { useTranslation } from 'react-i18next'
 import { OrganizationRoleInfo } from '../organization/users/OrganizationRoleInfos.tsx'
 import { useAppDispatch, useAppSelector } from '../../store'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    cell: {
-        paddingRight: 12,
-        [theme.breakpoints.down('xl')]: {
-            paddingTop: 12,
-        },
-    },
-    buttonCell: {
-        textAlign: 'right',
+const Cell = styled(Grid)(({ theme }) => ({
+    paddingRight: 12,
+    [theme.breakpoints.down('xl')]: {
+        paddingTop: 12,
     },
 }))
+
+const ButtonCell = styled(Grid)({
+    textAlign: 'right',
+})
 
 export interface UserItemProps {
     userId: string
@@ -51,7 +49,6 @@ export const UserItem = ({
     role,
     userTypes,
 }: UserItemProps) => {
-    const classes = useStyles()
     const { t } = useTranslation()
     const usersDetails = useAppSelector(getFilteredUsersSelector)
     const dispatch = useAppDispatch()
@@ -87,8 +84,8 @@ export const UserItem = ({
 
     return (
         <OFListItem>
-            <Grid item xs={12} sm={7} className={classes.cell}>
-                <Box display="flex">
+            <Cell size={{ xs: 12, sm: 7 }}>
+                <Box sx={{ display: 'flex' }}>
                     <Avatar
                         alt={user.displayName ?? undefined}
                         src={user.photoURL ?? undefined}
@@ -101,9 +98,9 @@ export const UserItem = ({
                         </Typography>
                     </Box>
                 </Box>
-            </Grid>
-            <Grid item xs={12} sm={3} className={classes.cell}>
-                <Box display="flex" alignItems="center">
+            </Cell>
+            <Cell size={{ xs: 12, sm: 3 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <UserRoleSelect
                         disabled={isMe || isOwner}
                         selectedUserRole={role}
@@ -114,8 +111,8 @@ export const UserItem = ({
                     />
                     {userTypes.length > 0 && <OrganizationRoleInfo />}
                 </Box>
-            </Grid>
-            <Grid item xs={12} sm={2} className={classes.buttonCell}>
+            </Cell>
+            <ButtonCell size={{ xs: 12, sm: 2 }}>
                 {!isOwner && !isMe && (
                     <IconButton
                         aria-label="Remove the user from the event"
@@ -125,7 +122,7 @@ export const UserItem = ({
                         <RemoveButton />
                     </IconButton>
                 )}
-            </Grid>
+            </ButtonCell>
             {confirmOwnerChange && (
                 <SimpleDialog
                     onClose={() => setConfirmOwnerChange(false)}

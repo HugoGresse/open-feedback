@@ -4,7 +4,7 @@ import { Form, Formik } from 'formik'
 import { OFFormControlInputFormiked } from '../../baseComponents/form/formControl/OFFormControlInputFormiked.tsx'
 import { OFButton } from '../../baseComponents/button/OFButton.tsx'
 import Collapse from '@mui/material/Collapse'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 import ArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import Box from '@mui/material/Box'
 import { FormikObserver } from '../../baseComponents/form/formik/FormikObserver'
@@ -14,27 +14,21 @@ import Button from '@mui/material/Button'
 import { useTranslation } from 'react-i18next'
 import type { JsonUrlConfig } from '../../../core/models'
 
-const useStyles = makeStyles(() => ({
-    jsonShowButton: {
-        width: '100%',
-    },
-    jsonExample: {
-        background: '#EEE',
-        padding: 12,
-        marginTop: 32,
-    },
-    jsonExamplePre: {
-        overflow: 'auto',
-    },
-    jsonExampleInnerContainer: {
-        position: 'relative',
-    },
-    jsonCopyButton: {
-        position: 'absolute',
-        right: 0,
-        top: 10,
-    },
-}))
+const JsonExample = styled('div')({
+    background: '#EEE',
+    padding: 12,
+    marginTop: 32,
+})
+
+const JsonExamplePre = styled('pre')({
+    overflow: 'auto',
+})
+
+const JsonCopyButton = styled(OFButton)({
+    position: 'absolute',
+    right: 0,
+    top: 10,
+})
 
 interface SetupJSONFormProps {
     onBack?: (values: JsonUrlConfig) => void
@@ -53,7 +47,6 @@ export const SetupJSONForm = ({
     initialValues,
     onFormChange,
 }: SetupJSONFormProps) => {
-    const classes = useStyles()
     const [isExampleOpen, setExampleOpen] = useState(false)
     const { t } = useTranslation()
 
@@ -86,9 +79,9 @@ export const SetupJSONForm = ({
                         isSubmitting={isSubmitting}
                     />
 
-                    <div className={classes.jsonExample}>
+                    <JsonExample>
                         <Button
-                            className={classes.jsonShowButton}
+                            sx={{ width: '100%' }}
                             onClick={() => setExampleOpen(!isExampleOpen)}
                         >
                             {t('settingsSetup.json.showJsonModel')}{' '}
@@ -96,12 +89,11 @@ export const SetupJSONForm = ({
                         </Button>
                         <Collapse
                             in={isExampleOpen}
-                            className={classes.jsonExampleInnerContainer}
+                            sx={{ position: 'relative' }}
                         >
-                            <OFButton
+                            <JsonCopyButton
                                 style={{ design: 'text' }}
                                 variant="outlined"
-                                className={classes.jsonCopyButton}
                                 onClick={() =>
                                     clipboardCopy(
                                         JSON.stringify(jsonModel, undefined, 4)
@@ -109,8 +101,8 @@ export const SetupJSONForm = ({
                                 }
                             >
                                 {t('common.copy')}
-                            </OFButton>
-                            <pre className={classes.jsonExamplePre}>
+                            </JsonCopyButton>
+                            <JsonExamplePre>
                                 {JSON.stringify(jsonModel, undefined, 4)}
                                 <br />
                                 Required fields:
@@ -119,11 +111,16 @@ export const SetupJSONForm = ({
                                 <br />- speakers: {'{}'}
                                 <br />
                                 Optional fields: all others
-                            </pre>
+                            </JsonExamplePre>
                         </Collapse>
-                    </div>
+                    </JsonExample>
 
-                    <Box justifyContent="space-between" display="flex">
+                    <Box
+                        sx={{
+                            justifyContent: 'space-between',
+                            display: 'flex',
+                        }}
+                    >
                         {backText && (
                             <OFButton
                                 disabled={isSubmitting}

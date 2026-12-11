@@ -48,7 +48,7 @@ export const ColorSelector: FC<ColorSelectorProps> = ({
     }
 
     return (
-        <Box display="flex" gap={6} py={2}>
+        <Box sx={{ display: 'flex', gap: 6, py: 2 }}>
             <ButtonGroup
                 variant="contained"
                 orientation="vertical"
@@ -75,12 +75,14 @@ export const ColorSelector: FC<ColorSelectorProps> = ({
                         }}
                     >
                         <Box
-                            width={16}
-                            height={16}
-                            borderRadius="50%"
-                            bgcolor={option.color}
-                            border={1}
-                            borderColor="divider"
+                            sx={{
+                                width: 16,
+                                height: 16,
+                                borderRadius: '50%',
+                                bgcolor: option.color,
+                                border: 1,
+                                borderColor: 'divider',
+                            }}
                         />
                         <Typography
                             variant="body2"

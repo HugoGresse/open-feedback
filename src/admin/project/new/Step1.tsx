@@ -6,7 +6,7 @@ import { OFFormControlInputFormiked } from '../../baseComponents/form/formContro
 import { OFButton } from '../../baseComponents/button/OFButton.tsx'
 import Box from '@mui/material/Box'
 import { useTranslation } from 'react-i18next'
-import Chip from '@mui/material/Chip'
+import Chip, { chipClasses } from '@mui/material/Chip'
 import EditIcon from '@mui/icons-material/Edit'
 import ErrorIcon from '@mui/icons-material/Error'
 import { ProjectIdChange } from './Step1.projectIdChange.tsx'
@@ -83,8 +83,10 @@ export const Step1 = ({ onCancel, onSubmit, initialValues }: Step1Props) => {
                         />
 
                         <Box
-                            position="relative"
-                            marginTop={errors.name ? 1 : 3}
+                            sx={{
+                                position: 'relative',
+                                marginTop: errors.name ? 1 : 3,
+                            }}
                         >
                             <Chip
                                 avatar={<EditIcon />}
@@ -92,6 +94,12 @@ export const Step1 = ({ onCancel, onSubmit, initialValues }: Step1Props) => {
                                 onClick={(event) => handleProjectIdClick(event)}
                                 variant="outlined"
                                 disabled={values.name.length === 0}
+                                // MUI v6+ draws the avatar in black, v5 in grey[700]
+                                sx={{
+                                    [`& .${chipClasses.avatar}`]: {
+                                        color: 'grey.700',
+                                    },
+                                }}
                             />
 
                             {errors.id && (
@@ -121,7 +129,7 @@ export const Step1 = ({ onCancel, onSubmit, initialValues }: Step1Props) => {
                             />
                         </Box>
 
-                        <Box textAlign="right">
+                        <Box sx={{ textAlign: 'right' }}>
                             <OFButton
                                 disabled={isSubmitting}
                                 type="submit"

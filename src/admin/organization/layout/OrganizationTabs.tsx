@@ -1,6 +1,6 @@
 import { Tab, Tabs } from '@mui/material'
-import withStyles from '@mui/styles/withStyles'
-import type { Theme } from '@mui/material/styles'
+import { tabsClasses } from '@mui/material/Tabs'
+import { styled } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import { Link, useMatch } from 'react-router-dom'
@@ -13,14 +13,12 @@ function a11yProps(index: number) {
     }
 }
 
-const OFTabs = withStyles((theme: Theme) => ({
-    root: {
-        borderBottom: '1px solid #e0e0e0',
-    },
-    indicator: {
+const OFTabs = styled(Tabs)(({ theme }) => ({
+    borderBottom: '1px solid #e0e0e0',
+    [`& .${tabsClasses.indicator}`]: {
         backgroundColor: theme.palette.primary.main,
     },
-}))(Tabs)
+}))
 
 export interface OrganizationTabsProps {
     baseUrl: string
@@ -50,7 +48,7 @@ export const OrganizationTabs = ({ baseUrl }: OrganizationTabsProps) => {
               : 0
 
     return (
-        <Box marginTop={2}>
+        <Box sx={{ marginTop: 2 }}>
             <OFTabs value={selectedTab} aria-label="Organization tabs">
                 <Tab
                     label={t('rooting.settingUsers')}

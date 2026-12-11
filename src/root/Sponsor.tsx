@@ -11,15 +11,17 @@ export const Sponsor = () => {
 
     return (
         <Box
-            display="flex"
-            flexDirection="column"
-            justifyContent="center"
-            alignItems="center"
-            bgcolor="#eee"
-            flexGrow="1"
-            textAlign="center"
-            paddingY={4}
-            borderTop="1px solid #ccc"
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                alignItems: 'center',
+                bgcolor: '#eee',
+                flexGrow: '1',
+                textAlign: 'center',
+                paddingY: 4,
+                borderTop: '1px solid #ccc',
+            }}
         >
             <Typography variant="h2" id="sponsor" style={{ marginTop: 16 }}>
                 {t('sponsor.title')}
@@ -30,12 +32,14 @@ export const Sponsor = () => {
             </Typography>
 
             <Box
-                display="flex"
-                flexDirection="row"
-                marginY={4}
-                gap={4}
-                alignItems="center"
-                justifyContent="center"
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    marginY: 4,
+                    gap: 4,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                }}
             >
                 {sponsors.map((sponsor) => (
                     <Box

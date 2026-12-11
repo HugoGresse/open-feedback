@@ -76,7 +76,12 @@ export const SetupHoverboardv2Form = ({
                         isSubmitting={isSubmitting}
                     />
 
-                    <Box justifyContent="space-between" display="flex">
+                    <Box
+                        sx={{
+                            justifyContent: 'space-between',
+                            display: 'flex',
+                        }}
+                    >
                         {backText && (
                             <OFButton
                                 disabled={isSubmitting}

@@ -14,7 +14,7 @@ export const OFPagination = ({
     onChange,
 }: OFPaginationProps) => {
     return (
-        <Box margin="16px auto" component="li">
+        <Box sx={{ margin: '16px auto' }} component="li">
             <Pagination count={count} page={current} onChange={onChange} />
         </Box>
     )

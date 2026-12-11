@@ -109,7 +109,7 @@ export const DeleteOrganization = ({
                             })}
                         </p>
                     </DialogContentText>
-                    <Box marginTop={1}>
+                    <Box sx={{ marginTop: 1 }}>
                         <OFInput
                             autoFocus
                             name="confirmOrganizationName"

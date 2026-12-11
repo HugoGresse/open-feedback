@@ -200,10 +200,12 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
 
     return (
         <Box
-            display="flex"
-            flexDirection="column"
-            alignItems="center"
-            gap="15px"
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '15px',
+            }}
         >
             {methods.map((method) => (
                 <ProviderButton
@@ -222,12 +224,14 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
             {error && (
                 <Typography
                     role="alert"
-                    fontSize={14}
-                    maxWidth={220}
-                    bgcolor="#fff"
                     color="error"
-                    p={1}
-                    borderRadius={1}
+                    sx={{
+                        fontSize: 14,
+                        maxWidth: 220,
+                        bgcolor: '#fff',
+                        p: 1,
+                        borderRadius: 1,
+                    }}
                 >
                     {error}
                 </Typography>

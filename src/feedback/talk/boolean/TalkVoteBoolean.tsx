@@ -20,10 +20,7 @@ export const TalkVoteBoolean = ({
 }: TalkVoteBooleanProps) => {
     return (
         <Grid
-            item
-            xs={6}
-            sm={4}
-            md={3}
+            size={{ xs: 6, sm: 4, md: 3 }}
             sx={{ margin: '-1px' }}
             aria-label={voteItem.name ?? undefined}
             data-testid="VoteItem"

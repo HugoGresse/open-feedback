@@ -1,27 +1,25 @@
-import { makeStyles } from '@mui/styles'
-import AddIcon from '@mui/icons-material/AddCircleOutline'
+import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined'
 import { ColorBlock } from './ColorBlock.tsx'
 import IconButton from '@mui/material/IconButton'
+import { styled } from '@mui/material/styles'
 import { newRandomHexColor } from '../../../../utils/colorsUtils'
 import { useTranslation } from 'react-i18next'
 import type { FieldProps } from 'formik'
 
-const useStyles = makeStyles(() => ({
-    colorBlock: {
-        float: 'left',
-    },
-    addButton: {
-        float: 'left',
-        padding: 8,
-    },
-}))
+const FloatingColorBlock = styled(ColorBlock)({
+    float: 'left',
+})
+
+const AddButton = styled(IconButton)({
+    float: 'left',
+    padding: 8,
+})
 
 /** Hex colors without `#`. */
 export type ChipColorsEditorProps = FieldProps<string[] | undefined>
 
 export const ChipColorsEditor = ({ field, form }: ChipColorsEditorProps) => {
     const { t } = useTranslation()
-    const classes = useStyles()
 
     // By index: two swatches can hold the same color
     const onColorChanges = (colorIndex: number, newColor: string) => {
@@ -53,10 +51,9 @@ export const ChipColorsEditor = ({ field, form }: ChipColorsEditorProps) => {
             {field.value &&
                 field.value.map((color, index) => {
                     return (
-                        <ColorBlock
+                        <FloatingColorBlock
                             key={index + color}
                             color={color}
-                            className={classes.colorBlock}
                             disabled={form.isSubmitting}
                             onColorChanged={(newColor) =>
                                 onColorChanges(index, newColor)
@@ -65,15 +62,14 @@ export const ChipColorsEditor = ({ field, form }: ChipColorsEditorProps) => {
                         />
                     )
                 })}
-            <IconButton
-                className={classes.addButton}
+            <AddButton
                 aria-label={t('settingsEvent.newChipColors')}
                 disabled={form.isSubmitting}
                 onClick={() => addColor()}
                 size="large"
             >
                 <AddIcon />
-            </IconButton>
+            </AddButton>
         </div>
     )
 }

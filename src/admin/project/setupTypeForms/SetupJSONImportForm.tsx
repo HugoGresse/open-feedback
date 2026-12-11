@@ -7,7 +7,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import ArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import UploadIcon from '@mui/icons-material/UploadFile'
-import { makeStyles } from '@mui/styles'
+import { styled } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import clipboardCopy from 'clipboard-copy'
 import { OFButton } from '../../baseComponents/button/OFButton.tsx'
@@ -18,27 +18,21 @@ import {
     parseEventJson,
 } from '../../../core/setupType/eventDataNormalization'
 
-const useStyles = makeStyles(() => ({
-    jsonExample: {
-        background: '#EEE',
-        padding: 12,
-        marginTop: 32,
-    },
-    jsonShowButton: {
-        width: '100%',
-    },
-    jsonExampleInnerContainer: {
-        position: 'relative',
-    },
-    jsonExamplePre: {
-        overflow: 'auto',
-    },
-    jsonCopyButton: {
-        position: 'absolute',
-        right: 0,
-        top: 10,
-    },
-}))
+const JsonExample = styled('div')({
+    background: '#EEE',
+    padding: 12,
+    marginTop: 32,
+})
+
+const JsonExamplePre = styled('pre')({
+    overflow: 'auto',
+})
+
+const JsonCopyButton = styled(OFButton)({
+    position: 'absolute',
+    right: 0,
+    top: 10,
+})
 
 export interface JSONImportFormValues {
     jsonText: string
@@ -61,7 +55,6 @@ export const SetupJSONImportForm = ({
     initialValues,
     onFormChange,
 }: SetupJSONImportFormProps) => {
-    const classes = useStyles()
     const { t } = useTranslation()
     const [isExampleOpen, setExampleOpen] = useState(false)
     const fileInputRef = useRef<HTMLInputElement>(null)
@@ -153,17 +146,19 @@ export const SetupJSONImportForm = ({
                             }
                             error={Boolean(errors.jsonText)}
                             helperText={errors.jsonText as string}
-                            inputProps={{
-                                style: {
-                                    fontFamily: 'monospace',
-                                    fontSize: 12,
+                            slotProps={{
+                                htmlInput: {
+                                    style: {
+                                        fontFamily: 'monospace',
+                                        fontSize: 12,
+                                    },
                                 },
                             }}
                         />
 
-                        <div className={classes.jsonExample}>
+                        <JsonExample>
                             <Button
-                                className={classes.jsonShowButton}
+                                sx={{ width: '100%' }}
                                 onClick={() => setExampleOpen(!isExampleOpen)}
                             >
                                 {t('settingsSetup.json.showJsonModel')}{' '}
@@ -171,12 +166,11 @@ export const SetupJSONImportForm = ({
                             </Button>
                             <Collapse
                                 in={isExampleOpen}
-                                className={classes.jsonExampleInnerContainer}
+                                sx={{ position: 'relative' }}
                             >
-                                <OFButton
+                                <JsonCopyButton
                                     style={{ design: 'text' }}
                                     variant="outlined"
-                                    className={classes.jsonCopyButton}
                                     onClick={() =>
                                         clipboardCopy(
                                             JSON.stringify(
@@ -188,8 +182,8 @@ export const SetupJSONImportForm = ({
                                     }
                                 >
                                     {t('common.copy')}
-                                </OFButton>
-                                <pre className={classes.jsonExamplePre}>
+                                </JsonCopyButton>
+                                <JsonExamplePre>
                                     {JSON.stringify(jsonModel, undefined, 4)}
                                     <br />
                                     Required fields:
@@ -198,11 +192,16 @@ export const SetupJSONImportForm = ({
                                     <br />- speakers: {'{}'}
                                     <br />
                                     Optional fields: all others
-                                </pre>
+                                </JsonExamplePre>
                             </Collapse>
-                        </div>
+                        </JsonExample>
 
-                        <Box justifyContent="space-between" display="flex">
+                        <Box
+                            sx={{
+                                justifyContent: 'space-between',
+                                display: 'flex',
+                            }}
+                        >
                             {backText && (
                                 <OFButton
                                     disabled={isSubmitting}

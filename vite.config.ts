@@ -20,14 +20,6 @@ export default defineConfig({
     ],
     resolve: {
         alias: [
-            // @mui/icons-material v5 icon paths (`@mui/icons-material/Error`)
-            // are CommonJS. In this ESM package, Vite 8 interops them like
-            // Node does: the default import is the module object, not the
-            // icon. Resolve them to the ESM build of the same icon instead.
-            {
-                find: /^@mui\/icons-material\/(?!esm\/)(.+)$/,
-                replacement: '@mui/icons-material/esm/$1',
-            },
             // Firestore only uses re2js for Pipelines, see the stub.
             {
                 find: /^re2js$/,

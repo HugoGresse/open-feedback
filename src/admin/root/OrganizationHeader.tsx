@@ -25,13 +25,12 @@ export const OrganizationHeader = ({
     return (
         <>
             <Grid
-                item
-                xs={12}
+                size={12}
                 component="li"
-                marginTop={isOrganization ? 4 : 10}
+                sx={{ marginTop: isOrganization ? 4 : 10 }}
             >
                 <Grid container>
-                    <Grid item xs={12} md={isOrganization ? 8 : 12}>
+                    <Grid size={{ xs: 12, md: isOrganization ? 8 : 12 }}>
                         <Typography
                             variant="h2"
                             component="h1"
@@ -46,13 +45,13 @@ export const OrganizationHeader = ({
                     </Grid>
                     {isOrganization && (
                         <Grid
-                            item
-                            xs={12}
-                            md={4}
+                            size={{ xs: 12, md: 4 }}
                             component={Box}
-                            display="flex"
-                            alignSelf="center"
-                            justifyContent="flex-end"
+                            sx={{
+                                display: 'flex',
+                                alignSelf: 'center',
+                                justifyContent: 'flex-end',
+                            }}
                         >
                             <Link
                                 to={`${ROUTE_ADMIN}${ROUTE_ORGANIZATION_SEGMENT}/${organizationId}`}

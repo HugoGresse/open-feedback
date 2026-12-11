@@ -127,9 +127,7 @@ const TalkItemVoteBackground = ({
         <>
             <Box
                 ref={refElement}
-                position="absolute"
-                width="100%"
-                height="100%"
+                sx={{ position: 'absolute', width: '100%', height: '100%' }}
             />
             <canvas
                 ref={canvasRef}

@@ -2,8 +2,12 @@ import { useState, type MouseEvent } from 'react'
 import { COLORS } from '../../../constants/colors'
 import { useAppDispatch, useAppSelector } from '../../../store'
 import { createTheme, Grid } from '@mui/material'
-import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles'
-import { makeStyles } from '@mui/styles'
+import {
+    ThemeProvider,
+    StyledEngineProvider,
+    styled,
+    type Theme,
+} from '@mui/material/styles'
 import AppBar from '@mui/material/AppBar'
 import Toolbar from '@mui/material/Toolbar'
 import Typography from '@mui/material/Typography'
@@ -19,8 +23,8 @@ import Button from '@mui/material/Button'
 import Menu from '@mui/material/Menu'
 import { RoutingMap } from '../../RoutingMap'
 import { useNavigate, useLocation, type Location } from 'react-router-dom'
-import Hidden from '@mui/material/Hidden'
-import IconButton from '@mui/material/IconButton'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import IconButton, { iconButtonClasses } from '@mui/material/IconButton'
 import MenuIcon from '@mui/icons-material/Menu'
 import { useTranslation } from 'react-i18next'
 import { redirectToProject } from '../utils/redirectToProject'
@@ -44,30 +48,23 @@ const innerTheme = createTheme({
     },
 })
 
-const useStyles = makeStyles({
-    appbar: {
-        background: COLORS.RED_ORANGE,
-    },
+const StyledAppBar = styled(AppBar, {
+    shouldForwardProp: (prop) => prop !== 'noShadow',
+})<{ noShadow: boolean }>(({ noShadow }) => ({
+    background: COLORS.RED_ORANGE,
     // Hides the AppBar elevation until the content is scrolled
-    noShadow: {
-        boxShadow: 'none',
-    },
-    topHeader: {
-        marginTop: 20,
-        marginBottom: 20,
-    },
-    topRight: {
-        textAlign: 'right',
-    },
-    topRightButton: {
-        marginLeft: 10,
-        background: COLORS.ADMIN_BACKGROUND,
-        '&:hover': {
-            background: COLORS.ADMIN_BACKGROUND,
-            filter: 'brightness(150%)',
-        },
-    },
-    topRightButtonLight: {
+    ...(noShadow && { boxShadow: 'none' }),
+}))
+
+const TopHeader = styled(Grid)({
+    marginTop: 20,
+    marginBottom: 20,
+})
+
+// The help and QR code icon buttons
+const TopRight = styled(Grid)({
+    textAlign: 'right',
+    [`& > .${iconButtonClasses.root}`]: {
         '&:hover': {
             background: COLORS.ADMIN_BACKGROUND,
             filter: 'brightness(150%)',
@@ -75,20 +72,11 @@ const useStyles = makeStyles({
         minWidth: 0,
         lineHeight: 1,
     },
-    topRightIcon: {
-        marginRight: 10,
-    },
-    selectIcon: {
-        marginLeft: 10,
-    },
-    changeEventButton: {
-        textTransform: 'none',
-        color: COLORS.WHITE,
-    },
-    title: {
-        marginTop: 20,
-        marginBottom: 20,
-    },
+})
+
+const ChangeEventButton = styled(Button)({
+    textTransform: 'none',
+    color: COLORS.WHITE,
 })
 
 export interface HeaderProps {
@@ -116,7 +104,6 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
         target: refTarget || window,
         disableHysteresis: true,
     })
-    const classes = useStyles()
 
     const onProjectSelectedChange = (projectId: string) => {
         redirectToProject(selectedProjectId, projectId, navigate)
@@ -142,6 +129,11 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
             .map((key) => t(RoutingMap[key].i18key))
     }
 
+    // Was <Hidden mdUp>: the drawer toggle only shows below md
+    const isMdUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), {
+        noSsr: true,
+    })
+
     const menuId = 'primary-project-selection-menu'
 
     return (
@@ -149,27 +141,21 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
             <StyledEngineProvider injectFirst>
                 <ThemeProvider theme={innerTheme}>
                     <Translate in={!trigger}>
-                        <AppBar
+                        <StyledAppBar
                             position="sticky"
-                            className={
-                                triggerScrollShadow
-                                    ? classes.appbar
-                                    : `${classes.appbar} ${classes.noShadow}`
-                            }
+                            noShadow={!triggerScrollShadow}
                         >
                             <Toolbar>
-                                <Grid container>
-                                    <Grid
-                                        item
-                                        xs={12}
-                                        className={classes.topHeader}
-                                    >
+                                <Grid container sx={{ width: '100%' }}>
+                                    <TopHeader size={12}>
                                         <Grid
                                             container
-                                            justifyContent="space-between"
+                                            sx={{
+                                                justifyContent: 'space-between',
+                                            }}
                                         >
-                                            <Grid item xs={12} sm={7}>
-                                                <Hidden mdUp>
+                                            <Grid size={{ xs: 12, sm: 7 }}>
+                                                {!isMdUp && (
                                                     <IconButton
                                                         onClick={(event) =>
                                                             toggleDrawer(event)
@@ -178,16 +164,13 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                                                     >
                                                         <MenuIcon />
                                                     </IconButton>
-                                                </Hidden>
+                                                )}
 
                                                 {selectedProject && (
-                                                    <Button
+                                                    <ChangeEventButton
                                                         aria-label="change event"
                                                         aria-controls={menuId}
                                                         aria-haspopup="true"
-                                                        className={
-                                                            classes.changeEventButton
-                                                        }
                                                         onClick={(event) =>
                                                             handleChangeEventMenuOpen(
                                                                 event
@@ -198,30 +181,19 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                                                         {selectedOrganization &&
                                                             ` (${selectedOrganization.name})`}
                                                         <ArrowDownIcon
-                                                            className={
-                                                                classes.selectIcon
-                                                            }
+                                                            sx={{
+                                                                marginLeft:
+                                                                    '10px',
+                                                            }}
                                                         />
-                                                    </Button>
+                                                    </ChangeEventButton>
                                                 )}
                                             </Grid>
-                                            <Grid
-                                                item
-                                                xs={12}
-                                                sm={5}
-                                                className={classes.topRight}
-                                            >
-                                                <Help
-                                                    buttonClass={
-                                                        classes.topRightButtonLight
-                                                    }
-                                                />
+                                            <TopRight size={{ xs: 12, sm: 5 }}>
+                                                <Help />
 
                                                 {selectedProject && (
                                                     <IconButton
-                                                        className={
-                                                            classes.topRightButtonLight
-                                                        }
                                                         onClick={() =>
                                                             setQRCodeDialogOpen(
                                                                 true
@@ -234,9 +206,16 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
 
                                                 {selectedProject && (
                                                     <Button
-                                                        className={
-                                                            classes.topRightButton
-                                                        }
+                                                        sx={{
+                                                            marginLeft: '10px',
+                                                            background:
+                                                                COLORS.ADMIN_BACKGROUND,
+                                                            '&:hover': {
+                                                                background:
+                                                                    COLORS.ADMIN_BACKGROUND,
+                                                                filter: 'brightness(150%)',
+                                                            },
+                                                        }}
                                                         target="_blank"
                                                         title={t(
                                                             'layout.seeEvent'
@@ -244,28 +223,32 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                                                         href={`/${selectedProjectId}`}
                                                     >
                                                         <EyeIcon
-                                                            className={
-                                                                classes.topRightIcon
-                                                            }
+                                                            sx={{
+                                                                marginRight:
+                                                                    '10px',
+                                                            }}
                                                         />
                                                         {t('layout.seeEvent')}
                                                     </Button>
                                                 )}
-                                            </Grid>
+                                            </TopRight>
                                         </Grid>
-                                    </Grid>
-                                    <Grid item xs={12}>
+                                    </TopHeader>
+                                    <Grid size={12}>
                                         <Typography
                                             variant="h5"
                                             component="h2"
-                                            className={classes.title}
+                                            sx={{
+                                                marginTop: '20px',
+                                                marginBottom: '20px',
+                                            }}
                                         >
                                             {getTitle(location)}
                                         </Typography>
                                     </Grid>
                                 </Grid>
                             </Toolbar>
-                        </AppBar>
+                        </StyledAppBar>
                     </Translate>
                     <Menu
                         anchorEl={anchorEventSelect}
@@ -278,12 +261,14 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                         }}
                         open={!!anchorEventSelect}
                         onClose={() => handleMenuClose()}
-                        TransitionProps={{
-                            onEnter: () => {
-                                if (projects.length === 1) {
-                                    dispatch(getProjects())
-                                    dispatch(getOrganizations())
-                                }
+                        slotProps={{
+                            transition: {
+                                onEnter: () => {
+                                    if (projects.length === 1) {
+                                        dispatch(getProjects())
+                                        dispatch(getOrganizations())
+                                    }
+                                },
                             },
                         }}
                     >

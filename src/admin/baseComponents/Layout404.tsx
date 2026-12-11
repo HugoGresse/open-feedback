@@ -3,63 +3,61 @@ import Typography from '@mui/material/Typography'
 import { Trans, useTranslation } from 'react-i18next'
 import { NavLinkMui } from '../project/layout/NavLinkMui.tsx'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import { makeStyles } from '@mui/styles'
-import type { Theme } from '@mui/material/styles'
+import { keyframes, styled } from '@mui/material/styles'
 
-const useStyles = makeStyles((theme: Theme) => ({
-    quatrecentquatre: {
-        animation: '$rainbow 2s step-start infinite',
+const rainbow = keyframes({
+    '100%,0%': {
+        color: 'rgb(255, 0, 0)',
     },
-    '@keyframes rainbow': {
-        '100%,0%': {
-            color: 'rgb(255, 0, 0)',
-        },
-        '8%': {
-            color: 'rgb(255, 127, 0)',
-        },
-        '16%': {
-            color: 'rgb(255, 255, 0)',
-        },
-        '25%': {
-            color: 'rgb(127, 255, 0)',
-        },
-        '33%': {
-            color: 'rgb(0, 255, 0)',
-        },
-        '41%': {
-            color: 'rgb(0, 255, 127)',
-        },
-        '50%': {
-            color: 'rgb(0, 255, 255)',
-        },
-        '58%': {
-            color: 'rgb(0, 127, 255)',
-        },
-        '66%': {
-            color: 'rgb(0, 0, 255)',
-        },
-        '75%': {
-            color: 'rgb(127, 0, 255)',
-        },
-        '83%': {
-            color: 'rgb(255, 0, 255)',
-        },
-        '91%': {
-            color: 'rgb(255, 0, 127)',
-        },
+    '8%': {
+        color: 'rgb(255, 127, 0)',
     },
-    link: {
-        display: 'flex',
-        alignItems: 'center',
-        color: '#555',
-        '&:hover': {
-            color: theme.palette.primary.main,
-        },
+    '16%': {
+        color: 'rgb(255, 255, 0)',
+    },
+    '25%': {
+        color: 'rgb(127, 255, 0)',
+    },
+    '33%': {
+        color: 'rgb(0, 255, 0)',
+    },
+    '41%': {
+        color: 'rgb(0, 255, 127)',
+    },
+    '50%': {
+        color: 'rgb(0, 255, 255)',
+    },
+    '58%': {
+        color: 'rgb(0, 127, 255)',
+    },
+    '66%': {
+        color: 'rgb(0, 0, 255)',
+    },
+    '75%': {
+        color: 'rgb(127, 0, 255)',
+    },
+    '83%': {
+        color: 'rgb(255, 0, 255)',
+    },
+    '91%': {
+        color: 'rgb(255, 0, 127)',
+    },
+})
+
+const QuatreCentQuatre = styled(Typography)({
+    animation: `${rainbow} 2s step-start infinite`,
+})
+
+const BackLink = styled(NavLinkMui)(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    color: '#555',
+    '&:hover': {
+        color: theme.palette.primary.main,
     },
 }))
 
 export const Layout404 = () => {
-    const classes = useStyles()
     const pathname = window.location.pathname
     const { t } = useTranslation()
     // Resolved outside JSX: inside NavLink children, t() would infer its
@@ -67,10 +65,8 @@ export const Layout404 = () => {
     const goToAdminLabel: string = t('layout.goToAdmin')
 
     return (
-        <Box padding={4} bgcolor="#eee">
-            <Typography variant="h1" className={classes.quatrecentquatre}>
-                404
-            </Typography>
+        <Box sx={{ padding: 4, bgcolor: '#eee' }}>
+            <QuatreCentQuatre variant="h1">404</QuatreCentQuatre>
 
             <Typography>
                 <Trans i18nKey="layout.404">
@@ -81,9 +77,9 @@ export const Layout404 = () => {
 
             <pre> ¯\_(ツ)_/¯</pre>
 
-            <NavLinkMui to={`/admin`} className={classes.link}>
+            <BackLink to={`/admin`}>
                 <ArrowBackIcon fontSize="small" /> {goToAdminLabel}
-            </NavLinkMui>
+            </BackLink>
         </Box>
     )
 }

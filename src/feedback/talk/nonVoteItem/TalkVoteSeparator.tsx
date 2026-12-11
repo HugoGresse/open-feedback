@@ -9,7 +9,7 @@ const Separator = styled('hr')(({ theme }) => ({
 
 export const TalkVoteSeparator = () => {
     return (
-        <Grid item xs={12} data-testid="VoteItem">
+        <Grid size={12} data-testid="VoteItem">
             <Separator />
         </Grid>
     )

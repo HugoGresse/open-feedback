@@ -5,14 +5,14 @@ import { Field, Form, Formik, type FormikErrors } from 'formik'
 import { OFFormControl } from '../../../baseComponents/form/formControl/OFFormControl.tsx'
 import Grid from '@mui/material/Grid'
 import { OFButton } from '../../../baseComponents/button/OFButton.tsx'
-import { makeStyles } from '@mui/styles'
 import { useAppDispatch } from '../../../../store'
-import type { Theme } from '@mui/material/styles'
 import type { AdminProject } from '../../core/projectActionTypes'
 import { ChipColorsEditor } from './ChipColorsEditor.tsx'
 import { ChipColorsPreview } from './ChipColorsPreview.tsx'
 import { OFFormControlInputFormiked } from '../../../baseComponents/form/formControl/OFFormControlInputFormiked.tsx'
-import FormControlLabel from '@mui/material/FormControlLabel'
+import FormControlLabel, {
+    formControlLabelClasses,
+} from '@mui/material/FormControlLabel'
 import { OFSwitch } from '../../../baseComponents/form/switch/OFSwitch.tsx'
 import { useTranslation } from 'react-i18next'
 import { TranslatedTypography } from '../../../baseComponents/TranslatedTypography.tsx'
@@ -21,18 +21,6 @@ import { SidePanelUploadLayout } from '../../../baseComponents/layouts/sidepanel
 import { editProject } from '../../core/actions/editProject'
 import { RestrictVoteRangeFields } from './RestrictVoteRangeFields.tsx'
 import { SaveShortcut } from '../../../baseComponents/form/saveShortcut/SaveShortcut'
-
-const useStyles = makeStyles((theme: Theme) => ({
-    buttonContainer: {
-        textAlign: 'right',
-    },
-    chipLabel: {
-        marginTop: theme.spacing(3),
-    },
-    reducedLabelFontSize: {
-        fontSize: theme.typography.fontSize * 0.9,
-    },
-}))
 
 interface ProjectSettingsFormValues {
     name: string
@@ -51,7 +39,6 @@ interface ProjectSettingsFormProps {
 }
 
 export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
-    const classes = useStyles()
     const dispatch = useAppDispatch()
     const { t } = useTranslation()
     const [errorOnSubmit, setErrorSubmit] = useState(false)
@@ -115,7 +102,7 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
             {({ isSubmitting, values, errors }) => (
                 <Form method="POST">
                     <Grid container spacing={2}>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <Typography variant="h5">Event</Typography>
                             <OFFormControlInputFormiked
                                 name={t('settingsEvent.fieldName')}
@@ -129,9 +116,12 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
                             >
                                 <FormControlLabel
                                     label={t('settingsEvent.hideEventName')}
-                                    classes={{
-                                        label: classes.reducedLabelFontSize,
-                                    }}
+                                    sx={(theme) => ({
+                                        [`& .${formControlLabelClasses.label}`]:
+                                            {
+                                                fontSize: `${theme.typography.fontSize * 0.9}px`,
+                                            },
+                                    })}
                                     control={
                                         <Field
                                             name="hideEventName"
@@ -164,11 +154,11 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
                                 isOpen={!!values.restrictVoteRange}
                             />
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <Typography variant="h5">Theme</Typography>
 
                             <Grid container spacing={2}>
-                                <Grid item xs={6}>
+                                <Grid size={6}>
                                     <SidePanelUploadLayout
                                         name={t('settingsEvent.fieldLogoUrl')}
                                         fieldName="logoUrl"
@@ -177,7 +167,7 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
                                         helpText={t('baseComponents.imageHelp')}
                                     />
                                 </Grid>
-                                <Grid item xs={6}>
+                                <Grid size={6}>
                                     <SidePanelUploadLayout
                                         name={t(
                                             'settingsEvent.fieldFaviconUrl'
@@ -205,7 +195,7 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
                             <ChipColorsPreview chipColors={values.chipColors} />
                         </Grid>
 
-                        <Grid item xs={12} className={classes.buttonContainer}>
+                        <Grid size={12} sx={{ textAlign: 'right' }}>
                             <OFButton
                                 disabled={isSubmitting}
                                 type="submit"

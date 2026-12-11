@@ -53,11 +53,11 @@ export const QRCodeDialog: FC<QRCodeDialogProps> = ({
             </DialogTitle>
             <DialogContent>
                 <Box
-                    display="flex"
-                    justifyContent="center"
-                    alignItems="center"
-                    minHeight={size}
                     sx={{
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        minHeight: size,
                         borderRadius: 1,
                         padding: 2,
                     }}
@@ -66,11 +66,13 @@ export const QRCodeDialog: FC<QRCodeDialogProps> = ({
                         <Suspense
                             fallback={
                                 <Box
-                                    display="flex"
-                                    justifyContent="center"
-                                    alignItems="center"
-                                    width={size}
-                                    height={size}
+                                    sx={{
+                                        display: 'flex',
+                                        justifyContent: 'center',
+                                        alignItems: 'center',
+                                        width: size,
+                                        height: size,
+                                    }}
                                 >
                                     <CircularProgress />
                                 </Box>

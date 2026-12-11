@@ -74,7 +74,7 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
 
     if (loggedInUser && !isSuperAdmin) {
         return (
-            <Box color={'white'}>
+            <Box sx={{ color: 'white' }}>
                 <p>NOT A SUPER ADMIN, YOU CAN&apos;T SEE THIS OUST!</p>
                 <Button variant="contained" onClick={() => signOut()}>
                     LOGOUT
@@ -95,14 +95,23 @@ export const LoginSuperAdmin = memo(({ children }: { children: ReactNode }) => {
     }
 
     return (
-        <Box height="100vh" padding={1} display="flex" boxSizing="border-box">
+        <Box
+            sx={{
+                height: '100vh',
+                padding: 1,
+                display: 'flex',
+                boxSizing: 'border-box',
+            }}
+        >
             <Box
-                display="flex"
-                flexDirection="column"
-                justifyContent="center"
-                alignItems="center"
-                flexGrow="1"
-                textAlign="center"
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    flexGrow: '1',
+                    textAlign: 'center',
+                }}
             >
                 <img
                     height="40"

@@ -38,26 +38,28 @@ export const Dashboard = () => {
     return (
         <Grid container spacing={3}>
             <Box
-                bgcolor={HEX_COLORS.RED_ORANGE}
-                height={180}
-                width="100%"
-                position="absolute"
-                top={0}
-                left={0}
+                sx={{
+                    bgcolor: HEX_COLORS.RED_ORANGE,
+                    height: 180,
+                    width: '100%',
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                }}
             />
-            <Grid item xs={12} md={6} lg={4}>
+            <Grid size={{ xs: 12, md: 6, lg: 4 }}>
                 <Highlights />
             </Grid>
-            <Grid item xs={12} md={6} lg={8}>
+            <Grid size={{ xs: 12, md: 6, lg: 8 }}>
                 <VoteTimeline dinoStartDelay={6000} />
             </Grid>
-            <Grid item xs={12} md={6} lg={4}>
+            <Grid size={{ xs: 12, md: 6, lg: 4 }}>
                 <MostVotedTalks dinoStartDelay={2000} />
             </Grid>
-            <Grid item xs={12} md={6} lg={4}>
+            <Grid size={{ xs: 12, md: 6, lg: 4 }}>
                 <MostCommentedTalks dinoStartDelay={4000} />
             </Grid>
-            <Grid item xs={12} md={6} lg={4}>
+            <Grid size={{ xs: 12, md: 6, lg: 4 }}>
                 <LeastVotedTalks dinoStartDelay={10000} />
             </Grid>
         </Grid>

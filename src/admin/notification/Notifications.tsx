@@ -2,8 +2,7 @@ import type { SyntheticEvent } from 'react'
 import CloseIcon from '@mui/icons-material/Close'
 import ErrorIcon from '@mui/icons-material/Error'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import { makeStyles } from '@mui/styles'
-import { amber, green } from '@mui/material/colors'
+import { green } from '@mui/material/colors'
 import {
     getCurrentNotificationSelector,
     isNotificationOpenSelector,
@@ -19,50 +18,49 @@ import {
     SnackbarContent,
 } from '@mui/material'
 import IconButton from '@mui/material/IconButton'
-import type { Theme } from '@mui/material/styles'
+import { styled, type Theme } from '@mui/material/styles'
 import { useAppDispatch, useAppSelector } from '../../store'
+import type { NotificationType } from './notificationActionTypes'
+
+const iconStyles = ({ theme }: { theme: Theme }) => ({
+    fontSize: 20,
+    opacity: 0.9,
+    marginRight: theme.spacing(1),
+})
 
 const variantIcon = {
-    success: CheckCircleIcon,
-    error: ErrorIcon,
+    success: styled(CheckCircleIcon)(iconStyles),
+    error: styled(ErrorIcon)(iconStyles),
 }
 
-const useStyles = makeStyles((theme: Theme) => ({
-    success: {
-        backgroundColor: green[600],
-    },
-    error: {
-        backgroundColor: theme.palette.error.dark,
-    },
-    info: {
-        backgroundColor: theme.palette.primary.dark,
-    },
-    warning: {
-        backgroundColor: amber[700],
-    },
-    icon: {
-        fontSize: 20,
-        opacity: 0.9,
-        marginRight: theme.spacing(1),
-    },
-    closeIcon: {
-        fontSize: 20,
-        opacity: 0.9,
-    },
-    message: {
-        display: 'flex',
-        alignItems: 'center',
-    },
-}))
+const contentBackgroundColor = {
+    success: () => green[600],
+    error: (theme: Theme) => theme.palette.error.dark,
+} satisfies Record<NotificationType, (theme: Theme) => string>
+
+const NotificationContent = styled(SnackbarContent, {
+    shouldForwardProp: (prop) => prop !== 'notificationType',
+})<{ notificationType?: NotificationType }>(({ theme, notificationType }) =>
+    notificationType
+        ? { backgroundColor: contentBackgroundColor[notificationType](theme) }
+        : {}
+)
+
+const StyledCloseIcon = styled(CloseIcon)({
+    fontSize: 20,
+    opacity: 0.9,
+})
+
+const Message = styled('span')({
+    display: 'flex',
+    alignItems: 'center',
+})
 
 export const Notifications = () => {
-    const classes = useStyles()
     const notification = useAppSelector(getCurrentNotificationSelector)
     const isOpen = useAppSelector(isNotificationOpenSelector)
     const dispatch = useAppDispatch()
     const { t } = useTranslation()
-
-    const contentClass = notification ? classes[notification.type] : undefined
 
     const handleClose = (
         _event: Event | SyntheticEvent,
@@ -91,12 +89,10 @@ export const Notifications = () => {
         if (notification.message) {
             const Icon = variantIcon[notification.type]
             return (
-                <span id="client-snackbar" className={classes.message}>
+                <Message id="client-snackbar">
                     {' '}
-                    <Icon className={classes.icon} /> {
-                        notification.message
-                    }{' '}
-                </span>
+                    <Icon /> {notification.message}{' '}
+                </Message>
             )
         }
     }
@@ -111,12 +107,14 @@ export const Notifications = () => {
             open={isOpen}
             autoHideDuration={4000}
             onClose={handleClose}
-            TransitionProps={{
-                onExited: handleExited,
+            slotProps={{
+                transition: {
+                    onExited: handleExited,
+                },
             }}
         >
-            <SnackbarContent
-                className={contentClass}
+            <NotificationContent
+                notificationType={notification?.type}
                 aria-describedby="client-snackbar"
                 message={getMessage()}
                 action={[
@@ -127,7 +125,7 @@ export const Notifications = () => {
                         onClick={handleClose}
                         size="large"
                     >
-                        <CloseIcon className={classes.closeIcon} />
+                        <StyledCloseIcon />
                     </IconButton>,
                 ]}
             />

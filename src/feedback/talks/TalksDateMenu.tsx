@@ -9,7 +9,7 @@ import { styled } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { TALK_NO_DATE } from '../../core/talks/talksUtils'
 import { TalkDateMenuItem, TalkDateMenuItemBlank } from './TalkDateMenuItem.tsx'
-import { usePagination } from '@mui/lab'
+import usePagination from '@mui/material/usePagination'
 
 const Menu = styled('ul')({
     display: 'flex',

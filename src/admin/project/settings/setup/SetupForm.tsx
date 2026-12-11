@@ -78,7 +78,7 @@ export const SetupForm = () => {
 
     return (
         <>
-            <Box marginBottom={2}>
+            <Box sx={{ marginBottom: 2 }}>
                 <TranslatedTypography
                     variant="h5"
                     i18nKey="settingsSetup.setupMode"
@@ -89,7 +89,7 @@ export const SetupForm = () => {
                     You cannot change the setup mode after creating the project.
                 </TranslatedTypography>
             </Box>
-            <Box display="flex" flexWrap="wrap" marginBottom={2}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', marginBottom: 2 }}>
                 <SetupTypeBox
                     title="OpenFeedback Database"
                     isSelected={project.setupType === PROJECT_TYPE_OPENFEEDBACK}
