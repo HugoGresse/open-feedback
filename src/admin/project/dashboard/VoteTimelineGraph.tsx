@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import {
     type LineSvgProps,
     ResponsiveLine,
@@ -23,7 +24,7 @@ type AxisTickProps = Parameters<TickRenderer>[0]
 
 // nivo types renderTick as returning an Element, but it renders whatever the
 // function returns, so returning null hides the tick.
-const asTickRenderer = (render: (tick: AxisTickProps) => JSX.Element | null) =>
+const asTickRenderer = (render: (tick: AxisTickProps) => ReactElement | null) =>
     render as TickRenderer
 
 export interface VoteTimelineGraphProps {

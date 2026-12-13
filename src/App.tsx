@@ -1,4 +1,4 @@
-import { Route, BrowserRouter as Router, Routes } from 'react-router-dom'
+import { Route, BrowserRouter as Router, Routes } from 'react-router'
 import './App.css'
 
 import { Page404 } from './Page404.tsx'
@@ -9,7 +9,11 @@ import { SuspendedSuperAdminApp } from './superAdmin/SuspendedSuperAdminApp.tsx'
 
 export const App = () => {
     return (
-        <Router>
+        // react-router 7+ wraps navigations in startTransition by default. The app
+        // sets local state next to navigate() (organization panel, invite
+        // dialog), which then renders once more with the old location; keep
+        // the v6 behaviour: location updates in the same render.
+        <Router useTransitions={false}>
             <Routes>
                 <Route path="/" element={<SuspendedRootApp />} />
                 <Route path="/admin/" element={<SuspendedAdminApp />} />

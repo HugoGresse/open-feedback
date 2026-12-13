@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Route, Routes, useMatch } from 'react-router-dom'
+import { Route, Routes, useMatch } from 'react-router'
 import { AppLayout } from './AppLayout.tsx'
 import { TalksListWrapper } from './talks/TalksListWrapper.tsx'
 import { I18nextProvider } from 'react-i18next'

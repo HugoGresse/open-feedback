@@ -1,6 +1,6 @@
 import Grid from '@mui/material/Grid'
 import Paper from '@mui/material/Paper'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { getSpeakersListSelector } from '../../core/speakers/speakerSelectors'
 import { SpeakerList } from '../speaker/SpeakerList.tsx'
 import { getDateFromStartTime } from '../../core/talks/talksUtils'

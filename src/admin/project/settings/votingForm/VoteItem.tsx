@@ -195,9 +195,9 @@ export const VoteItem = ({
             <Grid size={{ xs: 12, sm: 6 }} sx={{ paddingRight: '12px' }}>
                 <OFInput
                     value={item.name}
-                    inputRef={(input: HTMLInputElement | null) =>
-                        shouldFocusInput(input) && input?.focus()
-                    }
+                    inputRef={(input: HTMLInputElement | null) => {
+                        if (shouldFocusInput(input)) input?.focus()
+                    }}
                     disabled={isSeparator}
                     autoFocus={!item.name}
                     onChange={handleInputChange}
@@ -209,10 +209,10 @@ export const VoteItem = ({
                         <OFInput
                             key={langTag}
                             value={item.languages?.[langTag] || ''}
-                            inputRef={(input: HTMLInputElement | null) =>
-                                shouldFocusLangInput(input, index) &&
-                                input?.focus()
-                            }
+                            inputRef={(input: HTMLInputElement | null) => {
+                                if (shouldFocusLangInput(input, index))
+                                    input?.focus()
+                            }}
                             sx={{ marginTop: '8px' }}
                             disabled={isSeparator}
                             onChange={(event: ChangeEvent<HTMLInputElement>) =>

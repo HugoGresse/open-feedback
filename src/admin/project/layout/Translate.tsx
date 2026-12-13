@@ -35,7 +35,7 @@ export interface TranslateProps {
     children: ReactElement<{
         style?: CSSProperties
         ref?: Ref<HTMLElement>
-    }> & { ref?: Ref<HTMLElement> }
+    }>
     /** Direction the child node will enter from. */
     direction?: TranslateDirection
     /** If `true`, show the component; triggers the enter or exit animation. */
@@ -170,7 +170,11 @@ export const Translate = forwardRef<HTMLElement, TranslateProps>(
 
         const theme = useTheme()
         const childrenRef = useRef<HTMLElement>(null)
-        const handleRefIntermediary = useForkRef(children.ref, childrenRef)
+        // React 19 passes ref as a regular prop (element.ref is deprecated)
+        const handleRefIntermediary = useForkRef(
+            children.props.ref,
+            childrenRef
+        )
         const handleRef = useForkRef(handleRefIntermediary, ref)
 
         const normalizedTransitionCallback =

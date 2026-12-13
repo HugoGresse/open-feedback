@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router'
 import { SearchBar } from './SearchBar.tsx'
 import ArrowBack from '@mui/icons-material/ArrowBack'
 import CalendarToday from '@mui/icons-material/CalendarToday'

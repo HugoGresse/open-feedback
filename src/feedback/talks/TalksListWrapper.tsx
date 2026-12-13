@@ -16,7 +16,7 @@ import { LoaderMatchParent } from '../../baseComponents/customComponent/LoaderMa
 import { TalksDateMenu } from './TalksDateMenu.tsx'
 import { TalksList } from './TalksList.tsx'
 import { getSpeakers } from '../../core/speakers/speakerActions'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { SearchNoMatch } from './SearchNoMatch.tsx'
 import { SearchExtendedMatch } from './SearchExtendedMatch.tsx'
 import { getVotesByTalkSelector } from '../vote/voteSelectors'

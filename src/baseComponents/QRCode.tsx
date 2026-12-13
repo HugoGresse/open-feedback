@@ -28,7 +28,7 @@ export const QRCode: FC<QRCodeProps> = ({
 }) => {
     const { t } = useTranslation()
     const ref = useRef<HTMLDivElement>(null)
-    const qrCode = useRef<QRCodeStyling>()
+    const qrCode = useRef<QRCodeStyling>(undefined)
     const [selectedColor, setSelectedColor] = useState<string>('#000000')
 
     const qrCodeConfig = useMemo(

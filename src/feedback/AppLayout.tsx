@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect } from 'react'
 import '../App.css'
 import { useAppDispatch, useAppSelector } from '../store'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { setFavicon } from '../utils/dom'
 import {
     getProjectLoadErrorSelector,

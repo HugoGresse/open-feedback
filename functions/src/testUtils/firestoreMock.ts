@@ -25,7 +25,7 @@ export const mockFirebaseAdminApp = (
     // same module race and the stub could win.
     { firestore = true }: { firestore?: boolean } = {}
 ) => {
-    vi.mock(import('firebase-admin/app'), () => {
+    vi.doMock(import('firebase-admin/app'), () => {
         return {
             initializeApp: vi.fn(),
             getApps: vi.fn(() => []),

@@ -139,13 +139,15 @@ export class EventTheme {
 
     editChipColors(index) {
         cy.get('#chipColors button').eq(index).click()
-        cy.get('.hue-horizontal').click(0, 0)
-        cy.get('.chrome-picker').click(200, 5)
+        // Red hue, then near the top-right of the saturation area: a bright,
+        // saturated red (the exact value depends on the picker's pixel size).
+        cy.get('.w-color-hue').click(0, 0)
+        cy.get('.w-color-saturation').click(200, 5)
         cy.contains('Pick').click()
         cy.get('#chipColors button')
             .eq(index)
             .should('have.attr', 'color')
-            .and('match', /^f5/)
+            .and('match', /^f[0-9a-f][0-2][0-9a-f][0-2][0-9a-f]$/)
     }
 
     assertChipColorsCounts(desiredLength = 0) {

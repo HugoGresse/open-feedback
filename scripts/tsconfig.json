@@ -5,6 +5,9 @@
         "noUnusedLocals": true,
         "sourceMap": true,
         "strict": true,
+        // @google-cloud/firestore declares its own Temporal types, which clash
+        // with lib.esnext.temporal from TypeScript 7 (target esnext).
+        "skipLibCheck": true,
         "target": "esnext",
         "esModuleInterop": true,
         "resolveJsonModule": true,

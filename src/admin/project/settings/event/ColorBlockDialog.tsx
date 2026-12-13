@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import Button from '@mui/material/Button'
-import { ChromePicker, type ColorResult } from 'react-color'
+import Chrome, { ChromeInputType } from '@uiw/react-color-chrome'
+import {
+    type ColorResult,
+    type HsvaColor,
+    hexToHsva,
+    hsvaToHex,
+} from '@uiw/color-convert'
 import Dialog from '@mui/material/Dialog'
 import { styled } from '@mui/material/styles'
 import DialogTitle from '@mui/material/DialogTitle'
@@ -9,10 +15,17 @@ import DialogActions from '@mui/material/DialogActions'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useTranslation } from 'react-i18next'
 
-const BorderedChromePicker = styled(ChromePicker)({
+const BorderedChromePicker = styled(Chrome)({
     boxShadow: 'none !important',
     border: '1px solid #ccc',
 })
+
+/**
+ * Chip colors are stored as 6-digit hex without `#`. Older projects may hold
+ * malformed values (5 digits), shown as black like the previous picker did.
+ */
+const storedColorToHsva = (color: string): HsvaColor =>
+    hexToHsva(/^[0-9a-f]{6}$/i.test(color) ? `#${color}` : '#000000')
 
 interface ColorBlockDialogProps {
     /** Hex color without `#`. */
@@ -30,16 +43,20 @@ export const ColorBlockDialog = ({
     onClose,
     onColorDeleted,
 }: ColorBlockDialogProps) => {
-    const [pickerColor, setColor] = useState(`#${color}`)
+    // HSVA, not hex: a hex string loses the hue of greys, black and white, so
+    // the hue slider would snap back to red on them.
+    const [pickerColor, setPickerColor] = useState<HsvaColor>(() =>
+        storedColorToHsva(color)
+    )
     const { t } = useTranslation()
 
-    const onColorPicked = (data: ColorResult) => {
-        setColor(data.hex)
+    const onColorPicked = ({ hsva }: ColorResult) => {
+        setPickerColor({ ...hsva, a: 1 })
     }
 
     // Cancel keeps the original color, and resets the picker to it
     const onCancel = () => {
-        setColor(`#${color}`)
+        setPickerColor(storedColorToHsva(color))
         onClose(color)()
     }
 
@@ -55,7 +72,9 @@ export const ColorBlockDialog = ({
             <DialogContent>
                 <BorderedChromePicker
                     color={pickerColor}
-                    disableAlpha={true}
+                    showAlpha={false}
+                    showTriangle={false}
+                    inputType={ChromeInputType.HEXA}
                     onChange={onColorPicked}
                 />
                 <br />
@@ -69,7 +88,7 @@ export const ColorBlockDialog = ({
                     {t('settingsEvent.cancel')}
                 </Button>
                 <Button
-                    onClick={onClose(pickerColor.replace('#', ''))}
+                    onClick={onClose(hsvaToHex(pickerColor).replace('#', ''))}
                     color="primary"
                     variant="contained"
                 >

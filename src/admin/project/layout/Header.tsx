@@ -22,7 +22,7 @@ import {
 import Button from '@mui/material/Button'
 import Menu from '@mui/material/Menu'
 import { RoutingMap } from '../../RoutingMap'
-import { useNavigate, useLocation, type Location } from 'react-router-dom'
+import { useNavigate, useLocation, type Location } from 'react-router'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import IconButton, { iconButtonClasses } from '@mui/material/IconButton'
 import MenuIcon from '@mui/icons-material/Menu'

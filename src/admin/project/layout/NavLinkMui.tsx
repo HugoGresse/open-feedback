@@ -1,5 +1,5 @@
 import { forwardRef } from 'react'
-import { NavLink, type NavLinkProps } from 'react-router-dom'
+import { NavLink, type NavLinkProps } from 'react-router'
 
 // From https://github.com/mui-org/material-ui/issues/7956#issuecomment-326908167
 // Fix issue with MUI v4

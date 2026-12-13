@@ -3,7 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 import { i18n } from './translations/i18n'
 import { setFavicon } from '../utils/dom'
 import { Login } from './auth/Login.tsx'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router'
 import { AdminRoot } from './root/AdminRoot.tsx'
 import { Notifications } from './notification/Notifications.tsx'
 import {

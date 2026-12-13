@@ -12,6 +12,6 @@
     "dependencies": {
         "csv-writer": "^1.6.0",
         "firebase-admin": "^14.5.1",
-        "typescript": "^5.9.3"
+        "typescript": "^7.0.2"
     }
 }

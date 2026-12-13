@@ -3,7 +3,7 @@ import { tabsClasses } from '@mui/material/Tabs'
 import { styled } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
-import { Link, useMatch } from 'react-router-dom'
+import { Link, useMatch } from 'react-router'
 import { ORGANIZATION_ROUTES } from '../../RoutingMap'
 
 function a11yProps(index: number) {

@@ -1,5 +1,5 @@
 import { doc, onSnapshot } from 'firebase/firestore'
-import type { NavigateFunction } from 'react-router-dom'
+import type { NavigateFunction } from 'react-router'
 import type { AppThunk } from '../../../../store'
 import { fireStoreMainInstance } from '../../../../firebase.ts'
 import {

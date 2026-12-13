@@ -9,7 +9,7 @@ import { object, string } from 'yup'
 import { useAppDispatch } from '../../store'
 import { newOrganization } from '../organization/core/actions/newOrganization'
 import { redirectToOrganization } from '../organization/utils/redirectToOrganization'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import {
     fillDefaultVotingForm,
     saveVoteItems,
