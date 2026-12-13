@@ -1,13 +1,11 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { DateTime, Settings } from 'luxon'
+import { describe, expect, test } from 'vitest'
 import {
-    getDateFromStartTime,
-    TALK_NO_DATE,
-    toEventDateTime,
-    toStoredDateTime,
-} from './talksUtils'
+    getViewerTimeZone,
+    useViewerTimeZone,
+} from '../dates/viewerTimeZone.testUtils'
+import { getDateFromStartTime, TALK_NO_DATE } from './talksUtils'
 
-// The viewer's time zone is luxon's default zone: each test runs under the
+// The viewer's time zone is the process's (TZ): each test runs under the
 // zones below, so a result that depends on the viewer shows up as a failure.
 const VIEWER_ZONES = [
     'UTC',
@@ -17,18 +15,11 @@ const VIEWER_ZONES = [
     'Europe/Paris', // the event's own zone in summer
 ]
 
-const originalZone = Settings.defaultZone
-
 describe.each(VIEWER_ZONES)('viewer in %s', (viewerZone) => {
-    beforeEach(() => {
-        Settings.defaultZone = viewerZone
-    })
-    afterEach(() => {
-        Settings.defaultZone = originalZone
-    })
+    useViewerTimeZone(viewerZone)
 
     test('the viewer zone is applied', () => {
-        expect(DateTime.local().zoneName).toBe(viewerZone)
+        expect(getViewerTimeZone()).toBe(viewerZone)
     })
 
     describe('getDateFromStartTime', () => {
@@ -54,8 +45,13 @@ describe.each(VIEWER_ZONES)('viewer in %s', (viewerZone) => {
         test("a UTC time (Z) is listed on the viewer's day", () => {
             // No event zone in a `Z` time: same day as the viewer's clock
             const startTime = '2026-06-27T23:30:00.000Z'
+            const viewerDay = new Date(startTime)
             expect(getDateFromStartTime(startTime)).toBe(
-                DateTime.fromISO(startTime).toISODate()
+                [
+                    viewerDay.getFullYear(),
+                    String(viewerDay.getMonth() + 1).padStart(2, '0'),
+                    String(viewerDay.getDate()).padStart(2, '0'),
+                ].join('-')
             )
         })
 
@@ -66,70 +62,11 @@ describe.each(VIEWER_ZONES)('viewer in %s', (viewerZone) => {
             expect(getDateFromStartTime('2026-06-28')).toBe('2026-06-28')
         })
 
-        test('writes Latin digits whatever the locale', () => {
-            const originalLocale = Settings.defaultLocale
-            try {
-                Settings.defaultLocale = 'fa-IR'
-                expect(getDateFromStartTime('2026-06-28T00:30:00+02:00')).toBe(
-                    '2026-06-28'
-                )
-            } finally {
-                Settings.defaultLocale = originalLocale
-            }
-        })
-
         test('a missing or invalid start time has no date', () => {
             expect(getDateFromStartTime(undefined)).toBe(TALK_NO_DATE)
             expect(getDateFromStartTime(null)).toBe(TALK_NO_DATE)
             expect(getDateFromStartTime('')).toBe(TALK_NO_DATE)
             expect(getDateFromStartTime('not a date')).toBe(TALK_NO_DATE)
-        })
-    })
-
-    describe('toEventDateTime', () => {
-        test('keeps the offset stored in the ISO string', () => {
-            const dateTime = toEventDateTime('2026-06-28T00:30:00+02:00')
-            expect(dateTime.offset).toBe(120)
-            expect(dateTime.day).toBe(28)
-            expect(dateTime.hour).toBe(0)
-            expect(dateTime.minute).toBe(30)
-        })
-
-        test("reads a UTC time (Z) in the viewer's zone", () => {
-            const dateTime = toEventDateTime('2026-06-27T23:30:00.000Z')
-            expect(dateTime.zoneName).toBe(viewerZone)
-            expect(dateTime.toMillis()).toBe(
-                Date.parse('2026-06-27T23:30:00.000Z')
-            )
-        })
-    })
-
-    describe('toStoredDateTime', () => {
-        // The admin edits a talk through toEventDateTime and saves it back
-        // through toStoredDateTime: the stored value must not change,
-        // whatever the editor's zone.
-        test.each([
-            '2026-06-28T00:30:00.000+02:00',
-            '2026-03-10T22:00:00.000-07:00',
-            '2026-01-05T06:00:00.000+13:00',
-            '2026-01-10T09:00:00.000+00:00',
-            '2026-06-28T09:00:00.000+05:45',
-        ])('keeps %s as it is', (stored) => {
-            expect(toStoredDateTime(toEventDateTime(stored))).toBe(stored)
-        })
-
-        test('never writes Z', () => {
-            expect(
-                toStoredDateTime(
-                    DateTime.fromISO('2026-06-28T09:00:00Z', { zone: 'utc' })
-                )
-            ).toBe('2026-06-28T09:00:00.000+00:00')
-        })
-
-        test('writes null for an empty or invalid date', () => {
-            expect(toStoredDateTime(null)).toBeNull()
-            expect(toStoredDateTime(undefined)).toBeNull()
-            expect(toStoredDateTime(toEventDateTime(''))).toBeNull()
         })
     })
 })

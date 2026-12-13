@@ -1,4 +1,4 @@
-import { DateTime } from 'luxon'
+import { parseEventDateTime } from '../dates/eventDateTime'
 
 /** Any source exposing talks & speakers, their content is checked here. */
 export interface ValidationApi {
@@ -179,10 +179,11 @@ const validateTalks = (
                     result.talk.titleValid = false
                 }
                 if (
+                    // The parser of the feedback app: what it cannot read,
+                    // it shows without a date
                     (tempTalk.startTime &&
-                        !DateTime.fromISO(tempTalk.startTime).isValid) ||
-                    (tempTalk.endTime &&
-                        !DateTime.fromISO(tempTalk.endTime).isValid)
+                        !parseEventDateTime(tempTalk.startTime)) ||
+                    (tempTalk.endTime && !parseEventDateTime(tempTalk.endTime))
                 ) {
                     result.talk.startEndTimeValid = false
                 }

@@ -5,7 +5,7 @@ import { OFButton } from '../baseComponents/button/OFButton.tsx'
 import { useTranslation } from 'react-i18next'
 import { Box, useTheme } from '@mui/material'
 import EditIcon from '@mui/icons-material/Edit'
-import { Link } from 'react-router'
+import { Link } from 'wouter'
 import { ROUTE_ADMIN, ROUTE_ORGANIZATION_SEGMENT } from '../RoutingMap'
 
 interface OrganizationHeaderProps {

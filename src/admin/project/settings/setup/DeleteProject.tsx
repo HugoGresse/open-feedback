@@ -11,7 +11,7 @@ import { useAppDispatch, useAppSelector } from '../../../../store'
 import { getSelectedProjectIdSelector } from '../../core/projectSelectors'
 import CircularProgress from '@mui/material/CircularProgress'
 import { deleteProject } from '../../core/actions/deleteProject'
-import { useNavigate } from 'react-router'
+import { useNavigate } from '../../../../utils/router'
 
 export const DeleteProject = () => {
     const navigate = useNavigate()

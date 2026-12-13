@@ -3,7 +3,8 @@ import { styled } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import TranslateIcon from '@mui/icons-material/Translate'
 import { NavLinkMui } from '../../layout/NavLinkMui.tsx'
-import { RoutingMap } from '../../../RoutingMap'
+import { useParams } from 'wouter'
+import { ROUTE_EVENT_BASE, RoutingMap } from '../../../RoutingMap'
 
 const TitleIcon = styled(TranslateIcon)({
     top: 4,
@@ -27,12 +28,16 @@ const Link = styled(NavLinkMui)(({ theme }) => ({
 
 export const VotingFormTranslationTip = () => {
     const { t } = useTranslation()
+    // Rendered under the /admin/event/:projectId/ routes
+    const { projectId } = useParams<{ projectId: string }>()
 
     return (
         <Text variant="body1">
             <TitleIcon />
             {t('settingsVotingForm.tipLanguagesContent')}
-            <Link to={`..${RoutingMap.settingSetup.url}`}>
+            <Link
+                to={`${ROUTE_EVENT_BASE}/${projectId}${RoutingMap.settingSetup.url}`}
+            >
                 {t('settingsSetup.settings')}
             </Link>
         </Text>

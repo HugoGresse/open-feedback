@@ -6,7 +6,7 @@ import { VotingForm } from './settings/votingForm/VotingForm.tsx'
 import { Setup } from './settings/setup/Setup.tsx'
 import { Project } from './Project.tsx'
 import { useEffect } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router'
+import { Redirect, Route, Switch, useParams } from 'wouter'
 import { ProjectSettings } from './settings/event/ProjectSettings.tsx'
 import { ProjectLayout } from './layout/ProjectLayout.tsx'
 import { useAppDispatch } from '../../store'
@@ -16,8 +16,11 @@ import { ProjectUsers } from './settings/users/ProjectUsers.tsx'
 import { Integration } from './settings/integration/Integration.tsx'
 import { getProject } from './core/actions/getProject'
 
+// Absolute route paths: /admin/event/{projectId}/dashboard/...
+const PROJECT_ROUTE = `${ROUTE_EVENT_BASE}/:projectId`
+
 export const ProjectApp = () => {
-    const params = useParams()
+    const params = useParams<{ projectId?: string }>()
     const dispatch = useAppDispatch()
 
     useEffect(() => {
@@ -25,63 +28,66 @@ export const ProjectApp = () => {
     }, [dispatch])
 
     if (!params.projectId) {
-        // Not reachable: the route of this component is /event/:projectId/*
+        // Not reachable: the route of this component is /admin/event/:projectId/*
         return <Layout404 />
     }
 
     return (
         <Project urlProjectId={params.projectId} key={params.projectId}>
             <ProjectLayout baseUrl={ROUTE_EVENT_BASE}>
-                <Routes>
+                <Switch>
+                    <Route path={PROJECT_ROUTE}>
+                        <Redirect
+                            to={`${ROUTE_EVENT_BASE}/${params.projectId}${RoutingMap.dashboard.url}`}
+                            replace
+                        />
+                    </Route>
+
+                    <Route path={`${PROJECT_ROUTE}${RoutingMap.dashboard.url}`}>
+                        <Dashboard />
+                    </Route>
+                    <Route path={`${PROJECT_ROUTE}${RoutingMap.talks.url}`}>
+                        <Talks />
+                    </Route>
+                    <Route path={`${PROJECT_ROUTE}${RoutingMap.speakers.url}`}>
+                        <Speakers />
+                    </Route>
                     <Route
-                        path="/"
-                        element={
-                            <Navigate
-                                to={`${ROUTE_EVENT_BASE}/${params.projectId}${RoutingMap.dashboard.url}`}
-                                replace
-                            />
-                        }
-                    />
+                        path={`${PROJECT_ROUTE}${RoutingMap.moderation.url}`}
+                    >
+                        <Moderation />
+                    </Route>
 
                     <Route
-                        path={RoutingMap.dashboard.url}
-                        element={<Dashboard />}
-                    />
-                    <Route path={RoutingMap.talks.url} element={<Talks />} />
-                    <Route
-                        path={RoutingMap.speakers.url}
-                        element={<Speakers />}
-                    />
-                    <Route
-                        path={RoutingMap.moderation.url}
-                        element={<Moderation />}
-                    />
+                        path={`${PROJECT_ROUTE}${RoutingMap.settingEvent.url}`}
+                    >
+                        <ProjectSettings />
+                    </Route>
 
                     <Route
-                        path={RoutingMap.settingEvent.url}
-                        element={<ProjectSettings />}
-                    />
+                        path={`${PROJECT_ROUTE}${RoutingMap.settingVotingform.url}`}
+                    >
+                        <VotingForm />
+                    </Route>
 
                     <Route
-                        path={RoutingMap.settingVotingform.url}
-                        element={<VotingForm />}
-                    />
+                        path={`${PROJECT_ROUTE}${RoutingMap.settingSetup.url}`}
+                    >
+                        <Setup />
+                    </Route>
 
                     <Route
-                        path={RoutingMap.settingSetup.url}
-                        element={<Setup />}
-                    />
+                        path={`${PROJECT_ROUTE}${RoutingMap.settingUsers.url}`}
+                    >
+                        <ProjectUsers />
+                    </Route>
 
                     <Route
-                        path={RoutingMap.settingUsers.url}
-                        element={<ProjectUsers />}
-                    />
-
-                    <Route
-                        path={RoutingMap.settingIntegration.url}
-                        element={<Integration />}
-                    />
-                </Routes>
+                        path={`${PROJECT_ROUTE}${RoutingMap.settingIntegration.url}`}
+                    >
+                        <Integration />
+                    </Route>
+                </Switch>
             </ProjectLayout>
         </Project>
     )

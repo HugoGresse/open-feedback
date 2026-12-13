@@ -1,5 +1,6 @@
 import { useEffect, useState, forwardRef, useRef } from 'react'
-import { useMatch, useNavigate } from 'react-router'
+import { useRoute } from 'wouter'
+import { useNavigate } from '../../utils/router'
 import { Modal, Slide } from '@mui/material'
 import { OrganizationApp } from './OrganizationApp.tsx'
 import Container from '@mui/material/Container'
@@ -32,19 +33,20 @@ export const SlidingOrganizationApp = forwardRef<
     const navigate = useNavigate()
     const [open, setOpen] = useState(false)
     const [isClosing, setClosing] = useState(false)
-    const match = useMatch({
-        path: '/admin/org/:organizationId/*',
-    })
+    const [, params] = useRoute<{ organizationId: string }>(
+        '/admin/org/:organizationId/*?'
+    )
+    const organizationId = params?.organizationId
     const mounted = useRef(false)
     useEffect(() => {
         mounted.current = true
     }, [])
 
     useEffect(() => {
-        if (match && !isClosing) {
+        if (organizationId && !isClosing) {
             setOpen(true)
         }
-    }, [match, setOpen, isClosing])
+    }, [organizationId, setOpen, isClosing])
 
     const close = () => {
         setClosing(true)
@@ -73,10 +75,10 @@ export const SlidingOrganizationApp = forwardRef<
                 }}
             >
                 <SlidingContainer maxWidth="md" fixed disableGutters>
-                    {open && match && (
+                    {open && organizationId && (
                         <OrganizationApp
-                            key={match.params.organizationId}
-                            match={match}
+                            key={organizationId}
+                            organizationId={organizationId}
                             onClose={close}
                         />
                     )}

@@ -1,5 +1,5 @@
 import { styled } from '@mui/material/styles'
-import { DateTime } from 'luxon'
+import { formatRelativeTime } from '../../../core/dates/relativeTime'
 import Typography from '@mui/material/Typography'
 import { VoteButton } from '../components/VoteButton.tsx'
 import { useTranslation } from 'react-i18next'
@@ -61,9 +61,10 @@ export const VoteTextResultItem = ({
             </ResultVoteButton>
             <Right>
                 <DateText>
-                    {DateTime.fromJSDate(vote.updatedAt)
-                        .minus({ seconds: 1 })
-                        .toRelative()}
+                    {/* A second back: "1 second ago", never "in 0 seconds" */}
+                    {formatRelativeTime(
+                        new Date(vote.updatedAt.getTime() - 1000)
+                    )}
                     {isVoteFromUser ? ', ' + t('vote.yourVote') : ''}
                 </DateText>
                 <Typography

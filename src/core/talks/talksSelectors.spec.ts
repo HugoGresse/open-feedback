@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { Settings } from 'luxon'
+import { describe, expect, test } from 'vitest'
+import { useViewerTimeZone } from '../dates/viewerTimeZone.testUtils'
 import {
     getCurrentTalksGroupByTrackSelector,
     getExtendedSearchTalksSelector,
@@ -24,17 +24,10 @@ const TALKS: Talk[] = [
     talk('day2-late', '2026-06-28T23:59:00+02:00'),
 ]
 
-const originalZone = Settings.defaultZone
-
 describe.each(['Pacific/Honolulu', 'Asia/Tokyo', 'UTC'])(
     'viewer in %s',
     (viewerZone) => {
-        beforeEach(() => {
-            Settings.defaultZone = viewerZone
-        })
-        afterEach(() => {
-            Settings.defaultZone = originalZone
-        })
+        useViewerTimeZone(viewerZone)
 
         test('lists the event days', () => {
             expect(getTalksDatesSelector.resultFunc(TALKS)).toEqual([

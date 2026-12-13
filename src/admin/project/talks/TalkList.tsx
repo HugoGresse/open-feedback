@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../../store'
-import {
-    toEventDateTime,
-    toStoredDateTime,
-} from '../../../core/talks/talksUtils'
+import { toEventDateTime, toStoredDateTime } from './talkDateTime'
 import { TalkListItem } from './TalkListItem.tsx'
 import {
     getFilteredTalksSelector,

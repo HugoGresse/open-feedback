@@ -44,7 +44,7 @@ import {
     type VotedOnTalkAtLoad,
 } from './core/voteResultsVisibility'
 import { useQuery } from '../../utils/useQuery'
-import { useParams } from 'react-router'
+import { useParams } from 'wouter'
 
 export const Talk = () => {
     const { talkId } = useParams()

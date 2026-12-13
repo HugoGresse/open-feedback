@@ -1,19 +1,19 @@
-import { getDateFromStartTime, toEventDateTime } from './talksUtils'
+import { getDateFromStartTime } from './talksUtils'
+import { type EventDateTime, parseEventDateTime } from '../dates/eventDateTime'
 import { getProjectSelectedDateSelector } from '../../feedback/project/projectSelectors'
 import { getSpeakersListSelector } from '../speakers/speakerSelectors'
-import type { DateTime } from 'luxon'
 import { createAppSelector, type RootState } from '../../store'
 import type { Talk, TalksMap } from '../models'
 
 /** A talk with its start/end times parsed (null when missing). */
-export interface TalkWithLuxonTimes extends Talk {
-    startTimeLuxon: DateTime | null
-    endTimeLuxon: DateTime | null
+export interface TalkWithTimes extends Talk {
+    startTimeParsed: EventDateTime | null
+    endTimeParsed: EventDateTime | null
 }
 
 export interface TalksByTrack {
     track: string
-    talks: TalkWithLuxonTimes[]
+    talks: TalkWithTimes[]
 }
 
 export const getTalksSelector = (state: RootState) => state.talks
@@ -131,7 +131,7 @@ export const getCurrentTalksGroupByTrackSelector = createAppSelector(
             return []
         }
         const talksGroupByTrack = filteredTalks.reduce<
-            Record<string, TalkWithLuxonTimes[]>
+            Record<string, TalkWithTimes[]>
         >((acc, talk) => {
             // A talk without track is grouped under "undefined".
             const trackTitle = String(talk.trackTitle)
@@ -140,11 +140,11 @@ export const getCurrentTalksGroupByTrackSelector = createAppSelector(
             }
             acc[trackTitle].push({
                 ...talk,
-                startTimeLuxon: talk.startTime
-                    ? toEventDateTime(talk.startTime)
+                startTimeParsed: talk.startTime
+                    ? parseEventDateTime(talk.startTime)
                     : null,
-                endTimeLuxon: talk.endTime
-                    ? toEventDateTime(talk.endTime)
+                endTimeParsed: talk.endTime
+                    ? parseEventDateTime(talk.endTime)
                     : null,
             })
 
@@ -157,12 +157,12 @@ export const getCurrentTalksGroupByTrackSelector = createAppSelector(
                 acc.push({
                     track: track,
                     talks: talksGroupByTrack[track].sort((a, b) => {
-                        if (!a.startTimeLuxon || !b.startTimeLuxon) {
+                        if (!a.startTimeParsed || !b.startTimeParsed) {
                             return 0
                         }
                         return (
-                            a.startTimeLuxon.toMillis() -
-                            b.startTimeLuxon.toMillis()
+                            a.startTimeParsed.epochMilliseconds -
+                            b.startTimeParsed.epochMilliseconds
                         )
                     }),
                 })

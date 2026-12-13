@@ -20,7 +20,7 @@ import {
     listenForInvite,
     unsubscribeRealtimeInviteListener,
 } from './core/actions/inviteListener'
-import { useNavigate } from 'react-router'
+import { useNavigate } from '../../utils/router'
 import { useAppDispatch, useAppSelector } from '../../store'
 import { OFButton } from '../baseComponents/button/OFButton.tsx'
 import { useQuery } from '../../utils/useQuery'

@@ -32,7 +32,7 @@ import {
 } from '../core/actions/selectUnselectProject'
 import { getProject } from '../core/actions/getProject'
 import { NO_ORGANIZATION_FAKE_ID } from '../../organization/core/organizationConstants'
-import { useNavigate } from 'react-router'
+import { useNavigate } from '../../../utils/router'
 import type { WizardSetupType } from '../../../core/models'
 import type { EventData } from '../../../core/setupType/eventDataNormalization'
 import type { NewProjectData } from '../core/actions/newProject'

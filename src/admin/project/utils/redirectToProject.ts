@@ -1,4 +1,4 @@
-import type { NavigateFunction } from 'react-router'
+import type { NavigateFunction } from '../../../utils/router'
 import { ROUTE_EVENT_SEGMENT } from '../../RoutingMap'
 
 /**
