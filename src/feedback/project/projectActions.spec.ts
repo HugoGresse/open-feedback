@@ -289,7 +289,7 @@ describe('getVoteResult', () => {
         expect(firestore.unsubscribed).toEqual([results])
     })
 
-    it('takes over the prefetched listener for live results: one listener, no stale first snapshot', () => {
+    it('takes over the prefetched listener for live results: one listener, no stale first snapshot', async () => {
         openTalkPage()
         // Received before the talk page asks for them
         emit(results, { item: 3 })
@@ -308,7 +308,57 @@ describe('getVoteResult', () => {
         ])
         expect(listenerPaths()).toEqual([results])
         unsubscribe?.()
+        await flush()
         expect(firestore.unsubscribed).toEqual([results])
+    })
+
+    it('keeps one live listener across the two effect runs of React StrictMode', async () => {
+        openTalkPage()
+        emit(results, { item: 3 })
+        const dispatch = newDispatch()
+        const live = () => stateWith({ liveUserVotes: true })
+
+        // Mount, unmount, mount again in the same task
+        getVoteResult('t1')(asDispatch(dispatch), live, undefined)?.()
+        const unsubscribe = getVoteResult('t1')(
+            asDispatch(dispatch),
+            live,
+            undefined
+        )
+        await flush()
+        emit(results, { item: 4 })
+
+        expect(listenerPaths()).toEqual([results])
+        expect(firestore.unsubscribed).toEqual([])
+        expect(payloads(dispatch).at(-1)).toEqual({ id: 't1', item: 4 })
+        unsubscribe?.()
+        await flush()
+        expect(firestore.unsubscribed).toEqual([results])
+    })
+
+    it('reads the results once across the two effect runs of React StrictMode', async () => {
+        openTalkPage()
+        const dispatch = newDispatch()
+
+        getVoteResult('t1')(
+            asDispatch(dispatch),
+            () => stateWith({}),
+            undefined
+        )
+        getVoteResult('t1')(
+            asDispatch(dispatch),
+            () => stateWith({}),
+            undefined
+        )
+        emit(results, { item: 3 })
+        await flush()
+
+        expect(listenerPaths()).toEqual([results])
+        expect(readPaths()).not.toContain(results)
+        expect(payloads(dispatch)).toEqual([
+            { id: 't1', item: 3 },
+            { id: 't1', item: 3 },
+        ])
     })
 
     it('listens on its own without a prefetched listener', () => {

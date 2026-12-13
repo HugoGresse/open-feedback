@@ -23,6 +23,8 @@ export class VoteResultListener {
     private snapshot: DocumentSnapshot | null = null
     private error: FirestoreError | null = null
     private observer: VoteResultObserver | null = null
+    private firstResult: Promise<DocumentSnapshot> | null = null
+    private stopTimer: ReturnType<typeof setTimeout> | undefined
     private readonly unsubscribe: () => void
 
     constructor(private readonly ref: DocumentReference) {
@@ -39,23 +41,36 @@ export class VoteResultListener {
         )
     }
 
-    /** Live results: returns the function that stops them. */
+    /**
+     * Live results: returns the function that releases them. The listener
+     * stops a moment after, unless observed again meanwhile, as when React
+     * StrictMode runs the effect of the talk page twice in development: a
+     * new listener would deliver, after the page is ready, its first
+     * snapshot.
+     */
     observe(observer: VoteResultObserver): () => void {
+        clearTimeout(this.stopTimer)
         this.observer = observer
         if (this.error) {
             observer.error(this.error)
         } else if (this.snapshot) {
             observer.next(this.snapshot)
         }
-        return this.stop
+        return this.release
+    }
+
+    private release = () => {
+        this.observer = null
+        this.stopTimer = setTimeout(this.stop)
     }
 
     /**
-     * The results read once, as getDoc does: a snapshot from the cache
-     * only (offline) gives way to getDoc, which fails then.
+     * The results read once, as getDoc does, the same for every call: a
+     * snapshot from the cache only (offline) gives way to getDoc, which
+     * fails then.
      */
     first(): Promise<DocumentSnapshot> {
-        return new Promise((resolve, reject) => {
+        this.firstResult ??= new Promise((resolve, reject) => {
             this.observe({
                 next: (snapshot) => {
                     this.stop()
@@ -71,9 +86,11 @@ export class VoteResultListener {
                 },
             })
         })
+        return this.firstResult
     }
 
     stop = () => {
+        clearTimeout(this.stopTimer)
         this.observer = null
         this.unsubscribe()
     }
@@ -95,17 +112,25 @@ export const prefetchVoteResult = (
     prefetched = { projectId, talkId, listener: new VoteResultListener(ref) }
 }
 
-/** The prefetched listener of this talk, once; null for another talk. */
+/**
+ * The prefetched listener of this talk; null for another talk. It stays
+ * available until the next task, for the second run of the effect of the
+ * talk page under React StrictMode.
+ */
 export const takePrefetchedVoteResult = (
     projectId: string,
     talkId: string
 ): VoteResultListener | null => {
     const taken = prefetched
-    prefetched = null
     if (taken?.projectId === projectId && taken.talkId === talkId) {
+        setTimeout(() => {
+            if (prefetched === taken) {
+                prefetched = null
+            }
+        })
         return taken.listener
     }
-    taken?.listener.stop()
+    discardPrefetchedVoteResult()
     return null
 }
 
