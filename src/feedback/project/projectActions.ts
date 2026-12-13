@@ -25,6 +25,11 @@ import {
     setProjectApi,
 } from '../../core/setupType/projectApi'
 import { OpenfeedbackApi } from '../../core/setupType/openfeedback/OpefeedbackApi'
+import {
+    discardPrefetchedVoteResult,
+    prefetchVoteResult,
+    takePrefetchedVoteResult,
+} from './prefetchedVoteResult'
 import type {
     AggregatedTalkVotes,
     AggregatedTextVotes,
@@ -41,21 +46,6 @@ const voteResultDoc = (projectId: string, talkId: string) =>
         'sessionVotes',
         talkId
     )
-
-// The vote results of the talk of a talk page, read alongside the project
-let prefetchedVoteResult: {
-    projectId: string
-    talkId: string
-    read: Promise<DocumentSnapshot>
-} | null = null
-
-const takePrefetchedVoteResult = (projectId: string, talkId: string) => {
-    const prefetched = prefetchedVoteResult
-    prefetchedVoteResult = null
-    return prefetched?.projectId === projectId && prefetched.talkId === talkId
-        ? prefetched.read
-        : null
-}
 
 /** Where the feedback app is opened: a talk page has a talkId. */
 export interface VoterPage {
@@ -88,7 +78,7 @@ export const getProject =
                 projectId,
                 doc(fireStoreMainInstance, 'projects', projectId),
                 (project) => initProjectApi(project.setupType, project)
-            )
+            ).then(() => {})
         }
         const { talkId } = voterPage
         const key = `${projectId}/${talkId ?? ''}`
@@ -100,10 +90,11 @@ export const getProject =
         const openfeedbackApi = new OpenfeedbackApi(projectId, firestore)
         openfeedbackApi.prefetch({ talkId })
         if (talkId) {
-            const read = getDoc(voteResultDoc(projectId, talkId))
-            // getVoteResult reports the errors
-            read.catch(() => {})
-            prefetchedVoteResult = { projectId, talkId, read }
+            prefetchVoteResult(
+                projectId,
+                talkId,
+                voteResultDoc(projectId, talkId)
+            )
         }
         const promise = readProject(
             dispatch,
@@ -116,11 +107,18 @@ export const getProject =
                     initProjectApi(project.setupType, project)
                 }
             }
-        ).finally(() => {
-            if (voterPageLoad?.promise === promise) {
-                voterPageLoad = null
-            }
-        })
+        )
+            .then((found) => {
+                if (!found) {
+                    // No talk page to take the vote results listener
+                    discardPrefetchedVoteResult()
+                }
+            })
+            .finally(() => {
+                if (voterPageLoad?.promise === promise) {
+                    voterPageLoad = null
+                }
+            })
         voterPageLoad = { key, promise }
         return promise
     }
@@ -130,7 +128,7 @@ const readProject = (
     projectId: string,
     projectRef: DocumentReference,
     initApi: (project: Project) => void
-): Promise<void> =>
+): Promise<boolean> =>
     getDoc(projectRef)
         .then((projectSnapshot) => {
             if (projectSnapshot.exists()) {
@@ -151,19 +149,20 @@ const readProject = (
                     type: GET_PROJECT_SUCCESS,
                     payload: project,
                 })
-            } else {
-                dispatch({
-                    type: GET_PROJECT_ERROR,
-                    payload:
-                        'Unknown project id, probably some copy-past issue?',
-                })
+                return true
             }
+            dispatch({
+                type: GET_PROJECT_ERROR,
+                payload: 'Unknown project id, probably some copy-past issue?',
+            })
+            return false
         })
         .catch((err: Error) => {
             dispatch({
                 type: GET_PROJECT_ERROR,
                 payload: err.toString(),
             })
+            return false
         })
 
 export const setSelectedDate = (date: string): ProjectAction => ({
@@ -243,33 +242,13 @@ export const getVoteResult =
         const prefetched = takePrefetchedVoteResult(projectId, talkId)
 
         if (isLiveUserVotesSelector(getState())) {
-            // The prefetched results show until the first live ones, which
-            // are as recent or more
-            let hasLiveVotes = false
-            prefetched
-                ?.then((snapshot) => {
-                    if (!hasLiveVotes) {
-                        onNewVotes(snapshot)
-                    }
-                })
-                .catch(() => {})
-            const unsubscribe = onSnapshot(
-                voteResult,
-                (snapshot) => {
-                    hasLiveVotes = true
-                    onNewVotes(snapshot)
-                },
-                onError
-            )
-            return () => {
-                hasLiveVotes = true
-                unsubscribe()
-            }
-        } else {
-            ;(prefetched?.catch(() => getDoc(voteResult)) ?? getDoc(voteResult))
-                .then(onNewVotes)
-                .catch(onError)
+            return prefetched
+                ? prefetched.observe({ next: onNewVotes, error: onError })
+                : onSnapshot(voteResult, onNewVotes, onError)
         }
+        ;(prefetched ? prefetched.first() : getDoc(voteResult))
+            .then(onNewVotes)
+            .catch(onError)
     }
 
 const getVoteLabelInClosestLanguage = (

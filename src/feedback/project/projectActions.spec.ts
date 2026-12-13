@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppDispatch, RootState } from '../../store'
 
 // A Firestore reference is its path. getDoc resolves when the test resolves
-// it, onSnapshot calls back when the test emits on the path.
+// it, onSnapshot calls back when the test emits on the path (emit()).
 const firestore = vi.hoisted(() => {
     type Deferred = {
         path: string
@@ -11,12 +11,21 @@ const firestore = vi.hoisted(() => {
     }
     return {
         reads: [] as Deferred[],
-        listeners: new Map<string, (snapshot: unknown) => void>(),
+        listeners: [] as {
+            path: string
+            next: (snapshot: unknown) => void
+            error: (error: Error) => void
+        }[],
         unsubscribed: [] as string[],
     }
 })
-const snapshot = (path: string, data: object | undefined) => ({
+const snapshot = (
+    path: string,
+    data: object | undefined,
+    fromCache = false
+) => ({
     id: path.split('/').pop(),
+    metadata: { fromCache },
     exists: () => data !== undefined,
     data: () => data,
     forEach: () => {},
@@ -46,8 +55,12 @@ vi.mock('firebase/firestore', () => ({
                 reject,
             })
         }),
-    onSnapshot: (path: string, onNext: (snapshot: unknown) => void) => {
-        firestore.listeners.set(path, onNext)
+    onSnapshot: (
+        path: string,
+        next: (snapshot: unknown) => void,
+        error: (error: Error) => void
+    ) => {
+        firestore.listeners.push({ path, next, error })
         return () => firestore.unsubscribed.push(path)
     },
 }))
@@ -65,6 +78,12 @@ const read = (path: string) => {
     return found
 }
 const readPaths = () => firestore.reads.map((r) => r.path)
+const listenerPaths = () => firestore.listeners.map((l) => l.path)
+const emit = (path: string, data: object | undefined, fromCache = false) => {
+    for (const listener of firestore.listeners.filter((l) => l.path === path)) {
+        listener.next(snapshot(path, data, fromCache))
+    }
+}
 const flush = () => new Promise((resolve) => setTimeout(resolve))
 
 type Action = { payload?: unknown }
@@ -82,7 +101,7 @@ beforeEach(async () => {
     ;({ getProject, getVoteResult } = await import('./projectActions'))
     projectApiModule = await import('../../core/setupType/projectApi')
     firestore.reads = []
-    firestore.listeners.clear()
+    firestore.listeners = []
     firestore.unsubscribed = []
 })
 
@@ -113,8 +132,22 @@ describe('getProject', () => {
         expect(readPaths()).toEqual([
             'public/projects/p1/talks/t1',
             'public/projects/p1/speakers',
-            'public/projects/p1/sessionVotes/t1',
             'public/projects/p1',
+        ])
+        expect(listenerPaths()).toEqual(['public/projects/p1/sessionVotes/t1'])
+    })
+
+    it('stops the vote results listener when the project does not exist', async () => {
+        const loaded = getProject('p1', { talkId: 't1' })(
+            asDispatch(newDispatch()),
+            () => ({}) as RootState,
+            undefined
+        )
+        read('public/projects/p1').resolve(undefined)
+        await loaded
+
+        expect(firestore.unsubscribed).toEqual([
+            'public/projects/p1/sessionVotes/t1',
         ])
     })
 
@@ -139,7 +172,7 @@ describe('getProject', () => {
             t1: { id: 't1', title: 'First' },
         })
         // No read made again
-        expect(readPaths()).toHaveLength(4)
+        expect(readPaths()).toHaveLength(3)
     })
 
     it('reads the talks of another setupType from its own source', async () => {
@@ -199,17 +232,17 @@ describe('getProject', () => {
 describe('getVoteResult', () => {
     const results = 'public/projects/p1/sessionVotes/t1'
 
-    const openTalkPage = () => {
+    const openTalkPage = () =>
         getProject('p1', { talkId: 't1' })(
             asDispatch(newDispatch()),
             () => ({}) as RootState,
             undefined
         )
-        return read(results)
-    }
+    const payloads = (dispatch: ReturnType<typeof newDispatch>) =>
+        dispatch.mock.calls.map(([action]) => action.payload)
 
-    it('takes over the prefetched results without reading them again', async () => {
-        const prefetched = openTalkPage()
+    it('reads the results once from the prefetched listener, then stops it', async () => {
+        openTalkPage()
         const dispatch = newDispatch()
 
         getVoteResult('t1')(
@@ -217,17 +250,17 @@ describe('getVoteResult', () => {
             () => stateWith({}),
             undefined
         )
-        prefetched.resolve({ item: 3 })
+        emit(results, { item: 3 })
         await flush()
 
-        expect(dispatch).toHaveBeenCalledWith(
-            expect.objectContaining({ payload: { id: 't1', item: 3 } })
-        )
-        expect(readPaths().filter((path) => path === results)).toHaveLength(1)
+        expect(payloads(dispatch)).toEqual([{ id: 't1', item: 3 }])
+        expect(listenerPaths()).toEqual([results])
+        expect(readPaths()).not.toContain(results)
+        expect(firestore.unsubscribed).toEqual([results])
     })
 
-    it('reads the results again when the prefetch failed', async () => {
-        const prefetched = openTalkPage()
+    it('reads from the server when the prefetched listener only has the cache (offline)', async () => {
+        openTalkPage()
         const dispatch = newDispatch()
 
         getVoteResult('t1')(
@@ -235,15 +268,12 @@ describe('getVoteResult', () => {
             () => stateWith({}),
             undefined
         )
-        prefetched.reject(new Error('offline'))
+        emit(results, undefined, true)
         await flush()
-        firestore.reads.at(-1)!.resolve({ item: 1 })
+        read(results).resolve({ item: 1 })
         await flush()
 
-        expect(readPaths().filter((path) => path === results)).toHaveLength(2)
-        expect(dispatch).toHaveBeenCalledWith(
-            expect.objectContaining({ payload: { id: 't1', item: 1 } })
-        )
+        expect(payloads(dispatch)).toEqual([{ id: 't1', item: 1 }])
     })
 
     it('reads the results of another talk than the prefetched one', () => {
@@ -255,10 +285,14 @@ describe('getVoteResult', () => {
         )
 
         expect(readPaths()).toContain('public/projects/p1/sessionVotes/t2')
+        // The listener of t1 is not left running
+        expect(firestore.unsubscribed).toEqual([results])
     })
 
-    it('shows the prefetched results until the live ones arrive', async () => {
-        const prefetched = openTalkPage()
+    it('takes over the prefetched listener for live results: one listener, no stale first snapshot', () => {
+        openTalkPage()
+        // Received before the talk page asks for them
+        emit(results, { item: 3 })
         const dispatch = newDispatch()
 
         const unsubscribe = getVoteResult('t1')(
@@ -266,33 +300,26 @@ describe('getVoteResult', () => {
             () => stateWith({ liveUserVotes: true }),
             undefined
         )
-        prefetched.resolve({ item: 3 })
-        await flush()
-        firestore.listeners.get(results)!(snapshot(results, { item: 4 }))
+        emit(results, { item: 4 })
 
-        expect(dispatch.mock.calls.map(([action]) => action.payload)).toEqual([
+        expect(payloads(dispatch)).toEqual([
             { id: 't1', item: 3 },
             { id: 't1', item: 4 },
         ])
+        expect(listenerPaths()).toEqual([results])
         unsubscribe?.()
         expect(firestore.unsubscribed).toEqual([results])
     })
 
-    it('ignores prefetched results older than the live ones', async () => {
-        const prefetched = openTalkPage()
+    it('listens on its own without a prefetched listener', () => {
         const dispatch = newDispatch()
-
         getVoteResult('t1')(
             asDispatch(dispatch),
             () => stateWith({ liveUserVotes: true }),
             undefined
         )
-        firestore.listeners.get(results)!(snapshot(results, { item: 4 }))
-        prefetched.resolve({ item: 3 })
-        await flush()
+        emit(results, { item: 2 })
 
-        expect(dispatch.mock.calls.map(([action]) => action.payload)).toEqual([
-            { id: 't1', item: 4 },
-        ])
+        expect(payloads(dispatch)).toEqual([{ id: 't1', item: 2 }])
     })
 })
