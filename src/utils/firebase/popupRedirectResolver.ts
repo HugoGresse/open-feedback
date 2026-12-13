@@ -23,6 +23,8 @@ type ResolverClass = new () => object
  * `_shouldInitProactively` is internal to Firebase Auth:
  * popupRedirectResolver.spec.ts fails when a Firebase release renames it.
  */
+let resolverWithoutEarlyStart: PopupRedirectResolver | null = null
+
 export const popupRedirectResolver = ({
     signInPage,
 }: {
@@ -31,14 +33,19 @@ export const popupRedirectResolver = ({
     if (signInPage) {
         return browserPopupRedirectResolver
     }
-    // Declared here: outside a browser, Firebase Auth exports no resolver
-    // class to extend.
-    class ResolverWithoutEarlyStart extends (browserPopupRedirectResolver as unknown as ResolverClass) {
-        get _shouldInitProactively() {
-            return false
+    // Declared on first use: outside a browser, Firebase Auth exports no
+    // resolver class to extend. One class, as initializeAuth compares its
+    // options when called again (a hot reload of firebase.ts).
+    if (!resolverWithoutEarlyStart) {
+        class ResolverWithoutEarlyStart extends (browserPopupRedirectResolver as unknown as ResolverClass) {
+            get _shouldInitProactively() {
+                return false
+            }
         }
+        resolverWithoutEarlyStart =
+            ResolverWithoutEarlyStart as unknown as PopupRedirectResolver
     }
-    return ResolverWithoutEarlyStart as unknown as PopupRedirectResolver
+    return resolverWithoutEarlyStart
 }
 
 /**
@@ -47,6 +54,7 @@ export const popupRedirectResolver = ({
  * project (`/:projectId/...`, see App.tsx) never do.
  */
 export const isSignInPage = (pathname: string): boolean => {
-    const firstSegment = pathname.split('/')[1] ?? ''
+    // Routes match whatever the case (React Router)
+    const firstSegment = (pathname.split('/')[1] ?? '').toLowerCase()
     return ['', 'admin', 'superadmin'].includes(firstSegment)
 }

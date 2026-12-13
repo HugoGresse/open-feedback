@@ -5,25 +5,23 @@ type ContainerProps = {
     width: string
     height: string | number
     maxWidth: string | undefined
-    appearDelayed: boolean
 }
 
-const Container = styled('div', {
-    shouldForwardProp: (prop) => prop !== 'appearDelayed',
-})(({ theme, width, height, maxWidth, appearDelayed }: ContainerProps) => {
+const Container = styled(
+    'div',
+    {}
+)(({ theme, width, height, maxWidth }: ContainerProps) => {
     return {
         textAlign: 'center',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: 'column',
-        ...(appearDelayed && {
-            opacity: 0,
-            transition: 'all 1s ease-in',
-            animation: '1s appearDelayed',
-            animationDelay: '500ms',
-            animationFillMode: 'forwards',
-        }),
+        opacity: 0,
+        transition: 'all 1s ease-in',
+        animation: '1s appearDelayed',
+        animationDelay: '500ms',
+        animationFillMode: 'forwards',
         width: width,
         height: height,
         maxWidth: maxWidth,
@@ -61,7 +59,7 @@ export const LoaderMatchParent = ({
             height={height}
             width={width}
             maxWidth={maxWidth}
-            appearDelayed={appearDelayed}
+            sx={appearDelayed ? undefined : { opacity: 1, animation: 'none' }}
         >
             <CircularProgress style={style} aria-label={t('common.loading')} />
         </Container>

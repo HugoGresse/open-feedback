@@ -44,7 +44,6 @@ export const SpeakerItem = ({
             <Avatar
                 src={photoUrl}
                 alt={`${t('speakerAvatar')} ${name}`}
-                slotProps={{ img: { loading: 'lazy' } }}
                 sx={{
                     marginRight: '13px',
                     height: isSmall ? '20px' : '40px',

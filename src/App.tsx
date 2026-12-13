@@ -1,5 +1,4 @@
 import { Route, BrowserRouter as Router, Routes } from 'react-router-dom'
-import './App.css'
 
 import { Page404 } from './Page404.tsx'
 import { FeedbackApp } from './feedback/FeedbackApp.tsx'

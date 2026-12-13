@@ -9,7 +9,10 @@ const SuperAdminApp = lazy(() =>
 
 export const SuspendedSuperAdminApp = () => {
     return (
-        <Suspense fallback={<LoaderMatchParent />}>
+        <Suspense
+            // Takes over the loader of index.html, at the same place
+            fallback={<LoaderMatchParent height="90vh" appearDelayed={false} />}
+        >
             <SuperAdminApp />
         </Suspense>
     )

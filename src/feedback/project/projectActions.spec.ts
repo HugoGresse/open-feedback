@@ -52,8 +52,10 @@ vi.mock('firebase/firestore', () => ({
     },
 }))
 
-const { getProject, getVoteResult } = await import('./projectActions')
-const projectApiModule = await import('../../core/setupType/projectApi')
+// The actions keep the voter page load and its prefetched reads in their
+// module: a fresh one per test
+let { getProject, getVoteResult } = await import('./projectActions')
+let projectApiModule = await import('../../core/setupType/projectApi')
 
 const read = (path: string) => {
     const found = firestore.reads.find((r) => r.path === path)
@@ -75,7 +77,10 @@ const stateWith = (project: object) =>
         project: { project: { id: 'p1', ...project } },
     }) as unknown as RootState
 
-beforeEach(() => {
+beforeEach(async () => {
+    vi.resetModules()
+    ;({ getProject, getVoteResult } = await import('./projectActions'))
+    projectApiModule = await import('../../core/setupType/projectApi')
     firestore.reads = []
     firestore.listeners.clear()
     firestore.unsubscribed = []
@@ -84,7 +89,7 @@ beforeEach(() => {
 describe('getProject', () => {
     it('reads the talks and speakers of a talk list alongside the project', () => {
         const dispatch = newDispatch()
-        getProject('p1')(
+        getProject('p1', {})(
             asDispatch(dispatch),
             () => ({}) as RootState,
             undefined
@@ -99,7 +104,7 @@ describe('getProject', () => {
 
     it('reads the talk, its vote results and the speakers of a talk page alongside the project', () => {
         const dispatch = newDispatch()
-        getProject('p1', 't1')(
+        getProject('p1', { talkId: 't1' })(
             asDispatch(dispatch),
             () => ({}) as RootState,
             undefined
@@ -115,7 +120,7 @@ describe('getProject', () => {
 
     it('keeps the prefetched reads for an openfeedbackv1 project', async () => {
         const dispatch = newDispatch()
-        const loaded = getProject('p1', 't1')(
+        const loaded = getProject('p1', { talkId: 't1' })(
             asDispatch(dispatch),
             () => ({}) as RootState,
             undefined
@@ -139,7 +144,7 @@ describe('getProject', () => {
 
     it('reads the talks of another setupType from its own source', async () => {
         const dispatch = newDispatch()
-        const loaded = getProject('p1')(
+        const loaded = getProject('p1', {})(
             asDispatch(dispatch),
             () => ({}) as RootState,
             undefined
@@ -152,13 +157,50 @@ describe('getProject', () => {
 
         expect(projectApiModule.projectApi.constructor.name).toBe('JsonUrlApi')
     })
+
+    it('shares one load between the two effect runs of React StrictMode', () => {
+        const dispatch = newDispatch()
+        const first = getProject('p1', {})(
+            asDispatch(dispatch),
+            () => ({}) as RootState,
+            undefined
+        )
+        const second = getProject('p1', {})(
+            asDispatch(dispatch),
+            () => ({}) as RootState,
+            undefined
+        )
+
+        expect(second).toBe(first)
+        expect(readPaths()).toHaveLength(3)
+    })
+
+    it('keeps the admin dashboard on the signed-in instance, without prefetching', async () => {
+        const dispatch = newDispatch()
+        const loaded = getProject('p1')(
+            asDispatch(dispatch),
+            () => ({}) as RootState,
+            undefined
+        )
+        expect(readPaths()).toEqual(['main/projects/p1'])
+
+        read('main/projects/p1').resolve({ setupType: 'openfeedbackv1' })
+        await loaded
+
+        // The admin adds and edits talks through this API
+        projectApiModule.projectApi.getTalks()
+        expect(readPaths()).toEqual([
+            'main/projects/p1',
+            'main/projects/p1/talks',
+        ])
+    })
 })
 
 describe('getVoteResult', () => {
     const results = 'public/projects/p1/sessionVotes/t1'
 
     const openTalkPage = () => {
-        getProject('p1', 't1')(
+        getProject('p1', { talkId: 't1' })(
             asDispatch(newDispatch()),
             () => ({}) as RootState,
             undefined

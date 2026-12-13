@@ -1,4 +1,5 @@
 import {
+    type DocumentReference,
     type DocumentSnapshot,
     doc,
     type FirestoreError,
@@ -13,7 +14,10 @@ import {
     type ProjectAction,
     SET_SELECTED_DATE,
 } from './projectActionTypes'
-import { getPublicReadsFirestore } from '../../firebase.ts'
+import {
+    fireStoreMainInstance,
+    getPublicReadsFirestore,
+} from '../../firebase.ts'
 import { getProjectSelector, isLiveUserVotesSelector } from './projectSelectors'
 import {
     initProjectApi,
@@ -27,7 +31,7 @@ import type {
     Project,
     VoteItem,
 } from '../../core/models'
-import type { AppThunk } from '../../store'
+import type { AppDispatch, AppThunk } from '../../store'
 
 const voteResultDoc = (projectId: string, talkId: string) =>
     doc(
@@ -53,17 +57,45 @@ const takePrefetchedVoteResult = (projectId: string, talkId: string) => {
         : null
 }
 
+/** Where the feedback app is opened: a talk page has a talkId. */
+export interface VoterPage {
+    talkId?: string
+}
+
+// The load of a voter page in progress. React StrictMode runs the effect of
+// AppLayout twice in development: both share one load, so that the API
+// installed is the one whose prefetched reads the page takes.
+let voterPageLoad: { key: string; promise: Promise<void> } | null = null
+
 /**
- * Loads the project, and with it what its page shows first: the talks, or
- * the talk of a talk page, its vote results, and the speakers. Most projects
- * keep their talks and speakers in Firestore (openfeedbackv1), so they are
- * read alongside the project instead of after it; a project of another
- * setupType reads them from its own source, the Firestore reads (empty
- * collections, one read each) going unused.
+ * Loads the project. On a voter page, also what the page shows first: the
+ * talks, or the talk of a talk page, its vote results, and the speakers.
+ * Most projects keep their talks and speakers in Firestore (openfeedbackv1),
+ * so they are read alongside the project instead of after it, on the
+ * Firestore instance without Auth; a project of another setupType reads them
+ * from its own source, the Firestore reads (empty collections, one read
+ * each) going unused.
+ *
+ * The admin dashboard loads the project too (no voterPage): its project API
+ * writes, so it stays on the signed-in instance, without prefetching.
  */
 export const getProject =
-    (projectId: string, talkId?: string): AppThunk<Promise<void>> =>
+    (projectId: string, voterPage?: VoterPage): AppThunk<Promise<void>> =>
     (dispatch) => {
+        if (!voterPage) {
+            return readProject(
+                dispatch,
+                projectId,
+                doc(fireStoreMainInstance, 'projects', projectId),
+                (project) => initProjectApi(project.setupType, project)
+            )
+        }
+        const { talkId } = voterPage
+        const key = `${projectId}/${talkId ?? ''}`
+        if (voterPageLoad?.key === key) {
+            return voterPageLoad.promise
+        }
+
         const firestore = getPublicReadsFirestore()
         const openfeedbackApi = new OpenfeedbackApi(projectId, firestore)
         openfeedbackApi.prefetch({ talkId })
@@ -73,45 +105,66 @@ export const getProject =
             read.catch(() => {})
             prefetchedVoteResult = { projectId, talkId, read }
         }
-        return getDoc(doc(firestore, 'projects', projectId))
-            .then((projectSnapshot) => {
-                if (projectSnapshot.exists()) {
-                    // Firestore boundary: the document is a project.
-                    const project = projectSnapshot.data() as Project
-                    project.id = projectId
-                    project.voteItems = getVoteLabelInClosestLanguage(
-                        project.voteItems,
-                        navigator.language ||
-                            // Legacy IE property, missing from the DOM typings.
-                            (navigator as Navigator & { userLanguage?: string })
-                                .userLanguage
-                    )
-
-                    if (project.setupType === PROJECT_TYPE_OPENFEEDBACK) {
-                        setProjectApi(openfeedbackApi)
-                    } else {
-                        initProjectApi(project.setupType, project)
-                    }
-
-                    dispatch({
-                        type: GET_PROJECT_SUCCESS,
-                        payload: project,
-                    })
+        const promise = readProject(
+            dispatch,
+            projectId,
+            doc(firestore, 'projects', projectId),
+            (project) => {
+                if (project.setupType === PROJECT_TYPE_OPENFEEDBACK) {
+                    setProjectApi(openfeedbackApi)
                 } else {
-                    dispatch({
-                        type: GET_PROJECT_ERROR,
-                        payload:
-                            'Unknown project id, probably some copy-past issue?',
-                    })
+                    initProjectApi(project.setupType, project)
                 }
-            })
-            .catch((err: Error) => {
+            }
+        ).finally(() => {
+            if (voterPageLoad?.promise === promise) {
+                voterPageLoad = null
+            }
+        })
+        voterPageLoad = { key, promise }
+        return promise
+    }
+
+const readProject = (
+    dispatch: AppDispatch,
+    projectId: string,
+    projectRef: DocumentReference,
+    initApi: (project: Project) => void
+): Promise<void> =>
+    getDoc(projectRef)
+        .then((projectSnapshot) => {
+            if (projectSnapshot.exists()) {
+                // Firestore boundary: the document is a project.
+                const project = projectSnapshot.data() as Project
+                project.id = projectId
+                project.voteItems = getVoteLabelInClosestLanguage(
+                    project.voteItems,
+                    navigator.language ||
+                        // Legacy IE property, missing from the DOM typings.
+                        (navigator as Navigator & { userLanguage?: string })
+                            .userLanguage
+                )
+
+                initApi(project)
+
+                dispatch({
+                    type: GET_PROJECT_SUCCESS,
+                    payload: project,
+                })
+            } else {
                 dispatch({
                     type: GET_PROJECT_ERROR,
-                    payload: err.toString(),
+                    payload:
+                        'Unknown project id, probably some copy-past issue?',
                 })
+            }
+        })
+        .catch((err: Error) => {
+            dispatch({
+                type: GET_PROJECT_ERROR,
+                payload: err.toString(),
             })
-    }
+        })
 
 export const setSelectedDate = (date: string): ProjectAction => ({
     type: SET_SELECTED_DATE,

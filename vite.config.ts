@@ -8,10 +8,11 @@ import { visualizer } from 'rollup-plugin-visualizer'
 const analyze = process.env.ANALYZE === 'true'
 
 /**
- * The stylesheet of index.html holds the body font and the @font-face rules
- * of Roboto (font-display: swap), nothing the loader of index.html needs (its
- * style is inline): it loads without holding back the first paint, which
- * would otherwise wait for it behind the JavaScript downloading alongside.
+ * The stylesheet of index.html holds the @font-face rules of Roboto
+ * (font-display: swap) and nothing else: the base style and the loader are
+ * inline in index.html. It loads without holding back the first paint,
+ * which would otherwise wait for it behind the JavaScript downloading
+ * alongside.
  */
 const nonBlockingStylesheet = (): Plugin => ({
     name: 'non-blocking-stylesheet',
@@ -23,15 +24,16 @@ const nonBlockingStylesheet = (): Plugin => ({
             if (path !== '/index.html') {
                 return html
             }
-            const stylesheet =
-                /<link rel="stylesheet" crossorigin href="([^"]+\.css)">/
-            if (!stylesheet.test(html)) {
+            const stylesheets =
+                /<link rel="stylesheet" crossorigin href="([^"]+\.css)">/g
+            const count = html.match(stylesheets)?.length ?? 0
+            if (count !== 1) {
                 throw new Error(
-                    'non-blocking-stylesheet: the stylesheet link of index.html changed'
+                    `non-blocking-stylesheet: expected the one stylesheet link of index.html, found ${count}`
                 )
             }
             return html.replace(
-                stylesheet,
+                stylesheets,
                 `<link rel="stylesheet" crossorigin href="$1" media="print" onload="this.media='all'">`
             )
         },

@@ -39,6 +39,12 @@ describe('popupRedirectResolver', () => {
             auth.BrowserResolver.prototype._openPopup
         )
     })
+
+    it('is the same class each time, as initializeAuth compares its options', () => {
+        expect(popupRedirectResolver({ signInPage: false })).toBe(
+            popupRedirectResolver({ signInPage: false })
+        )
+    })
 })
 
 describe('isSignInPage', () => {
@@ -50,6 +56,8 @@ describe('isSignInPage', () => {
         ['/testprojectid', false],
         ['/testprojectid/2019-06-28', false],
         ['/testprojectid/2019-06-28/talkId', false],
+        ['/Admin/', true],
+        ['/SuperAdmin/', true],
         ['/administrator', false],
     ])('%s: %s', (pathname, expected) => {
         expect(isSignInPage(pathname)).toBe(expected)
