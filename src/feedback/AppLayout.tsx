@@ -65,15 +65,20 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         }
     }, [dispatch, isLoggedIn, project])
 
+    // The project and the talks are readable by anyone: the anonymous
+    // sign-in, only needed for the user votes, runs alongside.
+    useEffect(() => {
+        dispatch(signIn())
+    }, [dispatch])
+
     useEffect(() => {
         if (!project) {
             // The feedback app is mounted under /:projectId
-            dispatch(getProject(routerParams.projectId!))
+            dispatch(getProject(routerParams.projectId!, routerParams.talkId))
         } else {
             document.title = project.name + ' - Feedback'
             // A missing favicon keeps setting "undefined", as before typing
             setFavicon(project.favicon!)
-            dispatch(signIn())
         }
     }, [routerParams.projectId, project, dispatch])
 
@@ -128,7 +133,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                         <Layout> {children}</Layout>
                     </Box>
                 ) : (
-                    <LoaderMatchParent height="90vh" />
+                    // Where index.html shows its loader, until the project loads
+                    <LoaderMatchParent height="90vh" appearDelayed={false} />
                 )}
                 <Footer />
             </Box>

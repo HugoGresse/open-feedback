@@ -13,9 +13,14 @@ import {
     type ProjectAction,
     SET_SELECTED_DATE,
 } from './projectActionTypes'
-import { fireStoreMainInstance } from '../../firebase.ts'
+import { getPublicReadsFirestore } from '../../firebase.ts'
 import { getProjectSelector, isLiveUserVotesSelector } from './projectSelectors'
-import { initProjectApi } from '../../core/setupType/projectApi'
+import {
+    initProjectApi,
+    PROJECT_TYPE_OPENFEEDBACK,
+    setProjectApi,
+} from '../../core/setupType/projectApi'
+import { OpenfeedbackApi } from '../../core/setupType/openfeedback/OpefeedbackApi'
 import type {
     AggregatedTalkVotes,
     AggregatedTextVotes,
@@ -24,10 +29,51 @@ import type {
 } from '../../core/models'
 import type { AppThunk } from '../../store'
 
+const voteResultDoc = (projectId: string, talkId: string) =>
+    doc(
+        getPublicReadsFirestore(),
+        'projects',
+        projectId,
+        'sessionVotes',
+        talkId
+    )
+
+// The vote results of the talk of a talk page, read alongside the project
+let prefetchedVoteResult: {
+    projectId: string
+    talkId: string
+    read: Promise<DocumentSnapshot>
+} | null = null
+
+const takePrefetchedVoteResult = (projectId: string, talkId: string) => {
+    const prefetched = prefetchedVoteResult
+    prefetchedVoteResult = null
+    return prefetched?.projectId === projectId && prefetched.talkId === talkId
+        ? prefetched.read
+        : null
+}
+
+/**
+ * Loads the project, and with it what its page shows first: the talks, or
+ * the talk of a talk page, its vote results, and the speakers. Most projects
+ * keep their talks and speakers in Firestore (openfeedbackv1), so they are
+ * read alongside the project instead of after it; a project of another
+ * setupType reads them from its own source, the Firestore reads (empty
+ * collections, one read each) going unused.
+ */
 export const getProject =
-    (projectId: string): AppThunk<Promise<void>> =>
+    (projectId: string, talkId?: string): AppThunk<Promise<void>> =>
     (dispatch) => {
-        return getDoc(doc(fireStoreMainInstance, 'projects', projectId))
+        const firestore = getPublicReadsFirestore()
+        const openfeedbackApi = new OpenfeedbackApi(projectId, firestore)
+        openfeedbackApi.prefetch({ talkId })
+        if (talkId) {
+            const read = getDoc(voteResultDoc(projectId, talkId))
+            // getVoteResult reports the errors
+            read.catch(() => {})
+            prefetchedVoteResult = { projectId, talkId, read }
+        }
+        return getDoc(doc(firestore, 'projects', projectId))
             .then((projectSnapshot) => {
                 if (projectSnapshot.exists()) {
                     // Firestore boundary: the document is a project.
@@ -41,7 +87,11 @@ export const getProject =
                                 .userLanguage
                     )
 
-                    initProjectApi(project.setupType, project)
+                    if (project.setupType === PROJECT_TYPE_OPENFEEDBACK) {
+                        setProjectApi(openfeedbackApi)
+                    } else {
+                        initProjectApi(project.setupType, project)
+                    }
 
                     dispatch({
                         type: GET_PROJECT_SUCCESS,
@@ -136,29 +186,34 @@ export const getVoteResult =
 
         // The votes are only loaded once the project is.
         const projectId = getProjectSelector(getState())!.id
+        const voteResult = voteResultDoc(projectId, talkId)
+        const prefetched = takePrefetchedVoteResult(projectId, talkId)
 
         if (isLiveUserVotesSelector(getState())) {
-            return onSnapshot(
-                doc(
-                    fireStoreMainInstance,
-                    'projects',
-                    projectId,
-                    'sessionVotes',
-                    talkId
-                ),
-                (snapshot) => onNewVotes(snapshot),
+            // The prefetched results show until the first live ones, which
+            // are as recent or more
+            let hasLiveVotes = false
+            prefetched
+                ?.then((snapshot) => {
+                    if (!hasLiveVotes) {
+                        onNewVotes(snapshot)
+                    }
+                })
+                .catch(() => {})
+            const unsubscribe = onSnapshot(
+                voteResult,
+                (snapshot) => {
+                    hasLiveVotes = true
+                    onNewVotes(snapshot)
+                },
                 onError
             )
+            return () => {
+                hasLiveVotes = true
+                unsubscribe()
+            }
         } else {
-            getDoc(
-                doc(
-                    fireStoreMainInstance,
-                    'projects',
-                    projectId,
-                    'sessionVotes',
-                    talkId
-                )
-            )
+            ;(prefetched?.catch(() => getDoc(voteResult)) ?? getDoc(voteResult))
                 .then(onNewVotes)
                 .catch(onError)
         }
