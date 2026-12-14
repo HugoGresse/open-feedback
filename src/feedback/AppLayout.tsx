@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect } from 'react'
-import '../App.css'
 import { useAppDispatch, useAppSelector } from '../store'
 import { useNavigate, useParams } from 'react-router-dom'
 import { setFavicon } from '../utils/dom'
@@ -65,15 +64,24 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         }
     }, [dispatch, isLoggedIn, project])
 
+    // The project and the talks are readable by anyone: the anonymous
+    // sign-in, only needed for the user votes, runs alongside.
+    useEffect(() => {
+        dispatch(signIn())
+    }, [dispatch])
+
     useEffect(() => {
         if (!project) {
             // The feedback app is mounted under /:projectId
-            dispatch(getProject(routerParams.projectId!))
+            dispatch(
+                getProject(routerParams.projectId!, {
+                    talkId: routerParams.talkId,
+                })
+            )
         } else {
             document.title = project.name + ' - Feedback'
             // A missing favicon keeps setting "undefined", as before typing
             setFavicon(project.favicon!)
-            dispatch(signIn())
         }
     }, [routerParams.projectId, project, dispatch])
 
@@ -88,14 +96,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         }
     }, [routerParams, talkDates, navigate])
 
-    if (loginError) {
-        return (
-            <Error
-                error={t('auth.errorLogin')}
-                errorDetail={t(String(loginError))}
-            />
-        )
-    } else if (projectLoadError) {
+    // The sign-in runs alongside the project load: a project that failed to
+    // load, or does not exist, is what to tell first
+    if (projectLoadError) {
         return (
             <Error
                 error={t('project.errorLoad')}
@@ -104,6 +107,13 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         )
     } else if (projectNotFound) {
         return <HardRedirect to="/404" />
+    } else if (loginError) {
+        return (
+            <Error
+                error={t('auth.errorLogin')}
+                errorDetail={t(String(loginError))}
+            />
+        )
     } else if (projectVotesError) {
         return (
             <Error
@@ -128,7 +138,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                         <Layout> {children}</Layout>
                     </Box>
                 ) : (
-                    <LoaderMatchParent height="90vh" />
+                    // Where index.html shows its loader, until the project loads
+                    <LoaderMatchParent height="90vh" appearDelayed={false} />
                 )}
                 <Footer />
             </Box>

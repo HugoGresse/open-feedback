@@ -1,11 +1,11 @@
 import { initializeApp } from 'firebase/app'
 import {
     connectFirestoreEmulator,
+    type Firestore,
     initializeFirestore,
 } from 'firebase/firestore'
 import {
     browserLocalPersistence,
-    browserPopupRedirectResolver,
     browserSessionPersistence,
     connectAuthEmulator,
     debugErrorMap,
@@ -15,6 +15,10 @@ import {
 } from 'firebase/auth'
 import type { Analytics } from 'firebase/analytics'
 import type { HttpsCallableResult } from 'firebase/functions'
+import {
+    isSignInPage,
+    popupRedirectResolver,
+} from './utils/firebase/popupRedirectResolver'
 import { loadOnce } from './utils/loadOnce'
 import { whenIdle } from './utils/whenIdle'
 
@@ -38,14 +42,44 @@ export const authProvider = initializeAuth(firebaseApp, {
         browserLocalPersistence,
         browserSessionPersistence,
     ],
-    popupRedirectResolver: browserPopupRedirectResolver,
+    // Kept on voter pages too, see popupRedirectResolver.ts
+    popupRedirectResolver: popupRedirectResolver({
+        signInPage: isSignInPage(window.location.pathname),
+    }),
     errorMap: debugErrorMap,
 })
+// Fix issue with Cypress, see https://github.com/cypress-io/cypress/issues/6350#issuecomment-697122434
+const firestoreSettings = isUsingEmulators
+    ? { experimentalForceLongPolling: true }
+    : {}
 export const fireStoreMainInstance = initializeFirestore(
     firebaseApp,
-    // Fix issue with Cypress, see https://github.com/cypress-io/cypress/issues/6350#issuecomment-697122434
-    isUsingEmulators ? { experimentalForceLongPolling: true } : {}
+    firestoreSettings
 )
+
+let publicReadsInstance: Firestore | null = null
+/**
+ * Firestore for what the voter pages read and anyone may read (the project,
+ * its talks and speakers, the vote results), on an app without Auth.
+ *
+ * Firestore restarts its connection when its user changes, and sends the
+ * reads in flight again: on the main instance, the anonymous sign-in of a new
+ * voter, two requests long, held back the project and its talks by as much.
+ * Here, they load while the voter signs in. Votes, which need the user, stay
+ * on fireStoreMainInstance.
+ */
+export const getPublicReadsFirestore = (): Firestore => {
+    if (!publicReadsInstance) {
+        publicReadsInstance = initializeFirestore(
+            initializeApp(config, 'publicReads'),
+            firestoreSettings
+        )
+        if (isUsingEmulators) {
+            connectFirestoreEmulator(publicReadsInstance, '127.0.0.1', 8080)
+        }
+    }
+    return publicReadsInstance
+}
 
 // Analytics, Performance Monitoring and Cloud Functions are not needed to
 // render a page: their SDKs load in chunks of their own, after it.

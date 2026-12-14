@@ -11,11 +11,15 @@ import { ALERT_FIREBASE_QUOTA_REACHED } from '../../utils/alerting/alerts'
 import { trackLogin } from '../../utils/analytics/track'
 import type { AppThunk } from '../../store'
 
-// Signs in once per page: AppLayout dispatches signIn each time the project
-// loads, twice in development (React StrictMode). A second signInAnonymously
-// before the first resolves creates a second anonymous user, and the user
-// votes then load for one user with the other's credentials, which the
-// security rules deny. The auth state observer dispatches every later change.
+// Signs in once per page: AppLayout dispatches signIn when it mounts, twice
+// in development (React StrictMode). A second signInAnonymously before the
+// first resolves creates a second anonymous user, and the user votes then
+// load for one user with the other's credentials, which the security rules
+// deny. The auth state observer dispatches every later change.
+//
+// The sign-in starts with the project request, not after it: Auth may not
+// have read the stored user yet, so it waits for that before choosing to
+// sign in anonymously (which would replace a signed-in organizer).
 let hasSignInStarted = false
 
 export const signIn = (): AppThunk => {
@@ -38,14 +42,20 @@ export const signIn = (): AppThunk => {
             }
         })
 
-        if (authProvider.currentUser) {
-            dispatch({
-                type: LOGIN_SUCCESS,
-                payload: authProvider.currentUser,
+        authProvider
+            .authStateReady()
+            .then(() => {
+                if (authProvider.currentUser) {
+                    dispatch({
+                        type: LOGIN_SUCCESS,
+                        payload: authProvider.currentUser,
+                    })
+                    return
+                }
+                return signInAnonymously(authProvider)
             })
-        } else {
             // Firebase Auth rejects with an AuthError
-            signInAnonymously(authProvider).catch((error: AuthError) => {
+            .catch((error: AuthError) => {
                 if (error.code === 'auth/too-many-requests') {
                     createAlert(ALERT_FIREBASE_QUOTA_REACHED)
                 }
@@ -54,6 +64,5 @@ export const signIn = (): AppThunk => {
                     payload: error,
                 })
             })
-        }
     }
 }

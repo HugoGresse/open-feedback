@@ -1,4 +1,5 @@
 import {
+    type DocumentReference,
     type DocumentSnapshot,
     doc,
     type FirestoreError,
@@ -13,55 +14,156 @@ import {
     type ProjectAction,
     SET_SELECTED_DATE,
 } from './projectActionTypes'
-import { fireStoreMainInstance } from '../../firebase.ts'
+import {
+    fireStoreMainInstance,
+    getPublicReadsFirestore,
+} from '../../firebase.ts'
 import { getProjectSelector, isLiveUserVotesSelector } from './projectSelectors'
-import { initProjectApi } from '../../core/setupType/projectApi'
+import {
+    initProjectApi,
+    PROJECT_TYPE_OPENFEEDBACK,
+    setProjectApi,
+} from '../../core/setupType/projectApi'
+import { OpenfeedbackApi } from '../../core/setupType/openfeedback/OpefeedbackApi'
+import {
+    discardPrefetchedVoteResult,
+    prefetchVoteResult,
+    takePrefetchedVoteResult,
+} from './prefetchedVoteResult'
 import type {
     AggregatedTalkVotes,
     AggregatedTextVotes,
     Project,
     VoteItem,
 } from '../../core/models'
-import type { AppThunk } from '../../store'
+import type { AppDispatch, AppThunk } from '../../store'
 
+const voteResultDoc = (projectId: string, talkId: string) =>
+    doc(
+        getPublicReadsFirestore(),
+        'projects',
+        projectId,
+        'sessionVotes',
+        talkId
+    )
+
+/** Where the feedback app is opened: a talk page has a talkId. */
+export interface VoterPage {
+    talkId?: string
+}
+
+// The load of a voter page in progress. React StrictMode runs the effect of
+// AppLayout twice in development: both share one load, so that the API
+// installed is the one whose prefetched reads the page takes.
+let voterPageLoad: { key: string; promise: Promise<void> } | null = null
+
+/**
+ * Loads the project. On a voter page, also what the page shows first: the
+ * talks, or the talk of a talk page, its vote results, and the speakers.
+ * Most projects keep their talks and speakers in Firestore (openfeedbackv1),
+ * so they are read alongside the project instead of after it, on the
+ * Firestore instance without Auth; a project of another setupType reads them
+ * from its own source, the Firestore reads (empty collections, one read
+ * each) going unused.
+ *
+ * The admin dashboard loads the project too (no voterPage): its project API
+ * writes, so it stays on the signed-in instance, without prefetching.
+ */
 export const getProject =
-    (projectId: string): AppThunk<Promise<void>> =>
+    (projectId: string, voterPage?: VoterPage): AppThunk<Promise<void>> =>
     (dispatch) => {
-        return getDoc(doc(fireStoreMainInstance, 'projects', projectId))
-            .then((projectSnapshot) => {
-                if (projectSnapshot.exists()) {
-                    // Firestore boundary: the document is a project.
-                    const project = projectSnapshot.data() as Project
-                    project.id = projectId
-                    project.voteItems = getVoteLabelInClosestLanguage(
-                        project.voteItems,
-                        navigator.language ||
-                            // Legacy IE property, missing from the DOM typings.
-                            (navigator as Navigator & { userLanguage?: string })
-                                .userLanguage
-                    )
+        if (!voterPage) {
+            return readProject(
+                dispatch,
+                projectId,
+                doc(fireStoreMainInstance, 'projects', projectId),
+                (project) => initProjectApi(project.setupType, project)
+            ).then(() => {})
+        }
+        const { talkId } = voterPage
+        const key = `${projectId}/${talkId ?? ''}`
+        if (voterPageLoad?.key === key) {
+            return voterPageLoad.promise
+        }
 
-                    initProjectApi(project.setupType, project)
-
-                    dispatch({
-                        type: GET_PROJECT_SUCCESS,
-                        payload: project,
-                    })
+        const firestore = getPublicReadsFirestore()
+        const openfeedbackApi = new OpenfeedbackApi(projectId, firestore)
+        openfeedbackApi.prefetch({ talkId })
+        if (talkId) {
+            prefetchVoteResult(
+                projectId,
+                talkId,
+                voteResultDoc(projectId, talkId)
+            )
+        }
+        const promise = readProject(
+            dispatch,
+            projectId,
+            doc(firestore, 'projects', projectId),
+            (project) => {
+                if (project.setupType === PROJECT_TYPE_OPENFEEDBACK) {
+                    setProjectApi(openfeedbackApi)
                 } else {
-                    dispatch({
-                        type: GET_PROJECT_ERROR,
-                        payload:
-                            'Unknown project id, probably some copy-past issue?',
-                    })
+                    initProjectApi(project.setupType, project)
+                }
+            }
+        )
+            .then((found) => {
+                if (!found) {
+                    // No talk page to take the vote results listener
+                    discardPrefetchedVoteResult()
                 }
             })
-            .catch((err: Error) => {
-                dispatch({
-                    type: GET_PROJECT_ERROR,
-                    payload: err.toString(),
-                })
+            .finally(() => {
+                if (voterPageLoad?.promise === promise) {
+                    voterPageLoad = null
+                }
             })
+        voterPageLoad = { key, promise }
+        return promise
     }
+
+const readProject = (
+    dispatch: AppDispatch,
+    projectId: string,
+    projectRef: DocumentReference,
+    initApi: (project: Project) => void
+): Promise<boolean> =>
+    getDoc(projectRef)
+        .then((projectSnapshot) => {
+            if (projectSnapshot.exists()) {
+                // Firestore boundary: the document is a project.
+                const project = projectSnapshot.data() as Project
+                project.id = projectId
+                project.voteItems = getVoteLabelInClosestLanguage(
+                    project.voteItems,
+                    navigator.language ||
+                        // Legacy IE property, missing from the DOM typings.
+                        (navigator as Navigator & { userLanguage?: string })
+                            .userLanguage
+                )
+
+                initApi(project)
+
+                dispatch({
+                    type: GET_PROJECT_SUCCESS,
+                    payload: project,
+                })
+                return true
+            }
+            dispatch({
+                type: GET_PROJECT_ERROR,
+                payload: 'Unknown project id, probably some copy-past issue?',
+            })
+            return false
+        })
+        .catch((err: Error) => {
+            dispatch({
+                type: GET_PROJECT_ERROR,
+                payload: err.toString(),
+            })
+            return false
+        })
 
 export const setSelectedDate = (date: string): ProjectAction => ({
     type: SET_SELECTED_DATE,
@@ -136,32 +238,17 @@ export const getVoteResult =
 
         // The votes are only loaded once the project is.
         const projectId = getProjectSelector(getState())!.id
+        const voteResult = voteResultDoc(projectId, talkId)
+        const prefetched = takePrefetchedVoteResult(projectId, talkId)
 
         if (isLiveUserVotesSelector(getState())) {
-            return onSnapshot(
-                doc(
-                    fireStoreMainInstance,
-                    'projects',
-                    projectId,
-                    'sessionVotes',
-                    talkId
-                ),
-                (snapshot) => onNewVotes(snapshot),
-                onError
-            )
-        } else {
-            getDoc(
-                doc(
-                    fireStoreMainInstance,
-                    'projects',
-                    projectId,
-                    'sessionVotes',
-                    talkId
-                )
-            )
-                .then(onNewVotes)
-                .catch(onError)
+            return prefetched
+                ? prefetched.observe({ next: onNewVotes, error: onError })
+                : onSnapshot(voteResult, onNewVotes, onError)
         }
+        ;(prefetched ? prefetched.first() : getDoc(voteResult))
+            .then(onNewVotes)
+            .catch(onError)
     }
 
 const getVoteLabelInClosestLanguage = (

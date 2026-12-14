@@ -1,3 +1,8 @@
+// Self-hosted Roboto, the weights of the MUI theme: hashed assets cached for
+// good, no Google Fonts stylesheet holding back the first paint.
+import '@fontsource/roboto/300.css'
+import '@fontsource/roboto/400.css'
+import '@fontsource/roboto/500.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'

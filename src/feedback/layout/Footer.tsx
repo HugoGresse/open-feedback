@@ -36,6 +36,7 @@ export const Footer = () => {
                 >
                     <img
                         height="25"
+                        loading="lazy"
                         src={`/static/logos/openfeedback-${logoColor}-orange.svg`}
                         alt="open feedback"
                     />
@@ -100,6 +101,7 @@ export const Footer = () => {
                                 (isDarkMode && sponsor.logoDark) || sponsor.logo
                             }
                             alt={sponsor.name}
+                            loading="lazy"
                             style={{ height: 30, borderRadius: 5 }}
                         />
                     </Box>
