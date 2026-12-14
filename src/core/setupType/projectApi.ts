@@ -110,5 +110,10 @@ export const initProjectApi = (
     project: ProjectApiSource
 ) => {
     // An unknown setupType falls back to the not-initialized API.
-    projectApi = getProjectApi(projectType, project) ?? notImplementApi
+    setProjectApi(getProjectApi(projectType, project) ?? notImplementApi)
+}
+
+/** Uses an API made beforehand, see the feedback getProject. */
+export const setProjectApi = (api: ProjectApi) => {
+    projectApi = api
 }

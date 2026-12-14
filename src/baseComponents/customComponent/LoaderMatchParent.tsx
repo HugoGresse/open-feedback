@@ -41,15 +41,26 @@ export const LoaderMatchParent = ({
     width = '100%',
     style = {},
     maxWidth = undefined,
+    appearDelayed = true,
 }: {
     height?: string | number
     width?: string
     style?: object
     maxWidth?: string | undefined
+    /**
+     * Fades in after 500 ms, so that a short load shows no loader. False
+     * where it takes over the loader of index.html, already on screen.
+     */
+    appearDelayed?: boolean
 }) => {
     const { t } = useTranslation()
     return (
-        <Container height={height} width={width} maxWidth={maxWidth}>
+        <Container
+            height={height}
+            width={width}
+            maxWidth={maxWidth}
+            sx={appearDelayed ? undefined : { opacity: 1, animation: 'none' }}
+        >
             <CircularProgress style={style} aria-label={t('common.loading')} />
         </Container>
     )

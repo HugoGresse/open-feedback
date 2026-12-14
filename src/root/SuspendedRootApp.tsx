@@ -10,7 +10,12 @@ const Root = lazy(() =>
 export const SuspendedRootApp = () => {
     return (
         <ErrorBoundary errorToReport={ALERT_REACT_CATCHED_ERROR_LANDING}>
-            <Suspense fallback={<LoaderMatchParent />}>
+            <Suspense
+                // Takes over the loader of index.html, at the same place
+                fallback={
+                    <LoaderMatchParent height="90vh" appearDelayed={false} />
+                }
+            >
                 <Root />
             </Suspense>
         </ErrorBoundary>

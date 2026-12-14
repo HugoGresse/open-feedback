@@ -1,5 +1,4 @@
 import { Route, Router, Switch } from 'wouter'
-import './App.css'
 
 import { Page404 } from './Page404.tsx'
 import { FeedbackApp } from './feedback/FeedbackApp.tsx'
