@@ -1,28 +1,27 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { DateTime, Settings } from 'luxon'
+import { describe, expect, test } from 'vitest'
 import { formatTalkDateTime as format } from './formatTalkDateTime'
 import { getDateFromStartTime } from '../../core/talks/talksUtils'
-
-const originalZone = Settings.defaultZone
-const originalLocale = Settings.defaultLocale
+import {
+    formatEventDateTime,
+    parseEventDateTime,
+} from '../../core/dates/eventDateTime'
+import { useViewerTimeZone } from '../../core/dates/viewerTimeZone.testUtils'
 
 /**
  * Newer ICU (Node 24) puts a narrow no-break space before AM/PM: compare
  * with plain spaces so the expectations hold on every runtime.
  */
-const formatTalkDateTime = (...args: Parameters<typeof format>) =>
-    format(...args).replace(/\s/g, ' ')
+const formatTalkDateTime = (
+    startTimeISO: string | null,
+    endTimeISO: string | null,
+    displayFullDates = false
+) =>
+    format(startTimeISO, endTimeISO, displayFullDates, 'en-US').replace(
+        /\s/g,
+        ' '
+    )
 
-const useViewer = (viewerZone: string) => {
-    beforeEach(() => {
-        Settings.defaultZone = viewerZone
-        Settings.defaultLocale = 'en-US'
-    })
-    afterEach(() => {
-        Settings.defaultZone = originalZone
-        Settings.defaultLocale = originalLocale
-    })
-}
+const useViewer = useViewerTimeZone
 
 describe.each(['UTC', 'Pacific/Honolulu', 'Asia/Tokyo', 'America/New_York'])(
     'viewer in %s',
@@ -63,13 +62,13 @@ describe.each(['UTC', 'Pacific/Honolulu', 'Asia/Tokyo', 'America/New_York'])(
                 '2026-06-27T23:30:00.000Z',
                 '2026-01-05T06:00:00+13:00',
             ]) {
-                const listDay = DateTime.fromISO(
-                    getDateFromStartTime(startTime)
-                ).toLocaleString({
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                })
+                const day = parseEventDateTime(getDateFromStartTime(startTime))
+                if (!day) throw new Error(`No day for ${startTime}`)
+                const listDay = formatEventDateTime(
+                    day,
+                    { weekday: 'long', month: 'long', day: 'numeric' },
+                    'en-US'
+                )
                 expect(formatTalkDateTime(startTime, null)).toMatch(
                     new RegExp(`^${listDay} / `)
                 )
@@ -139,4 +138,39 @@ describe('event zone label', () => {
             })
         }
     )
+})
+
+describe('in 24-hour locales', () => {
+    useViewer('Europe/Paris')
+
+    test.each([
+        ['fr-FR', 'dimanche 28 juin / 09:05 - 09:50'],
+        ['de-DE', 'Sonntag, 28. Juni / 09:05 - 09:50'],
+        ['en-GB', 'Sunday 28 June / 09:05 - 09:50'],
+    ])('%s keeps the hours on two digits, as luxon did', (locale, expected) => {
+        expect(
+            format(
+                '2026-06-28T09:05:00+02:00',
+                '2026-06-28T09:50:00+02:00',
+                false,
+                locale
+            ).replace(/\s/g, ' ')
+        ).toBe(expected)
+    })
+})
+
+describe('a time with a zone suffix', () => {
+    useViewer('Asia/Tokyo')
+
+    test("is labelled with the zone's short name, as luxon did", () => {
+        expect(
+            formatTalkDateTime(
+                '2026-06-28T09:00:00-04:00[America/New_York]',
+                null
+            )
+        ).toBe('Sunday, June 28 / 9:00 AM (EDT)')
+        expect(
+            formatTalkDateTime('2026-06-28T09:00:00+02:00[Europe/Paris]', null)
+        ).toBe('Sunday, June 28 / 9:00 AM (GMT+2)')
+    })
 })

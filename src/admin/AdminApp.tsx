@@ -3,7 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 import { i18n } from './translations/i18n'
 import { setFavicon } from '../utils/dom'
 import { Login } from './auth/Login.tsx'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Redirect, Route, Switch, useParams } from 'wouter'
 import { AdminRoot } from './root/AdminRoot.tsx'
 import { Notifications } from './notification/Notifications.tsx'
 import {
@@ -71,9 +71,9 @@ const innerTheme = responsiveFontSizes(
 
 /** `/admin/{projectId}/` is a shortcut to the project admin. */
 const RedirectToProject = () => {
-    const { projectId } = useParams()
+    const { projectId } = useParams<{ projectId: string }>()
     return (
-        <Navigate
+        <Redirect
             to={`${ROUTE_EVENT_BASE}/${projectId}${RoutingMap.dashboard.url}`}
             replace
         />
@@ -86,8 +86,6 @@ export function AdminApp() {
     useEffect(() => {
         setFavicon('/favicon-root.ico')
     }, [])
-
-    const { projectId } = useParams()
 
     return (
         <I18nextProvider i18n={i18n}>
@@ -105,34 +103,22 @@ export function AdminApp() {
                                         .locale
                                 }
                             >
-                                <Routes>
-                                    <Route element={<EnforceTrailingSlash />}>
-                                        <Route
-                                            path="/event/"
-                                            element={<Navigate to="/admin/" />}
-                                        />
-
-                                        <Route
-                                            path="/event/:projectId/*"
-                                            element={
-                                                <ProjectApp key={projectId} />
-                                            }
-                                        />
-                                        <Route
-                                            path="/:projectId/"
-                                            element={<RedirectToProject />}
-                                        />
-
-                                        <Route
-                                            path="/"
-                                            element={<AdminRoot />}
-                                        />
-                                        <Route
-                                            path="*"
-                                            element={<AdminRoot />}
-                                        />
-                                    </Route>
-                                </Routes>
+                                <EnforceTrailingSlash>
+                                    <Switch>
+                                        <Route path="/admin/event/">
+                                            <Redirect to="/admin/" />
+                                        </Route>
+                                        <Route path="/admin/event/:projectId/*?">
+                                            <ProjectApp />
+                                        </Route>
+                                        <Route path="/admin/:projectId/">
+                                            <RedirectToProject />
+                                        </Route>
+                                        <Route>
+                                            <AdminRoot />
+                                        </Route>
+                                    </Switch>
+                                </EnforceTrailingSlash>
                                 <SlidingOrganizationApp />
                                 <InviteDialogFromUrl />
 

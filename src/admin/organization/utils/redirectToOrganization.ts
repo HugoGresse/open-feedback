@@ -1,4 +1,4 @@
-import type { NavigateFunction } from 'react-router-dom'
+import type { NavigateFunction } from '../../../utils/router'
 import { ROUTE_ORGANIZATION_SEGMENT } from '../../RoutingMap'
 
 export const redirectToOrganization = (

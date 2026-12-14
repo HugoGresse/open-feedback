@@ -22,7 +22,8 @@ import {
 import Button from '@mui/material/Button'
 import Menu from '@mui/material/Menu'
 import { RoutingMap } from '../../RoutingMap'
-import { useNavigate, useLocation, type Location } from 'react-router-dom'
+import { useLocation } from 'wouter'
+import { useNavigate } from '../../../utils/router'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import IconButton, { iconButtonClasses } from '@mui/material/IconButton'
 import MenuIcon from '@mui/icons-material/Menu'
@@ -86,7 +87,7 @@ export interface HeaderProps {
 }
 
 export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
-    const location = useLocation()
+    const [pathname] = useLocation()
     const dispatch = useAppDispatch()
     const selectedProjectId = useAppSelector(getSelectedProjectIdSelector)
     const selectedProject = useAppSelector(getSelectedProjectSelector)
@@ -121,10 +122,10 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
         setAnchorEventSelect(null)
     }
 
-    const getTitle = (location: Location) => {
+    const getTitle = (pathname: string) => {
         return (Object.keys(RoutingMap) as (keyof typeof RoutingMap)[])
             .filter((key) => {
-                return location.pathname.includes(RoutingMap[key].url)
+                return pathname.includes(RoutingMap[key].url)
             })
             .map((key) => t(RoutingMap[key].i18key))
     }
@@ -243,7 +244,7 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                                                 marginBottom: '20px',
                                             }}
                                         >
-                                            {getTitle(location)}
+                                            {getTitle(pathname)}
                                         </Typography>
                                     </Grid>
                                 </Grid>

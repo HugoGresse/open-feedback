@@ -1,8 +1,11 @@
 import { COLORS } from '../../constants/colors'
 import { useTranslation } from 'react-i18next'
 import { TALK_NO_DATE } from '../../core/talks/talksUtils'
-import { DateTime, type DateTimeFormatOptions } from 'luxon'
-import { Link } from 'react-router-dom'
+import {
+    formatEventDateTime,
+    parseEventDateTime,
+} from '../../core/dates/eventDateTime'
+import { Link } from 'wouter'
 import Typography from '@mui/material/Typography'
 import Box from '@mui/material/Box'
 import { styled, useTheme } from '@mui/material'
@@ -14,11 +17,11 @@ const DateLink = styled(Link)({
     display: 'block',
 })
 
-const DATE_FORMAT: DateTimeFormatOptions = {
+const DATE_FORMAT: Intl.DateTimeFormatOptions = {
     weekday: 'long',
     day: 'numeric',
 }
-const DATE_FORMAT_LONG: DateTimeFormatOptions = {
+const DATE_FORMAT_LONG: Intl.DateTimeFormatOptions = {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -44,11 +47,12 @@ export const TalkDateMenuItem = ({
     const { t } = useTranslation()
 
     const getDateLabel = (date: string) => {
-        if (date !== TALK_NO_DATE) {
-            if (displayFullDates) {
-                return DateTime.fromISO(date).toLocaleString(DATE_FORMAT_LONG)
-            }
-            return DateTime.fromISO(date).toLocaleString(DATE_FORMAT)
+        const day = date !== TALK_NO_DATE ? parseEventDateTime(date) : null
+        if (day) {
+            return formatEventDateTime(
+                day,
+                displayFullDates ? DATE_FORMAT_LONG : DATE_FORMAT
+            )
         }
         return noDateLabel
     }

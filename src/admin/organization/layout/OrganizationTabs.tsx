@@ -3,8 +3,12 @@ import { tabsClasses } from '@mui/material/Tabs'
 import { styled } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
-import { Link, useMatch } from 'react-router-dom'
-import { ORGANIZATION_ROUTES } from '../../RoutingMap'
+import { Link, useRoute } from 'wouter'
+import {
+    ORGANIZATION_ROUTES,
+    ROUTE_ADMIN,
+    ROUTE_ORGANIZATION_SEGMENT,
+} from '../../RoutingMap'
 
 function a11yProps(index: number) {
     return {
@@ -32,10 +36,16 @@ export const OrganizationTabs = ({ baseUrl }: OrganizationTabsProps) => {
     const themePath = `${baseUrl}${ORGANIZATION_ROUTES.theme.url}`
     const integrationPath = `${baseUrl}${ORGANIZATION_ROUTES.integration.url}`
 
-    const matchUsers = useMatch(userPath)
-    const matchVotingForm = useMatch(votingFormPath)
-    const matchTheme = useMatch(themePath)
-    const matchIntegration = useMatch(integrationPath)
+    // The organization id goes in as a param, not in the pattern
+    const route = `${ROUTE_ADMIN}${ROUTE_ORGANIZATION_SEGMENT}/:organizationId`
+    const [matchUsers] = useRoute(`${route}${ORGANIZATION_ROUTES.users.url}`)
+    const [matchVotingForm] = useRoute(
+        `${route}${ORGANIZATION_ROUTES.votingForm.url}`
+    )
+    const [matchTheme] = useRoute(`${route}${ORGANIZATION_ROUTES.theme.url}`)
+    const [matchIntegration] = useRoute(
+        `${route}${ORGANIZATION_ROUTES.integration.url}`
+    )
 
     const selectedTab = matchUsers
         ? 0

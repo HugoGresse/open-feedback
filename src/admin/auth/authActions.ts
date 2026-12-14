@@ -6,7 +6,7 @@ import {
     setDoc,
     updateDoc,
 } from 'firebase/firestore'
-import type { NavigateFunction } from 'react-router-dom'
+import type { NavigateFunction } from '../../utils/router'
 import type { AuthUser, User } from '../../core/models'
 import type { AppThunk } from '../../store'
 import {

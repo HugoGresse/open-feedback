@@ -3,6 +3,6 @@
     "private": true,
     "description": "Lighthouse CI only, for build.yml (keeps its dependency tree out of the app's installs).",
     "devDependencies": {
-        "@lhci/cli": "0.15.1"
+        "@lhci/cli": "0.16.1"
     }
 }

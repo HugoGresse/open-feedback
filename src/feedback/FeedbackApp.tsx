@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Route, Routes, useMatch } from 'react-router-dom'
+import { Route, Switch, useRoute } from 'wouter'
 import { AppLayout } from './AppLayout.tsx'
 import { TalksListWrapper } from './talks/TalksListWrapper.tsx'
 import { I18nextProvider } from 'react-i18next'
@@ -42,7 +42,7 @@ export const FeedbackApp = () => {
     // directly (AppLayout renders it only once the project is loaded), else
     // with the talks, as most voters open one next and a project with a
     // single talk redirects to it.
-    const isTalkPage = useMatch('/:projectId/:date/:talkId') !== null
+    const [isTalkPage] = useRoute('/:projectId/:date/:talkId')
     const isProjectLoaded = useAppSelector(getProjectSelector) !== null
     useEffect(() => {
         if (isTalkPage || isProjectLoaded) {
@@ -56,36 +56,25 @@ export const FeedbackApp = () => {
             <I18nextProvider i18n={i18n}>
                 <StyledEngineProvider injectFirst>
                     <ThemeProvider theme={theme}>
-                        <Routes>
-                            <Route
-                                path="/"
-                                element={
-                                    <AppLayout>
-                                        <TalksListWrapper />
-                                    </AppLayout>
-                                }
-                            />
-                            <Route
-                                path="/:date"
-                                element={
-                                    <AppLayout>
-                                        <TalksListWrapper />
-                                    </AppLayout>
-                                }
-                            />
-                            <Route
-                                path="/:date/:talkId"
-                                element={
-                                    <AppLayout>
-                                        <Suspense
-                                            fallback={<LoaderMatchParent />}
-                                        >
-                                            <Talk />
-                                        </Suspense>
-                                    </AppLayout>
-                                }
-                            />
-                        </Routes>
+                        <Switch>
+                            <Route path="/:projectId/">
+                                <AppLayout>
+                                    <TalksListWrapper />
+                                </AppLayout>
+                            </Route>
+                            <Route path="/:projectId/:date">
+                                <AppLayout>
+                                    <TalksListWrapper />
+                                </AppLayout>
+                            </Route>
+                            <Route path="/:projectId/:date/:talkId">
+                                <AppLayout>
+                                    <Suspense fallback={<LoaderMatchParent />}>
+                                        <Talk />
+                                    </Suspense>
+                                </AppLayout>
+                            </Route>
+                        </Switch>
                     </ThemeProvider>
                 </StyledEngineProvider>
             </I18nextProvider>

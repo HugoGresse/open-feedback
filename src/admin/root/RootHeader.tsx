@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from '../../utils/router'
 import logo from '../../assets/logo-openfeedback-white.png'
 import { HEX_COLORS } from '../../constants/colors'
 import Avatar from '@mui/material/Avatar'

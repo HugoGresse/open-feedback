@@ -1,10 +1,30 @@
-import { forwardRef } from 'react'
-import { NavLink, type NavLinkProps } from 'react-router-dom'
+import { type AnchorHTMLAttributes, forwardRef } from 'react'
+import { Link, useLocation } from 'wouter'
+import { isActivePath } from '../../../utils/router'
 
-// From https://github.com/mui-org/material-ui/issues/7956#issuecomment-326908167
-// Fix issue with MUI v4
-export const NavLinkMui = forwardRef<HTMLAnchorElement, NavLinkProps>(
-    function NavLinkMui(props, ref) {
-        return <NavLink ref={ref} {...props} />
+export interface NavLinkMuiProps
+    extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
+    to: string
+}
+
+// A link with the `active` class and aria-current="page" while its page, or
+// one of its sub pages, is open. Forwards its ref for MUI `component` props.
+export const NavLinkMui = forwardRef<HTMLAnchorElement, NavLinkMuiProps>(
+    function NavLinkMui({ to, className, ...props }, ref) {
+        const [pathname] = useLocation()
+        const isActive = isActivePath(pathname, to)
+        return (
+            <Link
+                ref={ref}
+                to={to}
+                {...props}
+                className={
+                    [className, isActive && 'active']
+                        .filter(Boolean)
+                        .join(' ') || undefined
+                }
+                aria-current={isActive ? 'page' : undefined}
+            />
+        )
     }
 )
