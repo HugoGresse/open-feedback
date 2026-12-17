@@ -24,7 +24,7 @@ env:
   # refuses a parallel run whose containers report different Chrome majors
   # or OS versions (parallel-group-params-mismatch). Bump it on purpose, from
   # https://googlechromelabs.github.io/chrome-for-testing/
-  CHROME_VERSION: 158.0.8127.107
+  CHROME_VERSION: 159.0.8154.59
 
 jobs:
   cypress-run:
