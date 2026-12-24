@@ -3,12 +3,16 @@ import { SpeakerListItem } from './SpeakerListItem.tsx'
 import { useAppDispatch, useAppSelector } from '../../../store'
 import {
     getFilteredSpeakers,
+    getSpeakersAsArraySelector,
     getSpeakersFilter,
+    getSpeakersLoadErrorSelector,
+    isSpeakersLoadedSelector,
 } from '../../../core/speakers/speakerSelectors'
 import {
     addSpeaker,
     editSpeaker,
     filterSpeakers,
+    getSpeakers,
     removeSpeaker,
 } from '../../../core/speakers/speakerActions'
 import Grid from '@mui/material/Grid'
@@ -21,6 +25,9 @@ import { getTalks } from '../../../core/talks/talksActions'
 import { filterMap, isEmptyMap } from '../../../utils/mapUtils'
 import { SimpleDialog } from '../../baseComponents/layouts/SimpleDialog.tsx'
 import { TranslatedTypography } from '../../baseComponents/TranslatedTypography.tsx'
+import { getListStatus } from '../utils/getListStatus'
+import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
+import { EventDataBlankState } from '../layout/EventDataBlankState.tsx'
 import type { Speaker, TalksMap } from '../../../core/models'
 
 interface SpeakerToRemoveData {
@@ -32,6 +39,9 @@ interface SpeakerToRemoveData {
 export const SpeakerList = () => {
     const dispatch = useAppDispatch()
     const speakers = useAppSelector(getFilteredSpeakers)
+    const allSpeakers = useAppSelector(getSpeakersAsArraySelector)
+    const isLoaded = useAppSelector(isSpeakersLoadedSelector)
+    const loadError = useAppSelector(getSpeakersLoadErrorSelector)
     const filter = useAppSelector(getSpeakersFilter)
     const [sidePanelOpen, setSidePanelOpen] = useState(false)
     const [editingSpeaker, setEditSpeaker] = useState<Speaker | null>(null)
@@ -95,6 +105,13 @@ export const SpeakerList = () => {
         setSidePanelOpen(false)
         setEditSpeaker(null)
     }
+
+    const status = getListStatus({
+        isLoaded,
+        hasError: !!loadError,
+        totalCount: allSpeakers.length,
+        visibleCount: speakers.length,
+    })
 
     return (
         <>
@@ -162,16 +179,32 @@ export const SpeakerList = () => {
                     )}
             </SimpleDialog>
 
-            <Grid container component="ul">
-                {speakers.map((speaker) => (
-                    <SpeakerListItem
-                        speaker={speaker}
-                        key={speaker.id}
-                        onEdit={onEditSpeakerClicked}
-                        onRemove={onRemoveSpeakerClicked}
-                    />
-                ))}
-            </Grid>
+            <ListPlaceholder
+                status={status}
+                errorTitle={t('speakers.loadError')}
+                filter={filter}
+                onRetry={() => dispatch(getSpeakers())}
+            >
+                <EventDataBlankState
+                    title={t('speakers.blankTitle')}
+                    description={t('speakers.blankDescription')}
+                    createText={t('speakers.addButton')}
+                    onCreate={onAddSpeakerClicked}
+                />
+            </ListPlaceholder>
+
+            {status === 'filled' && (
+                <Grid container component="ul">
+                    {speakers.map((speaker) => (
+                        <SpeakerListItem
+                            speaker={speaker}
+                            key={speaker.id}
+                            onEdit={onEditSpeakerClicked}
+                            onRemove={onRemoveSpeakerClicked}
+                        />
+                    ))}
+                </Grid>
+            )}
         </>
     )
 }

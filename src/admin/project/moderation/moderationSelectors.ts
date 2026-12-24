@@ -10,3 +10,5 @@ export const getTextVotesSelector = (state: RootState) =>
     getModerationData(state).textVotes
 export const isTextVotesLoadedSelector = (state: RootState) =>
     getModeration(state).textVotesLoaded
+export const getTextVotesErrorSelector = (state: RootState) =>
+    getModeration(state).textVotesError

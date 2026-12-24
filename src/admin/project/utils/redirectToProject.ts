@@ -1,5 +1,14 @@
 import type { NavigateFunction } from '../../../utils/router'
-import { ROUTE_EVENT_SEGMENT } from '../../RoutingMap'
+import {
+    ROUTE_EVENT_BASE,
+    ROUTE_EVENT_SEGMENT,
+    type RoutingMap,
+} from '../../RoutingMap'
+
+type ProjectPage = (typeof RoutingMap)[keyof typeof RoutingMap]
+
+export const getProjectPageUrl = (projectId: string, page: ProjectPage) =>
+    `${ROUTE_EVENT_BASE}/${projectId}${page.url}`
 
 /**
  * The url to open the new project from the current pathname, or null to stay.

@@ -1,4 +1,5 @@
 import {
+    GET_TEXT_VOTES_ERROR,
     GET_TEXT_VOTES_SUCCESS,
     HIDE_VOTE_SUCCESS,
     type ModerationAction,
@@ -45,6 +46,12 @@ export const adminModerationReducer = (
                     },
                 },
                 textVotesLoaded: true,
+                textVotesError: null,
+            }
+        case GET_TEXT_VOTES_ERROR:
+            return {
+                ...state,
+                textVotesError: action.payload,
             }
         case HIDE_VOTE_SUCCESS: {
             const payload = action.payload

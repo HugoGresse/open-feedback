@@ -19,7 +19,8 @@ import {
     getVoteItems,
     saveVoteItems,
 } from '../settings/votingForm/votingFormActions.tsx'
-import { redirectToProject } from '../utils/redirectToProject'
+import { getProjectPageUrl } from '../utils/redirectToProject'
+import { RoutingMap } from '../../RoutingMap'
 import Dialog from '@mui/material/Dialog'
 import DialogTitle from '@mui/material/DialogTitle'
 import { DialogContent } from '@mui/material'
@@ -113,7 +114,7 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
                 await dispatch(getVoteItems())
 
                 setCreatingEvent(false)
-                redirectToProject(null, projectId, navigate)
+                navigate(getProjectPageUrl(projectId, RoutingMap.talks))
             })
             .catch(() => {
                 setCreatingEvent(false)

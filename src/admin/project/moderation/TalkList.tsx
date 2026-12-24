@@ -5,18 +5,26 @@ import { getSpeakersListSelector } from '../../../core/speakers/speakerSelectors
 import Grid from '@mui/material/Grid'
 import { OFListHeader } from '../../baseComponents/layouts/OFListHeader.tsx'
 import {
-    getFilteredTalksAsMapSelector,
+    getFilteredTalksSelector,
+    getTalksAsArraySelector,
     getTalksFilterSelector,
+    getTalksLoadError,
+    isTalkLoadedSelector,
 } from '../../../core/talks/talksSelectors'
-import { setTalksFilter } from '../../../core/talks/talksActions'
-import { hideVote, unhideVote } from './moderationActions'
+import { getTalks, setTalksFilter } from '../../../core/talks/talksActions'
+import { getTextUserVotes, hideVote, unhideVote } from './moderationActions'
 import {
+    getTextVotesErrorSelector,
     getTextVotesSelector,
     isTextVotesLoadedSelector,
 } from './moderationSelectors'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
-import { LoaderMatchParent } from '../../../baseComponents/customComponent/LoaderMatchParent.tsx'
+import { getListStatus } from '../utils/getListStatus'
+import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
+import { ModerationBlankState } from './ModerationBlankState.tsx'
+import { getPage } from './getPage'
+import { getCommentedTalks } from './getCommentedTalks'
 import { SimpleDialog } from '../../baseComponents/layouts/SimpleDialog.tsx'
 import { TranslatedTypography } from '../../baseComponents/TranslatedTypography.tsx'
 import { VOTE_STATUS_ACTIVE, VOTE_STATUS_HIDDEN } from '../../../core/contants'
@@ -26,11 +34,15 @@ import type { ModerationTextVote } from './moderationActionTypes'
 const itemPerPage = 10
 export const TalkList = () => {
     const dispatch = useAppDispatch()
-    const talks = useAppSelector(getFilteredTalksAsMapSelector)
+    const talks = useAppSelector(getFilteredTalksSelector)
+    const allTalks = useAppSelector(getTalksAsArraySelector)
+    const isTalksLoaded = useAppSelector(isTalkLoadedSelector)
+    const talksError = useAppSelector(getTalksLoadError)
     const votesWithTalkId = useAppSelector(getTextVotesSelector)
     const filter = useAppSelector(getTalksFilterSelector)
     const speakersMap = useAppSelector(getSpeakersListSelector)
     const isVotesLoaded = useAppSelector(isTextVotesLoadedSelector)
+    const votesError = useAppSelector(getTextVotesErrorSelector)
     const { t } = useTranslation()
 
     const [currentPage, setPage] = useState(1)
@@ -42,11 +54,18 @@ export const TalkList = () => {
     )
     const [isVoteStatusChanging, setVoteStatusChange] = useState(false)
 
-    const talkKeys = Object.keys(votesWithTalkId)
-    const selectedKeys = talkKeys.slice(
-        (currentPage - 1) * itemPerPage,
-        (currentPage - 1) * itemPerPage + itemPerPage
+    const commentedTalks = getCommentedTalks(talks, votesWithTalkId)
+    const { items, page, pageCount } = getPage(
+        commentedTalks,
+        currentPage,
+        itemPerPage
     )
+    const status = getListStatus({
+        isLoaded: isVotesLoaded && isTalksLoaded,
+        hasError: !!votesError || !!talksError,
+        totalCount: getCommentedTalks(allTalks, votesWithTalkId).length,
+        visibleCount: commentedTalks.length,
+    })
 
     const isChangingVoteHide =
         changingVote && changingVote.status === VOTE_STATUS_ACTIVE
@@ -61,10 +80,6 @@ export const TalkList = () => {
         }
     }, [dispatch])
 
-    if (!isVotesLoaded) {
-        return <LoaderMatchParent height="200px" />
-    }
-
     return (
         <>
             <OFListHeader
@@ -74,35 +89,45 @@ export const TalkList = () => {
                 }
             />
 
-            <Grid container component="ul">
-                {selectedKeys.map((talkId) => {
-                    if (!talks[talkId]) {
-                        return ''
-                    }
+            <ListPlaceholder
+                status={status}
+                errorTitle={t('moderation.loadError')}
+                filter={filter}
+                onRetry={() =>
+                    Promise.all([
+                        dispatch(getTalks()),
+                        dispatch(getTextUserVotes()),
+                    ])
+                }
+            >
+                <ModerationBlankState hasTalks={allTalks.length > 0} />
+            </ListPlaceholder>
 
-                    return (
+            {status === 'filled' && (
+                <Grid container component="ul">
+                    {items.map((talk) => (
                         <TalkListItem
-                            talk={talks[talkId]}
-                            key={talkId}
+                            talk={talk}
+                            key={talk.id}
                             speakers={speakersMap}
-                            votes={votesWithTalkId[talkId]}
+                            votes={votesWithTalkId[talk.id]}
                             onSpeakerClicked={(value: string) =>
                                 dispatch(setTalksFilter(value))
                             }
                             onVoteExpandClick={setSelectedVote}
                             onVoteHideClick={setChangingVote}
                         />
-                    )
-                })}
+                    ))}
 
-                <OFPagination
-                    count={
-                        talkKeys ? Math.ceil(talkKeys.length / itemPerPage) : 0
-                    }
-                    current={currentPage}
-                    onChange={(_event: unknown, page: number) => movePage(page)}
-                />
-            </Grid>
+                    <OFPagination
+                        count={pageCount}
+                        current={page}
+                        onChange={(_event: unknown, page: number) =>
+                            movePage(page)
+                        }
+                    />
+                </Grid>
+            )}
 
             <SimpleDialog
                 onClose={() => setSelectedVote(null)}

@@ -7,6 +7,9 @@ import {
     getTalksFilterSelector,
     getTagsSelector,
     getTracksSelector,
+    getTalksAsArraySelector,
+    getTalksLoadError,
+    isTalkLoadedSelector,
 } from '../../../core/talks/talksSelectors'
 import { setTalksFilter } from '../../../core/talks/talksActions'
 import {
@@ -15,13 +18,16 @@ import {
 } from '../../../core/speakers/speakerSelectors'
 import Grid from '@mui/material/Grid'
 import { OFListHeader } from '../../baseComponents/layouts/OFListHeader.tsx'
-import { addTalk, editTalk } from '../../../core/talks/talksActions'
+import { addTalk, editTalk, getTalks } from '../../../core/talks/talksActions'
 import { projectApi } from '../../../core/setupType/projectApi'
 import { addNotification } from '../../notification/notifcationActions'
 import { TalkAddEditPanel } from './TalkAddEditPanel.tsx'
 import { addSpeaker } from '../../../core/speakers/speakerActions'
 import { useTranslation } from 'react-i18next'
 import { getStartTimeSelector } from '../core/projectSelectors'
+import { getListStatus } from '../utils/getListStatus'
+import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
+import { EventDataBlankState } from '../layout/EventDataBlankState.tsx'
 import type { Speaker, Talk } from '../../../core/models'
 import type { TalkFormValues } from './TalkAddEditPanel.tsx'
 
@@ -31,6 +37,9 @@ export const TalkList = () => {
     const dispatch = useAppDispatch()
     const projectVoteStartTime = useAppSelector(getStartTimeSelector)
     const talks = useAppSelector(getFilteredTalksSelector)
+    const allTalks = useAppSelector(getTalksAsArraySelector)
+    const isLoaded = useAppSelector(isTalkLoadedSelector)
+    const loadError = useAppSelector(getTalksLoadError)
     const speakersMap = useAppSelector(getSpeakersListSelector)
     const speakersArray = useAppSelector(getSpeakersAsArraySelector)
     const filter = useAppSelector(getTalksFilterSelector)
@@ -104,6 +113,13 @@ export const TalkList = () => {
         speakers: talk.speakers.map((speaker) => speaker.id),
     })
 
+    const status = getListStatus({
+        isLoaded,
+        hasError: !!loadError,
+        totalCount: allTalks.length,
+        visibleCount: talks.length,
+    })
+
     return (
         <>
             <OFListHeader
@@ -116,45 +132,61 @@ export const TalkList = () => {
                 buttonText={t('talks.addTalks')}
             />
 
-            <Grid container component="ul">
-                <TalkAddEditPanel
-                    isOpen={sidePanelOpen}
-                    projectVoteStartTime={projectVoteStartTime}
-                    talk={editingTalk}
-                    existingTags={tags}
-                    existingTracks={tracks}
-                    existingSpeakers={speakersArray}
-                    onClose={() => maybeCloseSidePanel()}
-                    onSpeakerAdd={(speaker) => dispatch(addSpeaker(speaker))}
-                    onSubmit={(talk, shouldContinueAfterSubmit) => {
-                        const fixedTalk = reformatTalk(talk)
-                        if (editingTalk) {
-                            // The form values hold the edited talk id
-                            return dispatch(
-                                editTalk({ ...fixedTalk, id: editingTalk.id })
-                            ).then(() =>
-                                maybeCloseSidePanel(shouldContinueAfterSubmit)
-                            )
-                        }
-                        return dispatch(addTalk(fixedTalk)).then(() =>
+            <TalkAddEditPanel
+                isOpen={sidePanelOpen}
+                projectVoteStartTime={projectVoteStartTime}
+                talk={editingTalk}
+                existingTags={tags}
+                existingTracks={tracks}
+                existingSpeakers={speakersArray}
+                onClose={() => maybeCloseSidePanel()}
+                onSpeakerAdd={(speaker) => dispatch(addSpeaker(speaker))}
+                onSubmit={(talk, shouldContinueAfterSubmit) => {
+                    const fixedTalk = reformatTalk(talk)
+                    if (editingTalk) {
+                        // The form values hold the edited talk id
+                        return dispatch(
+                            editTalk({ ...fixedTalk, id: editingTalk.id })
+                        ).then(() =>
                             maybeCloseSidePanel(shouldContinueAfterSubmit)
                         )
-                    }}
-                />
+                    }
+                    return dispatch(addTalk(fixedTalk)).then(() =>
+                        maybeCloseSidePanel(shouldContinueAfterSubmit)
+                    )
+                }}
+            />
 
-                {talks.map((talk) => (
-                    <TalkListItem
-                        item={talk}
-                        key={talk.id}
-                        speakers={speakersMap}
-                        onEdit={onEditTalkClicked}
-                        isRemoveBlocked={talkNotReadableCheck}
-                        onSpeakerClicked={(speakerName: string) =>
-                            dispatch(setTalksFilter(speakerName))
-                        }
-                    />
-                ))}
-            </Grid>
+            <ListPlaceholder
+                status={status}
+                errorTitle={t('talks.loadError')}
+                filter={filter}
+                onRetry={() => dispatch(getTalks())}
+            >
+                <EventDataBlankState
+                    title={t('talks.blankTitle')}
+                    description={t('talks.blankDescription')}
+                    createText={t('talks.addTalks')}
+                    onCreate={onAddTalkClicked}
+                />
+            </ListPlaceholder>
+
+            {status === 'filled' && (
+                <Grid container component="ul">
+                    {talks.map((talk) => (
+                        <TalkListItem
+                            item={talk}
+                            key={talk.id}
+                            speakers={speakersMap}
+                            onEdit={onEditTalkClicked}
+                            isRemoveBlocked={talkNotReadableCheck}
+                            onSpeakerClicked={(speakerName: string) =>
+                                dispatch(setTalksFilter(speakerName))
+                            }
+                        />
+                    ))}
+                </Grid>
+            )}
         </>
     )
 }
