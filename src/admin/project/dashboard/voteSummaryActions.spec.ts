@@ -11,7 +11,7 @@ import { getVoteSummary } from './voteSummaryActions'
 const fake = vi.hoisted(() => ({
     projectId: 'p1' as string | null,
     getDoc: vi.fn(),
-    getDocs: vi.fn(),
+    getDocsFromServer: vi.fn(),
     refreshVoteSummary: vi.fn(),
 }))
 
@@ -19,9 +19,10 @@ vi.mock('firebase/firestore', () => ({
     collection: vi.fn(),
     doc: (_db: unknown, ...segments: string[]) => segments.join('/'),
     getDoc: fake.getDoc,
-    getDocs: fake.getDocs,
+    getDocsFromServer: fake.getDocsFromServer,
     orderBy: vi.fn(),
     query: vi.fn(),
+    Timestamp: class {},
 }))
 vi.mock('../../../firebase.ts', () => ({
     fireStoreMainInstance: {},
@@ -33,6 +34,9 @@ vi.mock('../core/projectSelectors', () => ({
 }))
 
 const MINUTE = 60 * 1000
+const missingFunction = Object.assign(new Error('internal'), {
+    code: 'functions/internal',
+})
 
 const summaryOf = (voterCount: number): VoteSummary => ({
     voterCount,
@@ -49,13 +53,27 @@ const mockStoredSummary = (minutesAgo: number) =>
     })
 
 /** The states the page goes through. */
-const load = async (): Promise<AdminDashboardState[]> => {
+const load = async (
+    initialState?: AdminDashboardState
+): Promise<AdminDashboardState[]> => {
     const states: AdminDashboardState[] = []
     const dispatch = ((action: DashboardAction) => {
-        states.push(adminDashboardReducer(states.at(-1), action))
+        states.push(
+            adminDashboardReducer(states.at(-1) ?? initialState, action)
+        )
     }) as AppDispatch
     await getVoteSummary()(dispatch, () => ({}) as RootState, undefined)
     return states
+}
+const shownState: AdminDashboardState = {
+    data: {
+        talkVotes: {},
+        voteSummary: { summary: summaryOf(42), computedAt: 0 },
+    },
+    talkVotesLoaded: true,
+    talkVotesError: null,
+    voteSummaryLoading: false,
+    voteSummaryError: null,
 }
 const voterCountOf = (state?: AdminDashboardState) =>
     state?.data.voteSummary?.summary.voterCount
@@ -63,13 +81,13 @@ const voterCountOf = (state?: AdminDashboardState) =>
 beforeEach(() => {
     fake.projectId = 'p1'
     fake.getDoc.mockReset().mockResolvedValue({ data: () => undefined })
-    fake.getDocs.mockReset().mockResolvedValue([
+    fake.getDocsFromServer.mockReset().mockResolvedValue([
         {
             data: () => ({
                 status: 'active',
                 userId: 'u1',
                 voteItemId: 'fun',
-                createdAt: null,
+                createdAt: 'forged',
             }),
         },
     ])
@@ -96,7 +114,7 @@ describe('getVoteSummary', () => {
         expect(fake.refreshVoteSummary).toHaveBeenCalledExactlyOnceWith({
             projectId: 'p1',
         })
-        expect(fake.getDocs).not.toHaveBeenCalled()
+        expect(fake.getDocsFromServer).not.toHaveBeenCalled()
     })
 
     it.each([
@@ -118,17 +136,17 @@ describe('getVoteSummary', () => {
 
     it('keeps the old summary when the refresh fails', async () => {
         mockStoredSummary(20)
-        fake.refreshVoteSummary.mockRejectedValue(new Error('internal'))
+        fake.refreshVoteSummary.mockRejectedValue(missingFunction)
 
         const state = (await load()).at(-1)
 
         expect(voterCountOf(state)).toBe(1)
         expect(state?.voteSummaryError).toContain('internal')
-        expect(fake.getDocs).not.toHaveBeenCalled()
+        expect(fake.getDocsFromServer).not.toHaveBeenCalled()
     })
 
     it('counts the votes itself when the function is not deployed', async () => {
-        fake.refreshVoteSummary.mockRejectedValue(new Error('internal'))
+        fake.refreshVoteSummary.mockRejectedValue(missingFunction)
 
         const state = (await load()).at(-1)
 
@@ -141,13 +159,51 @@ describe('getVoteSummary', () => {
     })
 
     it('reports an error when nothing can be loaded', async () => {
-        fake.refreshVoteSummary.mockRejectedValue(new Error('internal'))
-        fake.getDocs.mockRejectedValue(new Error('permission-denied'))
+        fake.refreshVoteSummary.mockRejectedValue(missingFunction)
+        fake.getDocsFromServer.mockRejectedValue(new Error('permission-denied'))
 
         const state = (await load()).at(-1)
 
         expect(state?.data.voteSummary).toBeNull()
         expect(state?.voteSummaryError).toContain('permission-denied')
+    })
+
+    it('does not read every vote when the function is only busy', async () => {
+        fake.refreshVoteSummary.mockRejectedValue(
+            Object.assign(new Error('busy'), {
+                code: 'functions/deadline-exceeded',
+            })
+        )
+
+        expect((await load()).at(-1)?.voteSummaryError).toContain('busy')
+        expect(fake.getDocsFromServer).not.toHaveBeenCalled()
+    })
+
+    it('drops the figures of before a votes reset', async () => {
+        const [, afterStoredRead] = await load(shownState)
+
+        expect(afterStoredRead.data.voteSummary).toBeNull()
+        expect(afterStoredRead.voteSummaryLoading).toBe(true)
+    })
+
+    it('keeps the figures and the error when it retries offline', async () => {
+        const offline = new Error('offline')
+        fake.getDoc.mockRejectedValue(offline)
+        fake.refreshVoteSummary.mockRejectedValue(missingFunction)
+        fake.getDocsFromServer.mockRejectedValue(offline)
+
+        const states = await load(shownState)
+
+        expect(states.map(voterCountOf)).toEqual([42, 42])
+        expect(states.at(-1)?.voteSummaryError).toContain('offline')
+    })
+
+    it('tells that the figures are being refreshed', async () => {
+        mockStoredSummary(20)
+
+        expect(
+            (await load()).map(({ voteSummaryLoading }) => voteSummaryLoading)
+        ).toEqual([true, true, false])
     })
 
     it('ignores the answer once another event is selected', async () => {
@@ -156,6 +212,6 @@ describe('getVoteSummary', () => {
             return { data: { summary: summaryOf(2), computedAt: Date.now() } }
         })
 
-        expect((await load()).map(voterCountOf)).toEqual([undefined])
+        expect((await load()).map(voterCountOf)).toEqual([undefined, undefined])
     })
 })

@@ -2,15 +2,16 @@ import {
     collection,
     doc,
     getDoc,
-    getDocs,
+    getDocsFromServer,
     orderBy,
     query,
-    type Timestamp,
+    Timestamp,
 } from 'firebase/firestore'
 import {
     createVoteTally,
     type DatedVoteSummary,
     isVoteSummaryFresh,
+    parseVoteSummary,
 } from '../../../../functions/src/helpers/voteSummary.ts'
 import type { Vote } from '../../../core/models'
 import { fireStoreMainInstance, functions } from '../../../firebase.ts'
@@ -21,6 +22,7 @@ import {
 } from '../core/projectSelectors'
 import {
     type DashboardAction,
+    GET_STORED_VOTE_SUMMARY_SUCCESS,
     GET_VOTE_SUMMARY_ERROR,
     GET_VOTE_SUMMARY_START,
     GET_VOTE_SUMMARY_SUCCESS,
@@ -39,21 +41,19 @@ const fetchStoredVoteSummary = async (
         )
     )
     const stored = snapshot.data()
-    return stored?.computedAt && stored.summary
-        ? {
-              computedAt: stored.computedAt.toMillis(),
-              summary: JSON.parse(stored.summary),
-          }
+    const summary = parseVoteSummary(stored?.summary)
+    return stored?.computedAt && summary
+        ? { computedAt: stored.computedAt.toMillis(), summary }
         : null
 }
 
-/** One billed read per vote: only without the function and a stored summary. */
+/** One billed read per vote: only while the function is not deployed. */
 const summarizeEveryVote = async (
     projectId: string,
     voteItemIds: string[]
 ): Promise<DatedVoteSummary> => {
     const computedAt = Date.now()
-    const votes = await getDocs(
+    const votes = await getDocsFromServer(
         query(
             collection(
                 fireStoreMainInstance,
@@ -66,14 +66,21 @@ const summarizeEveryVote = async (
     )
     const tally = createVoteTally(voteItemIds)
     votes.forEach((snapshot) => {
-        const { createdAt, ...vote } = snapshot.data() as Omit<
-            Vote,
-            'createdAt'
-        > & { createdAt: Timestamp | null }
-        tally.add({ ...vote, createdAtMs: createdAt?.toMillis() ?? null })
+        const { createdAt, ...vote } = snapshot.data() as Vote
+        tally.add({
+            ...vote,
+            createdAtMs:
+                createdAt instanceof Timestamp ? createdAt.toMillis() : null,
+        })
     })
     return { summary: tally.toSummary(), computedAt }
 }
+
+/** The browser reports a missing function as an internal error. */
+const isFunctionMissing = (error: unknown): boolean =>
+    ['functions/internal', 'functions/not-found'].includes(
+        (error as { code?: string }).code ?? ''
+    )
 
 /**
  * Shows the stored summary of the votes at once, then asks the function for a
@@ -85,6 +92,9 @@ export const getVoteSummary =
         if (!projectId) {
             return
         }
+        const voteItemIds = (
+            getSelectedProjectSelector(getState())?.voteItems ?? []
+        ).map(({ id }) => id)
         const dispatchIfStillSelected = (action: DashboardAction) => {
             if (getSelectedProjectIdSelector(getState()) === projectId) {
                 dispatch(action)
@@ -93,33 +103,30 @@ export const getVoteSummary =
 
         dispatch({ type: GET_VOTE_SUMMARY_START })
 
-        // Super admins cannot read it directly, only through the function.
-        const stored = await fetchStoredVoteSummary(projectId).catch(() => null)
-        if (stored) {
+        let stored: DatedVoteSummary | null = null
+        try {
+            stored = await fetchStoredVoteSummary(projectId)
             dispatchIfStillSelected({
-                type: GET_VOTE_SUMMARY_SUCCESS,
+                type: GET_STORED_VOTE_SUMMARY_SUCCESS,
                 payload: stored,
             })
-            if (isVoteSummaryFresh(stored.computedAt, Date.now())) {
-                return
-            }
+        } catch {
+            // Offline, or a super admin: they only read it with the function.
         }
 
         try {
-            const voteItems =
-                getSelectedProjectSelector(getState())?.voteItems ?? []
-            const payload = await functions
-                .refreshVoteSummary({ projectId })
-                .then(({ data }) => data)
-                .catch((error: unknown) => {
-                    if (stored) {
-                        throw error
-                    }
-                    return summarizeEveryVote(
-                        projectId,
-                        voteItems.map(({ id }) => id)
-                    )
-                })
+            const payload =
+                stored && isVoteSummaryFresh(stored, Date.now())
+                    ? stored
+                    : await functions
+                          .refreshVoteSummary({ projectId })
+                          .then(({ data }) => data)
+                          .catch((error: unknown) => {
+                              if (stored || !isFunctionMissing(error)) {
+                                  throw error
+                              }
+                              return summarizeEveryVote(projectId, voteItemIds)
+                          })
             dispatchIfStillSelected({ type: GET_VOTE_SUMMARY_SUCCESS, payload })
         } catch (error) {
             dispatchIfStillSelected({

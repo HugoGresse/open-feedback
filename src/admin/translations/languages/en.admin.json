@@ -77,6 +77,7 @@
         "back": "Back",
         "cancel": "Cancel",
         "copy": "Copy",
+        "retry": "Retry",
         "save": "Save",
         "saved": "Saved",
         "download": "Download",
@@ -130,8 +131,9 @@
         "votes": "Votes",
         "votesPerHour": "Votes per hour",
         "votesPerUser": "Votes per user",
-        "voteSummaryDate": "Updated {{date}} (refreshed at most every 15 minutes).",
+        "voteSummaryDate": "Updated {{date}}. Opening this page refreshes these figures, at most every 15 minutes.",
         "voteSummaryError": "The votes could not be loaded.",
+        "voteSummaryRefreshing": "Figures from {{date}}, refreshing…",
         "voteSummaryRefreshError": "The refresh failed, these figures date from {{date}}."
     },
     "defaultVotingForm": {

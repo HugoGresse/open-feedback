@@ -36,26 +36,28 @@ export const getFreshVoteSummary = async (
     project: Project,
     { pollMs, maxWaitMs }: WaitOptions = { pollMs: 1000, maxWaitMs: 60_000 }
 ): Promise<DatedVoteSummary> => {
-    const ref = getVoteSummaryRef(db, project.id)
+    const projectRef = db.collection('projects').doc(project.id)
+    const ref = getVoteSummaryRef(projectRef)
     const deadline = Date.now() + maxWaitMs
 
     while (Date.now() < deadline) {
-        const claim = await claimRefresh(ref)
-        if (claim.status === 'fresh') {
-            const { summary, computedAt } = claim.stored
+        const result = await claimRefresh(projectRef, ref)
+        if (result.status === 'fresh') {
+            const { summary, computedAt } = result.stored
             return { summary, computedAt }
         }
-        if (claim.status === 'claimed') {
+        if (result.status === 'claimed') {
+            const { claim, stored } = result
             try {
                 const { summary, voteCount } = await summarizeVotes(
-                    db,
+                    projectRef.collection('userVotes'),
                     project,
-                    claim.stored
+                    stored
                 )
-                await saveVoteSummary(ref, claim.startedAt, summary, voteCount)
+                await saveVoteSummary(ref, claim, summary, voteCount)
                 return { summary, computedAt: claim.startedAt.toMillis() }
             } catch (error) {
-                await releaseClaim(ref, claim.startedAt).catch(console.error)
+                await releaseClaim(ref, claim).catch(console.error)
                 throw error
             }
         }
@@ -69,14 +71,10 @@ export const getFreshVoteSummary = async (
 }
 
 const summarizeVotes = async (
-    db: Firestore,
+    userVotes: CollectionReference,
     project: Project,
     stored: StoredVoteSummary | null
 ): Promise<{ summary: VoteSummary; voteCount: number }> => {
-    const userVotes = db
-        .collection('projects')
-        .doc(project.id)
-        .collection('userVotes')
     const voteItemIds = (project.voteItems ?? []).map(({ id }) => String(id))
 
     if (stored && (await isStillValid(userVotes, voteItemIds, stored))) {
@@ -122,6 +120,12 @@ const isStillValid = async (
                 'updatedAt',
                 '>',
                 Timestamp.fromMillis(computedAt - VOTE_DATE_MARGIN_MS)
+            )
+            // Voters choose the date they write
+            .where(
+                'updatedAt',
+                '<=',
+                Timestamp.fromMillis(Date.now() + VOTE_DATE_MARGIN_MS)
             )
             .limit(1)
             .get(),

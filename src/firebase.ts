@@ -14,7 +14,10 @@ import {
     useDeviceLanguage,
 } from 'firebase/auth'
 import type { Analytics } from 'firebase/analytics'
-import type { HttpsCallableResult } from 'firebase/functions'
+import type {
+    HttpsCallableOptions,
+    HttpsCallableResult,
+} from 'firebase/functions'
 import type { DatedVoteSummary } from '../functions/src/helpers/voteSummary.ts'
 import {
     isSignInPage,
@@ -135,12 +138,16 @@ const loadFunctions = loadOnce(() =>
     })
 )
 const callable =
-    <RequestData = unknown, ResponseData = unknown>(name: string) =>
+    <RequestData = unknown, ResponseData = unknown>(
+        name: string,
+        options?: HttpsCallableOptions
+    ) =>
     async (data: RequestData): Promise<HttpsCallableResult<ResponseData>> => {
         const { sdk, instance } = await loadFunctions()
         return sdk.httpsCallable<RequestData, ResponseData>(
             instance,
-            name
+            name,
+            options
         )(data)
     }
 export const functions = {
@@ -151,7 +158,9 @@ export const functions = {
         'deleteAnonymousUser'
     ),
     refreshVoteSummary: callable<{ projectId: string }, DatedVoteSummary>(
-        'refreshVoteSummary'
+        'refreshVoteSummary',
+        // Longer than the function may run
+        { timeout: 130_000 }
     ),
 }
 export const HttpsFunctionsUrl = {

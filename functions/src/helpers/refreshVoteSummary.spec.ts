@@ -4,7 +4,13 @@ import { getFirestore, Timestamp } from 'firebase-admin/firestore'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Project } from '../types/Project'
 import { getFreshVoteSummary } from './refreshVoteSummary'
-import { getVoteSummaryRef } from './voteSummaryStore'
+import { createVoteTally } from './voteSummary'
+import {
+    claimRefresh,
+    getVoteSummaryRef,
+    type RefreshClaim,
+    saveVoteSummary,
+} from './voteSummaryStore'
 
 const MINUTE = 60 * 1000
 const minutesAgo = (minutes: number) =>
@@ -25,8 +31,14 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
 
         const userVotes = () =>
             db.collection('projects').doc(project.id).collection('userVotes')
-        const summaryRef = () => getVoteSummaryRef(db, project.id)
+        const projectRef = () => db.collection('projects').doc(project.id)
+        const summaryRef = () => getVoteSummaryRef(projectRef())
         const refresh = () => getFreshVoteSummary(db, project, wait)
+        const refreshInto = async (claim: RefreshClaim) => {
+            const summary = createVoteTally(['fun']).toSummary()
+            await saveVoteSummary(summaryRef(), claim, summary, 3)
+            return { summary }
+        }
         const makeStale = () =>
             summaryRef().update({ computedAt: minutesAgo(20) })
         const addVote = (vote: Record<string, unknown> = {}) =>
@@ -47,6 +59,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 members: ['owner'],
                 voteItems: [{ id: 'fun' }, { id: 'comment' }],
             }
+            await projectRef().set({ name: project.name })
             await addVote()
             await addVote({ userId: 'u2' })
             await addVote({ userId: 'u3', status: 'deleted' })
@@ -66,6 +79,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
             expect(stored?.computedAt.toMillis()).toBe(computedAt)
             expect(stored?.voteCount).toBe(3)
             expect(stored).not.toHaveProperty('refreshStartedAt')
+            expect(stored).not.toHaveProperty('refreshId')
         })
 
         it('counts the same votes as the dashboard query did', async () => {
@@ -126,7 +140,11 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
             await makeStale()
             // Not a change the app can make: shows whether votes were read
             const { docs } = await userVotes().where('userId', '==', 'u2').get()
-            await docs[0].ref.update({ status: 'deleted' })
+            await docs[0].ref.update({
+                status: 'deleted',
+                // Voters choose this date: must not force a new count forever
+                updatedAt: Timestamp.fromMillis(Date.UTC(2099, 0)),
+            })
 
             const second = await refresh()
 
@@ -136,16 +154,24 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
 
         it('counts once for concurrent calls', async () => {
             const results = await Promise.all(
-                Array.from({ length: 5 }, refresh)
+                Array.from({ length: 5 }, () =>
+                    getFreshVoteSummary(db, project, {
+                        pollMs: 50,
+                        maxWaitMs: 20_000,
+                    })
+                )
             )
 
             expect(
                 new Set(results.map(({ computedAt }) => computedAt)).size
             ).toBe(1)
-        })
+        }, 30_000)
 
         it('gives up waiting for a refresh that does not end', async () => {
-            await summaryRef().set({ refreshStartedAt: Timestamp.now() })
+            await summaryRef().set({
+                refreshId: 'other',
+                refreshStartedAt: Timestamp.now(),
+            })
 
             await expect(
                 getFreshVoteSummary(db, project, { pollMs: 10, maxWaitMs: 50 })
@@ -153,7 +179,10 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         })
 
         it('takes over a refresh that was killed', async () => {
-            await summaryRef().set({ refreshStartedAt: minutesAgo(5) })
+            await summaryRef().set({
+                refreshId: 'killed',
+                refreshStartedAt: minutesAgo(5),
+            })
 
             expect((await refresh()).summary.voterCount).toBe(2)
         })
@@ -179,6 +208,32 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
             ).rejects.toMatchObject({ code: 'aborted' })
             await reset
             expect((await summaryRef().get()).exists).toBe(false)
+        })
+
+        it('does not recreate the summary of a deleted event', async () => {
+            await projectRef().delete()
+
+            await expect(refresh()).rejects.toMatchObject({ code: 'not-found' })
+            expect((await summaryRef().get()).exists).toBe(false)
+        })
+
+        it('replaces a stored summary it cannot read', async () => {
+            await summaryRef().set({
+                computedAt: Timestamp.now(),
+                summary: '{"voterCount":',
+            })
+
+            expect((await refresh()).summary.voterCount).toBe(2)
+        })
+
+        it('saves once when the commit is run again', async () => {
+            const result = await claimRefresh(projectRef(), summaryRef())
+            if (result.status !== 'claimed') throw new Error(result.status)
+            const { summary } = await refreshInto(result.claim)
+
+            await expect(
+                saveVoteSummary(summaryRef(), result.claim, summary, 3)
+            ).resolves.toBeUndefined()
         })
 
         it('lets the next call retry after a failure', async () => {

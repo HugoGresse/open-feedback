@@ -10,8 +10,17 @@ import {
 } from '../dashboardSelectors'
 import { RetryVoteSummaryButton } from './RetryVoteSummaryButton.tsx'
 
+export interface VoteSummaryLoaderProps {
+    children: ReactNode
+    /** Only one of the cards announces the error and offers to retry. */
+    withRetry?: boolean
+}
+
 /** Displays the children once the summary of the votes is loaded. */
-export const VoteSummaryLoader = ({ children }: { children: ReactNode }) => {
+export const VoteSummaryLoader = ({
+    children,
+    withRetry = false,
+}: VoteSummaryLoaderProps) => {
     const { t } = useTranslation()
     const voteSummary = useAppSelector(getVoteSummarySelector)
     const error = useAppSelector(getVoteSummaryErrorSelector)
@@ -21,11 +30,14 @@ export const VoteSummaryLoader = ({ children }: { children: ReactNode }) => {
     }
     if (error) {
         return (
-            <Box role="alert" sx={{ textAlign: 'center', py: 6 }}>
+            <Box
+                role={withRetry ? 'alert' : undefined}
+                sx={{ textAlign: 'center', py: 6 }}
+            >
                 <Typography variant="body1">
                     {t('dashboard.voteSummaryError')}
                 </Typography>
-                <RetryVoteSummaryButton />
+                {withRetry && <RetryVoteSummaryButton />}
             </Box>
         )
     }

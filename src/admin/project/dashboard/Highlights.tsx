@@ -49,7 +49,7 @@ export const Highlights = () => {
             titleIcon={<WhatshotIcon />}
             rightChildren={<ExportButton />}
         >
-            <VoteSummaryLoader>
+            <VoteSummaryLoader withRetry>
                 <NoData
                     datas={[
                         voterCount,

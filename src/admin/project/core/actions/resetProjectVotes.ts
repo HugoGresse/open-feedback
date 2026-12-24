@@ -16,6 +16,12 @@ export const resetProjectVotes =
         progressUpdates: ResetVotesProgressUpdate = () => {}
     ): AppThunk<Promise<boolean>> =>
     async () => {
+        const voteSummary = doc(
+            fireStoreMainInstance,
+            `projects/${projectId}/private/voteSummary`
+        )
+        await deleteDoc(voteSummary)
+
         const userVotes = await getDocs(
             collection(fireStoreMainInstance, `projects/${projectId}/userVotes`)
         ).then(async (snapshot) => {
@@ -65,13 +71,8 @@ export const resetProjectVotes =
             progressUpdates(totalCount, deleteCount)
         }
 
-        // Last, so that a summary of partly deleted votes is not kept.
-        await deleteDoc(
-            doc(
-                fireStoreMainInstance,
-                `projects/${projectId}/private/voteSummary`
-            )
-        )
+        // Again: it may have been computed from the votes not deleted yet.
+        await deleteDoc(voteSummary)
 
         return true
     }

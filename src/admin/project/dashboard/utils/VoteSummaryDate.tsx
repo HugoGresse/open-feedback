@@ -5,6 +5,7 @@ import { useAppSelector } from '../../../../store'
 import {
     getVoteSummaryErrorSelector,
     getVoteSummarySelector,
+    isVoteSummaryLoadingSelector,
 } from '../dashboardSelectors'
 import { RetryVoteSummaryButton } from './RetryVoteSummaryButton.tsx'
 
@@ -12,6 +13,7 @@ export const VoteSummaryDate = () => {
     const { t } = useTranslation()
     const voteSummary = useAppSelector(getVoteSummarySelector)
     const error = useAppSelector(getVoteSummaryErrorSelector)
+    const isLoading = useAppSelector(isVoteSummaryLoadingSelector)
 
     if (!voteSummary) {
         return null
@@ -29,9 +31,11 @@ export const VoteSummaryDate = () => {
             sx={{ mt: 2 }}
         >
             {t(
-                error
-                    ? 'dashboard.voteSummaryRefreshError'
-                    : 'dashboard.voteSummaryDate',
+                isLoading
+                    ? 'dashboard.voteSummaryRefreshing'
+                    : error
+                      ? 'dashboard.voteSummaryRefreshError'
+                      : 'dashboard.voteSummaryDate',
                 { date }
             )}
             {error && <RetryVoteSummaryButton />}

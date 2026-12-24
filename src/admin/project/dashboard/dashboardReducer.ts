@@ -3,6 +3,7 @@ import {
     CLEAR_TALK_VOTES,
     type DashboardAction,
     type DashboardTalkVotes,
+    GET_STORED_VOTE_SUMMARY_SUCCESS,
     GET_TALK_VOTES_SUCCESS,
     GET_VOTE_SUMMARY_ERROR,
     GET_VOTE_SUMMARY_START,
@@ -17,6 +18,7 @@ export interface AdminDashboardState {
     }
     talkVotesLoaded: boolean
     talkVotesError: string | null
+    voteSummaryLoading: boolean
     voteSummaryError: string | null
 }
 
@@ -27,6 +29,7 @@ const initState: AdminDashboardState = {
     },
     talkVotesLoaded: false,
     talkVotesError: null,
+    voteSummaryLoading: false,
     voteSummaryError: null,
 }
 
@@ -45,7 +48,12 @@ export const adminDashboardReducer = (
                 talkVotesLoaded: true,
             }
         case GET_VOTE_SUMMARY_START:
-            return { ...state, voteSummaryError: null }
+            return { ...state, voteSummaryLoading: true }
+        case GET_STORED_VOTE_SUMMARY_SUCCESS:
+            return {
+                ...state,
+                data: { ...state.data, voteSummary: action.payload },
+            }
         case GET_VOTE_SUMMARY_SUCCESS:
             return {
                 ...state,
@@ -53,10 +61,15 @@ export const adminDashboardReducer = (
                     ...state.data,
                     voteSummary: action.payload,
                 },
+                voteSummaryLoading: false,
                 voteSummaryError: null,
             }
         case GET_VOTE_SUMMARY_ERROR:
-            return { ...state, voteSummaryError: action.payload }
+            return {
+                ...state,
+                voteSummaryLoading: false,
+                voteSummaryError: action.payload,
+            }
         case LOGOUT:
         case CLEAR_TALK_VOTES:
             return initState

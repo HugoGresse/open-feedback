@@ -56,6 +56,8 @@ const getDashboardData = (state: RootState) => getDashboard(state).data
 const getTalkVotes = (state: RootState) => getDashboardData(state).talkVotes
 export const getVoteSummarySelector = (state: RootState) =>
     getDashboardData(state).voteSummary
+export const isVoteSummaryLoadingSelector = (state: RootState) =>
+    getDashboard(state).voteSummaryLoading
 export const getVoteSummaryErrorSelector = (state: RootState) =>
     getDashboard(state).voteSummaryError
 

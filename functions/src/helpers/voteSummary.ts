@@ -1,8 +1,12 @@
 // Shared with the admin dashboard (src/admin/project/dashboard), so it must not
 // import anything from firebase.
 
-export const VOTE_SUMMARY_MAX_AGE_MS = 15 * 60 * 1000
+const MAX_AGE_MS = 15 * 60 * 1000
+/** Someone setting up an event expects to see the first test vote. */
+const EMPTY_MAX_AGE_MS = 10 * 1000
 const QUARTER_HOUR_MS = 15 * 60 * 1000
+/** Voters choose the date they write: keeps the summary under 1 MiB. */
+const MAX_QUARTER_HOURS = 20_000
 
 export interface VoteSummary {
     voterCount: number
@@ -29,8 +33,26 @@ export interface VoteToSummarize {
 }
 
 /** The clock may differ from the one that dated the summary. */
-export const isVoteSummaryFresh = (computedAt: number, now: number): boolean =>
-    Math.abs(now - computedAt) < VOTE_SUMMARY_MAX_AGE_MS
+export const isVoteSummaryFresh = (
+    { summary, computedAt }: DatedVoteSummary,
+    now: number
+): boolean =>
+    Math.abs(now - computedAt) <
+    (summary.voterCount > 0 ? MAX_AGE_MS : EMPTY_MAX_AGE_MS)
+
+/** Returns null for a summary that has to be computed again. */
+export const parseVoteSummary = (json: unknown): VoteSummary | null => {
+    try {
+        const summary = JSON.parse(String(json))
+        return typeof summary.voterCount === 'number' &&
+            typeof summary.voteCountByItem === 'object' &&
+            Array.isArray(summary.votesByQuarterHour)
+            ? summary
+            : null
+    } catch {
+        return null
+    }
+}
 
 /**
  * Only the votes of the given vote items are counted per item: voters choose
@@ -63,9 +85,10 @@ export const createVoteTally = (voteItemIds: string[]) => {
         toSummary: (): VoteSummary => ({
             voterCount: voters.size,
             voteCountByItem: Object.fromEntries(countByItem),
-            votesByQuarterHour: [...countByQuarterHour].sort(
-                ([a], [b]) => a - b
-            ),
+            votesByQuarterHour: [...countByQuarterHour]
+                .sort(([, a], [, b]) => b - a)
+                .slice(0, MAX_QUARTER_HOURS)
+                .sort(([a], [b]) => a - b),
         }),
     }
 }
