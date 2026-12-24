@@ -58,9 +58,9 @@ export const adminModerationReducer = (
                     ...state.data,
                     textVotes: {
                         ...state.data.textVotes,
-                        [payload.talkId]: state.data.textVotes[
-                            payload.talkId
-                        ].map((vote) =>
+                        [payload.talkId]: (
+                            state.data.textVotes[payload.talkId] ?? []
+                        ).map((vote) =>
                             vote.voteId === payload.voteId
                                 ? { ...vote, status: VOTE_STATUS_HIDDEN }
                                 : vote
@@ -77,9 +77,9 @@ export const adminModerationReducer = (
                     ...state.data,
                     textVotes: {
                         ...state.data.textVotes,
-                        [payload.talkId]: state.data.textVotes[
-                            payload.talkId
-                        ].map((vote) =>
+                        [payload.talkId]: (
+                            state.data.textVotes[payload.talkId] ?? []
+                        ).map((vote) =>
                             vote.voteId === payload.voteId
                                 ? { ...vote, status: VOTE_STATUS_ACTIVE }
                                 : vote

@@ -1,11 +1,11 @@
 import type { QuerySnapshot } from 'firebase/firestore'
 
 /**
- * Without connection, getDocs resolves with what the cache holds, often
- * nothing, instead of rejecting: an empty answer is only trusted from the server.
+ * Without connection, getDocs resolves with what the cache holds, nothing or
+ * only the unsent changes, instead of rejecting.
  */
 export const requireServerAnswer = (snapshot: QuerySnapshot): QuerySnapshot => {
-    if (snapshot.empty && snapshot.metadata.fromCache) {
+    if (snapshot.metadata.fromCache) {
         throw new Error('The database could not be reached.')
     }
     return snapshot
