@@ -15,6 +15,7 @@ import {
 } from 'firebase/auth'
 import type { Analytics } from 'firebase/analytics'
 import type { HttpsCallableResult } from 'firebase/functions'
+import type { DatedVoteSummary } from '../functions/src/helpers/voteSummary.ts'
 import {
     isSignInPage,
     popupRedirectResolver,
@@ -148,6 +149,9 @@ export const functions = {
     deleteOrganization: callable('deleteOrganization'),
     deleteAnonymousUser: callable<{ idToken: string }, string>(
         'deleteAnonymousUser'
+    ),
+    refreshVoteSummary: callable<{ projectId: string }, DatedVoteSummary>(
+        'refreshVoteSummary'
     ),
 }
 export const HttpsFunctionsUrl = {

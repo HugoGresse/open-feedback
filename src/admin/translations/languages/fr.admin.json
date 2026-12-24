@@ -129,7 +129,10 @@
         "totalVoters": "Votant",
         "votes": "Votes",
         "votesPerHour": "Vote par heure",
-        "votesPerUser": "Vote par utilisateur"
+        "votesPerUser": "Vote par utilisateur",
+        "voteSummaryDate": "Mis à jour : {{date}} (toutes les 15 minutes au plus).",
+        "voteSummaryError": "Les votes n'ont pas pu être chargés.",
+        "voteSummaryRefreshError": "L'actualisation a échoué, ces chiffres datent du {{date}}."
     },
     "defaultVotingForm": {
         "fun": "Drôle/original 😃",

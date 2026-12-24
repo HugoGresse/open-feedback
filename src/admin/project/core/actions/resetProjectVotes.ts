@@ -65,5 +65,13 @@ export const resetProjectVotes =
             progressUpdates(totalCount, deleteCount)
         }
 
+        // Last, so that a summary of partly deleted votes is not kept.
+        await deleteDoc(
+            doc(
+                fireStoreMainInstance,
+                `projects/${projectId}/private/voteSummary`
+            )
+        )
+
         return true
     }

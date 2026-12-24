@@ -1,31 +1,33 @@
+import type { DatedVoteSummary } from '../../../../functions/src/helpers/voteSummary.ts'
 import {
     CLEAR_TALK_VOTES,
     type DashboardAction,
     type DashboardTalkVotes,
-    type DashboardUserVote,
     GET_TALK_VOTES_SUCCESS,
-    GET_USER_VOTES_SUCCESS,
+    GET_VOTE_SUMMARY_ERROR,
+    GET_VOTE_SUMMARY_START,
+    GET_VOTE_SUMMARY_SUCCESS,
 } from './dashboardActionTypes'
 import { LOGOUT, type LogoutAction } from '../../auth/authActionTypes'
 
 export interface AdminDashboardState {
     data: {
         talkVotes: Record<string, DashboardTalkVotes>
-        userVotes: DashboardUserVote[]
+        voteSummary: DatedVoteSummary | null
     }
     talkVotesLoaded: boolean
     talkVotesError: string | null
-    userVotesLoaded: boolean
+    voteSummaryError: string | null
 }
 
 const initState: AdminDashboardState = {
     data: {
         talkVotes: {},
-        userVotes: [],
+        voteSummary: null,
     },
     talkVotesLoaded: false,
     talkVotesError: null,
-    userVotesLoaded: false,
+    voteSummaryError: null,
 }
 
 export const adminDashboardReducer = (
@@ -42,15 +44,19 @@ export const adminDashboardReducer = (
                 },
                 talkVotesLoaded: true,
             }
-        case GET_USER_VOTES_SUCCESS:
+        case GET_VOTE_SUMMARY_START:
+            return { ...state, voteSummaryError: null }
+        case GET_VOTE_SUMMARY_SUCCESS:
             return {
                 ...state,
                 data: {
                     ...state.data,
-                    userVotes: action.payload,
+                    voteSummary: action.payload,
                 },
-                userVotesLoaded: true,
+                voteSummaryError: null,
             }
+        case GET_VOTE_SUMMARY_ERROR:
+            return { ...state, voteSummaryError: action.payload }
         case LOGOUT:
         case CLEAR_TALK_VOTES:
             return initState

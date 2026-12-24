@@ -129,7 +129,10 @@
         "totalVoters": "Total Voters",
         "votes": "Votes",
         "votesPerHour": "Votes per hour",
-        "votesPerUser": "Votes per user"
+        "votesPerUser": "Votes per user",
+        "voteSummaryDate": "Updated {{date}} (refreshed at most every 15 minutes).",
+        "voteSummaryError": "The votes could not be loaded.",
+        "voteSummaryRefreshError": "The refresh failed, these figures date from {{date}}."
     },
     "defaultVotingForm": {
         "fun": "Fun 😃",

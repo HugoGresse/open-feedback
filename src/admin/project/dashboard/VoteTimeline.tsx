@@ -4,6 +4,7 @@ import { getVotesByDaySelector } from './dashboardSelectors'
 import { DashboardCard } from './utils/DashboardCard.tsx'
 import InsertChartOutlined from '@mui/icons-material/InsertChartOutlined'
 import { NoData } from './utils/NoData.tsx'
+import { VoteSummaryLoader } from './utils/VoteSummaryLoader.tsx'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import { OFButton } from '../../baseComponents/button/OFButton.tsx'
@@ -76,13 +77,15 @@ export const VoteTimeline = ({ dinoStartDelay }: VoteTimelineProps) => {
                 </Typography>
             }
         >
-            <NoData datas={voteByDayKeys} dinoStartDelay={dinoStartDelay}>
-                {votes && (
-                    <Box sx={{ height: 300 }}>
-                        <VoteTimelineGraph votes={votes} />
-                    </Box>
-                )}
-            </NoData>
+            <VoteSummaryLoader>
+                <NoData datas={voteByDayKeys} dinoStartDelay={dinoStartDelay}>
+                    {votes && (
+                        <Box sx={{ height: 300 }}>
+                            <VoteTimelineGraph votes={votes} />
+                        </Box>
+                    )}
+                </NoData>
+            </VoteSummaryLoader>
         </DashboardCard>
     )
 }
