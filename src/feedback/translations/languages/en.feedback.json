@@ -6,10 +6,10 @@
     },
     "comment": {
         "placeholder": "Your answer",
+        "private": "Only the event organizers will read your comment.",
         "delete": "Delete",
         "update": "Update",
         "save": "Save",
-        "private": "Only the event organizers will read your comment.",
         "hidden": "Your vote has been hidden by the event organizer. Contact them for more information"
     },
     "vote": {
