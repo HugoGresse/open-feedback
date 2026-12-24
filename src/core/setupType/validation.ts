@@ -172,7 +172,7 @@ const validateTalks = (
             if (tempTalk || typeof talks === 'object') {
                 result.talk.talkCount++
 
-                if (key !== tempTalk.id) {
+                if (!tempTalk.id || key !== tempTalk.id) {
                     result.talk.idValid = false
                 }
                 if (!tempTalk.title) {
@@ -253,7 +253,7 @@ const validateSpeakers = (speakers: unknown): SpeakersValidationResult => {
         speakerKeys.forEach((key) => {
             speaker = speakersMap[key]
             result.speaker.speakerCount++
-            if (key !== speaker.id) {
+            if (!speaker.id || key !== speaker.id) {
                 result.speaker.idValid = false
             }
 

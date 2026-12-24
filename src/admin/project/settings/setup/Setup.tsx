@@ -16,6 +16,7 @@ import {
     getSelectedProjectSelector,
 } from '../../core/projectSelectors'
 import { ResetVotes } from './ResetVotes.tsx'
+import { ImportEventData } from './ImportEventData.tsx'
 import { BottomActionLayout } from '../../layout/BottomActionLayout.tsx'
 
 const SettingsForm = lazy(() =>
@@ -62,6 +63,7 @@ export const Setup = () => {
                     <SetupForm />
                 </CardContent>
             </OFCard>
+            <ImportEventData />
 
             <BottomActionLayout>
                 <ResetVotes />

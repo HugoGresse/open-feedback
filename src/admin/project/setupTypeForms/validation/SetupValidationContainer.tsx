@@ -12,6 +12,7 @@ import {
     type ValidationResult,
 } from '../../../../core/setupType/validation'
 import { useState } from 'react'
+import { getModelErrors } from './modelErrors'
 import { type ValidatedSetupType, validationText } from './validationString.tsx'
 import { sprintf } from '../../../../utils/stringUtils'
 
@@ -19,16 +20,6 @@ interface SetupValidationContainerProps {
     api: ValidationApi
     setupType: ValidatedSetupType
 }
-
-const TALK_CHECKS = [
-    'idValid',
-    'titleValid',
-    'startEndTimeValid',
-    'trackTitleValid',
-    'speakersValid',
-    'tagsValid',
-] as const
-const SPEAKER_CHECKS = ['idValid', 'nameValid', 'photoUrlValid'] as const
 
 export const SetupValidationContainer = ({
     api,
@@ -92,42 +83,9 @@ export const SetupValidationContainer = ({
             modelState = STATE_ERROR
             modelText = validationText.notValidModel
 
-            if (
-                !validationResult.talksObjectFound ||
-                !validationResult.speakersObjectFound
-            ) {
-                let text = ''
-
-                if (!validationResult.talksObjectFound) {
-                    text += 'talks'
-                }
-                if (!validationResult.speakersObjectFound) {
-                    text += ' and speakers'
-                }
-                subtitleText +=
-                    '\n' +
-                    sprintf(
-                        validationText.model[setupType]
-                            .speakersOrTalksObjectFound,
-                        text
-                    )
-            } else {
-                const resultTalk = validationResult.talk
-                const resultSpeaker = validationResult.speaker
-
-                TALK_CHECKS.forEach((el) => {
-                    if (!resultTalk[el]) {
-                        subtitleText +=
-                            '\n' + validationText.model[setupType].talk[el]
-                    }
-                })
-                SPEAKER_CHECKS.forEach((el) => {
-                    if (!resultSpeaker[el]) {
-                        subtitleText +=
-                            '\n' + validationText.model[setupType].speaker[el]
-                    }
-                })
-            }
+            getModelErrors(validationResult, setupType).forEach((error) => {
+                subtitleText += '\n' + error
+            })
         }
         modelSubtitleText = subtitleText
     }

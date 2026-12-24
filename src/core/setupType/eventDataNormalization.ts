@@ -30,6 +30,10 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const filterStrings = (value: unknown): unknown =>
     Array.isArray(value) ? value.filter(isString) : value
 
+// A missing id becomes an empty one, which the validation rejects, and not the
+// text "undefined".
+const toId = (id: unknown): string => `${id ?? ''}`
+
 export const normalizeEventData = (
     data: EventData | null | undefined
 ): EventData => {
@@ -40,7 +44,7 @@ export const normalizeEventData = (
         if (!isObject(session)) {
             return
         }
-        const id = '' + session.id
+        const id = toId(session.id)
         sessions[id] = {
             ...session,
             id,
@@ -54,7 +58,7 @@ export const normalizeEventData = (
         if (!isObject(speaker)) {
             return
         }
-        const id = '' + speaker.id
+        const id = toId(speaker.id)
         speakers[id] = {
             ...speaker,
             id,

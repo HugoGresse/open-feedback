@@ -40,7 +40,8 @@ export interface JSONImportFormValues {
 
 interface SetupJSONImportFormProps {
     onBack?: (values: JSONImportFormValues) => void
-    onSubmit: (config: { jsonData: EventData }) => void
+    /** The form can be submitted again once a returned promise settles. */
+    onSubmit: (config: { jsonData: EventData }) => void | Promise<void>
     submitText?: string
     backText?: string
     initialValues: JSONImportFormValues
@@ -78,9 +79,7 @@ export const SetupJSONImportForm = ({
             }}
             onSubmit={(values) => {
                 const { data } = parseEventJson(values.jsonText)
-                if (data) {
-                    onSubmit({ jsonData: data })
-                }
+                return data ? onSubmit({ jsonData: data }) : undefined
             }}
         >
             {({ isSubmitting, values, errors, setFieldValue }) => {
@@ -115,7 +114,11 @@ export const SetupJSONImportForm = ({
                             accept="application/json,.json"
                             style={{ display: 'none' }}
                             data-testid="json-file-input"
-                            onChange={(e) => readFile(e.target.files?.[0])}
+                            onChange={(e) => {
+                                readFile(e.target.files?.[0])
+                                // So the same file, once fixed, can be picked again
+                                e.target.value = ''
+                            }}
                         />
                         <Button
                             variant="outlined"

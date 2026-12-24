@@ -76,3 +76,15 @@ describe('parseEventJson', () => {
         expect(data?.speakers?.['s1'].name).toBe('Jane')
     })
 })
+
+describe('normalizeEventData without ids', () => {
+    it('gives an empty id, not the text "undefined"', () => {
+        const result = normalizeEventData({
+            sessions: { t1: { title: 'Talk' } },
+            speakers: { s1: { id: null, name: 'Jane' } },
+        } as never)
+
+        expect(Object.values(result.sessions ?? {})[0].id).toBe('')
+        expect(Object.values(result.speakers ?? {})[0].id).toBe('')
+    })
+})

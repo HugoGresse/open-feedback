@@ -327,6 +327,21 @@
             "required": "Upload a file or paste your JSON.",
             "invalidJson": "The JSON could not be parsed: {{error}}"
         },
+        "eventImport": {
+            "importButton": "Import talks and speakers",
+            "title": "Import a JSON file",
+            "description": "Add talks and speakers from a JSON file to this event, or update the ones it already has. Nothing is deleted.",
+            "review": "Review the import",
+            "confirmIntro": "Here is what the import will do:",
+            "talks": "Talks: {{added}} added, {{updated}} updated",
+            "speakers": "Speakers: {{added}} added, {{updated}} updated",
+            "keepsData": "A talk or speaker is updated when its id is already in the event: the fields of the file replace the current ones. Talks and speakers missing from the file are not deleted, and the votes are kept.",
+            "missingSpeakers": "Speakers assigned to talks but found neither in the file nor in the event: {{total}}",
+            "confirm": "Import",
+            "nothingWritten": "Nothing was imported.",
+            "interrupted": "The import stopped before the end: {{talks}} talk(s) and {{speakers}} speaker(s) were saved. You can safely import the same file again to finish.",
+            "success": "Import done. Talks: {{talks}}, speakers: {{speakers}}."
+        },
         "setupMode": "Setup Mode",
         "validateConfig": "VALIDATE CONFIG",
         "validation": "Validation",

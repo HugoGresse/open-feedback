@@ -327,6 +327,21 @@
             "required": "Téléversez un fichier ou collez votre JSON.",
             "invalidJson": "Le JSON n'a pas pu être analysé : {{error}}"
         },
+        "eventImport": {
+            "importButton": "Importer des présentations et orateurs",
+            "title": "Importer un fichier JSON",
+            "description": "Ajoutez à cet évènement les présentations et orateurs d'un fichier JSON, ou mettez à jour ceux qu'il contient déjà. Rien n'est supprimé.",
+            "review": "Vérifier l'import",
+            "confirmIntro": "Voici ce que l'import va faire :",
+            "talks": "Présentations : {{added}} ajoutée(s), {{updated}} mise(s) à jour",
+            "speakers": "Orateurs : {{added}} ajouté(s), {{updated}} mis à jour",
+            "keepsData": "Une présentation ou un orateur est mis à jour quand son id est déjà dans l'évènement : les champs du fichier remplacent les champs actuels. Les présentations et orateurs absents du fichier ne sont pas supprimés, et les votes sont conservés.",
+            "missingSpeakers": "Orateurs associés à des présentations mais absents du fichier et de l'évènement : {{total}}",
+            "confirm": "Importer",
+            "nothingWritten": "Rien n'a été importé.",
+            "interrupted": "L'import s'est arrêté avant la fin : {{talks}} présentation(s) et {{speakers}} orateur(s) ont été enregistrés. Vous pouvez réimporter le même fichier sans risque pour terminer.",
+            "success": "Import terminé. Présentations : {{talks}}, orateurs : {{speakers}}."
+        },
         "setupMode": "Mode de configuration",
         "validateConfig": "VALIDER LA CONFIG",
         "validation": "Validation",
