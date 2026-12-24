@@ -60,6 +60,11 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
             .doc(talkId)
             .set({ [voteItemId]: { [id]: comment } }, { merge: true })
 
+    const moveComment = async (voteItemId: string) => {
+        await setComment('c1', {})
+        await setComment('c1', { text: 'Hi' }, { voteItemId })
+    }
+
     const report = (
         uid: string | null = 'reporter',
         data: unknown = { projectId, talkId: 'talk1', voteId: 'c1' }
@@ -206,14 +211,12 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         [
             'in a vote item the event no longer has',
             'talk1',
-            async () => {
-                await setComment('c1', {})
-                await setComment(
-                    'c1',
-                    { text: 'Hi' },
-                    { voteItemId: 'removed' }
-                )
-            },
+            () => moveComment('removed'),
+        ],
+        [
+            'in a vote item that no longer takes comments',
+            'talk1',
+            () => moveComment('fun'),
         ],
         [
             'on an unknown talk',
@@ -378,17 +381,21 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         }
     })
 
-    it('lets the user retry after a call interrupted before the emails', async () => {
+    it('keeps a sent report for good, not one interrupted before its emails', async () => {
+        const fiveMinutesAgo = Date.now() - 5 * 60 * 1000
         await report()
         const [comment] = await event()
             .collection('commentReports')
             .listDocuments()
         const reporter = comment.collection('reporters').doc('reporter')
 
-        // As left by a call that is still running, or was interrupted
-        await reporter.update({ isSent: false })
+        await reporter.update({ reportedAt: fiveMinutesAgo })
         await expect(report()).resolves.toEqual({ status: 'alreadyReported' })
-        await reporter.update({ reportedAt: Date.now() - 5 * 60 * 1000 })
+
+        // As left by a call that is still running, then by an interrupted one
+        await reporter.update({ isSent: false, reportedAt: Date.now() })
+        await expect(report()).resolves.toEqual({ status: 'alreadyReported' })
+        await reporter.update({ reportedAt: fiveMinutesAgo })
         await expect(report()).resolves.toEqual({ status: 'sent' })
         expect(mailgun).toHaveBeenCalledTimes(4)
     })
