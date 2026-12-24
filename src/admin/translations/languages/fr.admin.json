@@ -77,12 +77,11 @@
         "loadErrorHint": "Vérifiez votre connexion et, si les données viennent d'un autre service, qu'il répond toujours.",
         "retry": "Réessayer",
         "noMatch": "Aucun résultat pour « {{filter}} »",
-        "readOnly": "Les présentations et orateurs de cet évènement viennent d'{{source}}. Ajoutez-les là-bas et ils apparaîtront ici.",
-        "openSetup": "Voir les paramètres de l'évènement",
-        "source": {
-            "jsonurl": "une URL d'API JSON",
-            "hoverboardv2": "une base de données Firestore Hoverboard v2"
-        }
+        "readOnly": {
+            "jsonurl": "Les présentations et orateurs de cet évènement viennent d'une URL d'API JSON. Ajoutez-les là-bas, puis rechargez cette page.",
+            "hoverboardv2": "Les présentations et orateurs de cet évènement viennent d'une base de données Firestore Hoverboard v2. Ajoutez-les là-bas, avec les présentations dans le planning, puis rechargez cette page."
+        },
+        "openSetup": "Voir les paramètres de l'évènement"
     },
     "common": {
         "back": "Retour",

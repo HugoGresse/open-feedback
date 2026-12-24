@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography'
 export interface OFBlankStateProps {
     title: ReactNode
     description?: ReactNode
-    /** The actions, out of the text screen readers announce. */
+    /** The actions. */
     children?: ReactNode
 }
 
@@ -15,7 +15,7 @@ export const OFBlankState = ({
     children,
 }: OFBlankStateProps) => (
     <Box sx={{ textAlign: 'center', padding: '40px 20px 60px' }}>
-        <Box role="status" sx={{ maxWidth: 560, margin: '0 auto' }}>
+        <Box sx={{ maxWidth: 560, margin: '0 auto' }}>
             <Typography
                 variant="h6"
                 component="h3"

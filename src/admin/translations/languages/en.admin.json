@@ -77,12 +77,11 @@
         "loadErrorHint": "Check your connection and, if the data comes from another service, that it still answers.",
         "retry": "Try again",
         "noMatch": "Nothing matches “{{filter}}”",
-        "readOnly": "The talks and speakers of this event come from {{source}}. Add them there and they will show up here.",
-        "openSetup": "See the event settings",
-        "source": {
-            "jsonurl": "a JSON API URL",
-            "hoverboardv2": "a Hoverboard v2 Firestore database"
-        }
+        "readOnly": {
+            "jsonurl": "The talks and speakers of this event come from a JSON API URL. Add them there, then reload this page.",
+            "hoverboardv2": "The talks and speakers of this event come from a Hoverboard v2 Firestore database. Add them there, with the talks in the schedule, then reload this page."
+        },
+        "openSetup": "See the event settings"
     },
     "common": {
         "back": "Back",

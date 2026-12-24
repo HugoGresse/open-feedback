@@ -42,6 +42,12 @@ describe('Test creating a new project', function () {
         cy.contains('Create a new event') // prevent axe to fail on unloaded document
         cy.checkA11yWithoutFirebaseEmulatorsWarning()
 
+        // -- The talks of the event opened before must not show in the new one
+        cy.contains('Local test project').click()
+        app.openTalks()
+        app.assertTalk('Random talk about React')
+        app.backToEventList()
+
         app.create(data.projectName, null, true)
         cy.contains(data.projectName)
 

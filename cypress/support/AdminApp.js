@@ -49,6 +49,10 @@ export class AdminApp {
         cy.contains('Create event').click()
     }
 
+    backToEventList() {
+        cy.get('a[href="/admin/"]').click()
+    }
+
     openTalks() {
         cy.contains('Talks').click()
     }

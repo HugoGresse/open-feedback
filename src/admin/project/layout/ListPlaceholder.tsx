@@ -5,41 +5,19 @@ import { OFButton } from '../../baseComponents/button/OFButton.tsx'
 import { OFBlankState } from '../../baseComponents/layouts/OFBlankState.tsx'
 import type { ListStatus } from '../utils/getListStatus'
 
-interface LoadErrorProps {
-    title: string
-    onRetry: () => Promise<unknown>
-}
-
-const LoadError = ({ title, onRetry }: LoadErrorProps) => {
-    const { t } = useTranslation()
-    const [isRetrying, setRetrying] = useState(false)
-
-    const retry = async () => {
-        if (isRetrying) return
-        setRetrying(true)
-        await onRetry()
-        setRetrying(false)
-    }
-
-    return (
-        <OFBlankState title={title} description={t('blankState.loadErrorHint')}>
-            <OFButton onClick={retry} loading={isRetrying}>
-                {t('blankState.retry')}
-            </OFButton>
-        </OFBlankState>
-    )
-}
-
 export interface ListPlaceholderProps {
     status: ListStatus
     errorTitle: string
     filter: string
-    onRetry: () => Promise<unknown>
+    onRetry: () => Promise<void>
     /** Shown when there is nothing to list, filter or not. */
     children: ReactNode
 }
 
-/** What a list shows in place of its items. */
+/**
+ * What a list shows in place of its items. The status region is always there,
+ * even empty: screen readers announce what changes in it.
+ */
 export const ListPlaceholder = ({
     status,
     errorTitle,
@@ -48,21 +26,41 @@ export const ListPlaceholder = ({
     children,
 }: ListPlaceholderProps) => {
     const { t } = useTranslation()
+    const [isRetrying, setRetrying] = useState(false)
 
-    switch (status) {
-        case 'loading':
-            return <LoaderMatchParent height="200px" />
-        case 'error':
-            return <LoadError title={errorTitle} onRetry={onRetry} />
-        case 'noMatch':
-            return (
+    const retry = async () => {
+        if (isRetrying) return
+        setRetrying(true)
+        try {
+            await onRetry()
+        } finally {
+            setRetrying(false)
+        }
+    }
+
+    const isError = status === 'error' || (status === 'loading' && isRetrying)
+
+    return (
+        <div role="status">
+            {status === 'loading' && !isRetrying && (
+                <LoaderMatchParent height="200px" />
+            )}
+            {isError && (
+                <OFBlankState
+                    title={errorTitle}
+                    description={t('blankState.loadErrorHint')}
+                >
+                    <OFButton onClick={retry} loading={isRetrying}>
+                        {t('blankState.retry')}
+                    </OFButton>
+                </OFBlankState>
+            )}
+            {status === 'noMatch' && (
                 <OFBlankState
                     title={t('blankState.noMatch', { filter: filter.trim() })}
                 />
-            )
-        case 'empty':
-            return children
-        case 'filled':
-            return null
-    }
+            )}
+            {status === 'empty' && children}
+        </div>
+    )
 }

@@ -11,8 +11,8 @@ import {
     getTalksLoadError,
     isTalkLoadedSelector,
 } from '../../../core/talks/talksSelectors'
-import { getTalks, setTalksFilter } from '../../../core/talks/talksActions'
-import { getTextUserVotes, hideVote, unhideVote } from './moderationActions'
+import { setTalksFilter } from '../../../core/talks/talksActions'
+import { hideVote, unhideVote } from './moderationActions'
 import {
     getTextVotesErrorSelector,
     getTextVotesSelector,
@@ -20,6 +20,7 @@ import {
 } from './moderationSelectors'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import type { ProjectDataLoad } from '../utils/useProjectDataLoad'
 import { getListStatus } from '../utils/getListStatus'
 import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
 import { ModerationBlankState } from './ModerationBlankState.tsx'
@@ -32,7 +33,7 @@ import { OFPagination } from '../../baseComponents/layouts/OFPagination.tsx'
 import type { ModerationTextVote } from './moderationActionTypes'
 
 const itemPerPage = 10
-export const TalkList = () => {
+export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
     const dispatch = useAppDispatch()
     const talks = useAppSelector(getFilteredTalksSelector)
     const allTalks = useAppSelector(getTalksAsArraySelector)
@@ -61,6 +62,7 @@ export const TalkList = () => {
         itemPerPage
     )
     const status = getListStatus({
+        isLoading,
         isLoaded: isVotesLoaded && isTalksLoaded,
         hasError: !!votesError || !!talksError,
         totalCount: getCommentedTalks(allTalks, votesWithTalkId).length,
@@ -74,6 +76,11 @@ export const TalkList = () => {
         setPage(newPage)
     }
 
+    const changeFilter = (value: string) => {
+        setPage(1)
+        dispatch(setTalksFilter(value))
+    }
+
     useEffect(() => {
         return () => {
             dispatch(setTalksFilter(null))
@@ -82,23 +89,13 @@ export const TalkList = () => {
 
     return (
         <>
-            <OFListHeader
-                filterValue={filter}
-                filterChange={(value: string) =>
-                    dispatch(setTalksFilter(value))
-                }
-            />
+            <OFListHeader filterValue={filter} filterChange={changeFilter} />
 
             <ListPlaceholder
                 status={status}
                 errorTitle={t('moderation.loadError')}
                 filter={filter}
-                onRetry={() =>
-                    Promise.all([
-                        dispatch(getTalks()),
-                        dispatch(getTextUserVotes()),
-                    ])
-                }
+                onRetry={onRetry}
             >
                 <ModerationBlankState hasTalks={allTalks.length > 0} />
             </ListPlaceholder>
@@ -111,9 +108,7 @@ export const TalkList = () => {
                             key={talk.id}
                             speakers={speakersMap}
                             votes={votesWithTalkId[talk.id]}
-                            onSpeakerClicked={(value: string) =>
-                                dispatch(setTalksFilter(value))
-                            }
+                            onSpeakerClicked={changeFilter}
                             onVoteExpandClick={setSelectedVote}
                             onVoteHideClick={setChangingVote}
                         />

@@ -40,10 +40,7 @@ export const adminModerationReducer = (
                 ...state,
                 data: {
                     ...state.data,
-                    textVotes: {
-                        ...state.data.textVotes,
-                        ...action.payload,
-                    },
+                    textVotes: action.payload,
                 },
                 textVotesLoaded: true,
                 textVotesError: null,

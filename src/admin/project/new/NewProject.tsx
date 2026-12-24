@@ -110,7 +110,7 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
                     // The votes were saved in db but the query to retrieve does not return them if queried directly after (sometimes)
                     await sleep(1000)
                 }
-                await dispatch(getProject())
+                await dispatch(getProject(projectId, true))
                 await dispatch(getVoteItems())
 
                 setCreatingEvent(false)

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { SpeakerListItem } from './SpeakerListItem.tsx'
 import { useAppDispatch, useAppSelector } from '../../../store'
 import {
@@ -12,7 +12,6 @@ import {
     addSpeaker,
     editSpeaker,
     filterSpeakers,
-    getSpeakers,
     removeSpeaker,
 } from '../../../core/speakers/speakerActions'
 import Grid from '@mui/material/Grid'
@@ -25,6 +24,7 @@ import { getTalks } from '../../../core/talks/talksActions'
 import { filterMap, isEmptyMap } from '../../../utils/mapUtils'
 import { SimpleDialog } from '../../baseComponents/layouts/SimpleDialog.tsx'
 import { TranslatedTypography } from '../../baseComponents/TranslatedTypography.tsx'
+import type { ProjectDataLoad } from '../utils/useProjectDataLoad'
 import { getListStatus } from '../utils/getListStatus'
 import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
 import { EventDataBlankState } from '../layout/EventDataBlankState.tsx'
@@ -36,7 +36,8 @@ interface SpeakerToRemoveData {
     linkedTalks: TalksMap
 }
 
-export const SpeakerList = () => {
+export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
+    const addButtonRef = useRef<HTMLButtonElement>(null)
     const dispatch = useAppDispatch()
     const speakers = useAppSelector(getFilteredSpeakers)
     const allSpeakers = useAppSelector(getSpeakersAsArraySelector)
@@ -106,7 +107,14 @@ export const SpeakerList = () => {
         setEditSpeaker(null)
     }
 
+    const onCreateFromBlankState = () => {
+        // The panel gives the focus back to it: this button is gone by then
+        addButtonRef.current?.focus()
+        onAddSpeakerClicked()
+    }
+
     const status = getListStatus({
+        isLoading,
         isLoaded,
         hasError: !!loadError,
         totalCount: allSpeakers.length,
@@ -121,6 +129,7 @@ export const SpeakerList = () => {
                     dispatch(filterSpeakers(value))
                 }
                 buttonClick={onAddSpeakerClicked}
+                buttonRef={addButtonRef}
                 buttonText={t('speakers.addButton')}
             />
 
@@ -183,13 +192,13 @@ export const SpeakerList = () => {
                 status={status}
                 errorTitle={t('speakers.loadError')}
                 filter={filter}
-                onRetry={() => dispatch(getSpeakers())}
+                onRetry={onRetry}
             >
                 <EventDataBlankState
                     title={t('speakers.blankTitle')}
                     description={t('speakers.blankDescription')}
                     createText={t('speakers.addButton')}
-                    onCreate={onAddSpeakerClicked}
+                    onCreate={onCreateFromBlankState}
                 />
             </ListPlaceholder>
 

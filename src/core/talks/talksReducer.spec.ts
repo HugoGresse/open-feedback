@@ -30,7 +30,6 @@ describe('talksReducer', () => {
         expect(failed).toMatchObject({
             errorTalksLoad: 'offline',
             loaded: false,
-            loading: false,
         })
 
         expect(

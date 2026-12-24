@@ -32,9 +32,7 @@ export const EventDataBlankState = ({
         return (
             <OFBlankState
                 title={title}
-                description={t('blankState.readOnly', {
-                    source: t(`blankState.source.${project.setupType}`),
-                })}
+                description={t(`blankState.readOnly.${project.setupType}`)}
             >
                 <OFButton
                     component={Link}

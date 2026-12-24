@@ -3,8 +3,8 @@ import type { Talk } from '../../../core/models'
 import { getCommentedTalks } from './getCommentedTalks'
 import type { ModerationTextVote } from './moderationActionTypes'
 
-test('keeps the talks with at least one comment', () => {
-    const talks = ['commented', 'deletedComments', 'noVote'].map(
+test('keeps the talks with at least one comment, each once', () => {
+    const talks = ['commented', 'deletedComments', 'noVote', 'commented'].map(
         (id) => ({ id, title: id }) as Talk
     )
 

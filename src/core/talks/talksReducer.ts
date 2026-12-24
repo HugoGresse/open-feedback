@@ -99,7 +99,6 @@ export const talksReducer = (
             return {
                 ...state,
                 errorTalksLoad: action.payload,
-                loading: false,
             }
         default:
             return state

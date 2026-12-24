@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../../store'
 import { toEventDateTime, toStoredDateTime } from './talkDateTime'
 import { TalkListItem } from './TalkListItem.tsx'
@@ -18,13 +18,14 @@ import {
 } from '../../../core/speakers/speakerSelectors'
 import Grid from '@mui/material/Grid'
 import { OFListHeader } from '../../baseComponents/layouts/OFListHeader.tsx'
-import { addTalk, editTalk, getTalks } from '../../../core/talks/talksActions'
+import { addTalk, editTalk } from '../../../core/talks/talksActions'
 import { projectApi } from '../../../core/setupType/projectApi'
 import { addNotification } from '../../notification/notifcationActions'
 import { TalkAddEditPanel } from './TalkAddEditPanel.tsx'
 import { addSpeaker } from '../../../core/speakers/speakerActions'
 import { useTranslation } from 'react-i18next'
 import { getStartTimeSelector } from '../core/projectSelectors'
+import type { ProjectDataLoad } from '../utils/useProjectDataLoad'
 import { getListStatus } from '../utils/getListStatus'
 import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
 import { EventDataBlankState } from '../layout/EventDataBlankState.tsx'
@@ -33,7 +34,8 @@ import type { TalkFormValues } from './TalkAddEditPanel.tsx'
 
 type EditedTalkFormValues = TalkFormValues & Pick<Talk, 'id'>
 
-export const TalkList = () => {
+export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
+    const addButtonRef = useRef<HTMLButtonElement>(null)
     const dispatch = useAppDispatch()
     const projectVoteStartTime = useAppSelector(getStartTimeSelector)
     const talks = useAppSelector(getFilteredTalksSelector)
@@ -113,7 +115,14 @@ export const TalkList = () => {
         speakers: talk.speakers.map((speaker) => speaker.id),
     })
 
+    const onCreateFromBlankState = () => {
+        // The panel gives the focus back to it: this button is gone by then
+        addButtonRef.current?.focus()
+        onAddTalkClicked()
+    }
+
     const status = getListStatus({
+        isLoading,
         isLoaded,
         hasError: !!loadError,
         totalCount: allTalks.length,
@@ -129,6 +138,7 @@ export const TalkList = () => {
                 }
                 buttonProcessing={false}
                 buttonClick={() => onAddTalkClicked()}
+                buttonRef={addButtonRef}
                 buttonText={t('talks.addTalks')}
             />
 
@@ -161,13 +171,13 @@ export const TalkList = () => {
                 status={status}
                 errorTitle={t('talks.loadError')}
                 filter={filter}
-                onRetry={() => dispatch(getTalks())}
+                onRetry={onRetry}
             >
                 <EventDataBlankState
                     title={t('talks.blankTitle')}
                     description={t('talks.blankDescription')}
                     createText={t('talks.addTalks')}
-                    onCreate={onAddTalkClicked}
+                    onCreate={onCreateFromBlankState}
                 />
             </ListPlaceholder>
 
