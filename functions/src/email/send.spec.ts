@@ -33,6 +33,7 @@ describe('send', () => {
 
         const [url, init] = fetchMock.mock.calls[0]
         expect(url).toBe('https://mailgun.test')
+        expect(init.signal).toBeInstanceOf(AbortSignal)
         expect(init.headers.Authorization).toBe(
             `Basic ${Buffer.from('api:key').toString('base64')}`
         )

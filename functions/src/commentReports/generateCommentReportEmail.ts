@@ -1,4 +1,4 @@
-import { escape as escapeHtml, truncate } from 'lodash'
+import { escape as escapeHtml } from 'lodash'
 import type { EmailData } from '../email/send'
 import { fillTemplate, toHeaderText } from '../email/fillTemplate'
 import callToAction from '../email/templates/callToAction'
@@ -8,6 +8,10 @@ import type { ReportedComment } from './getReportedComment'
 
 const COMMENT_MAX_LENGTH = 5000
 const TITLE_MAX_LENGTH = 300
+
+// Not the one of lodash: it counts joined characters as one, however many
+const truncate = (text: string, maxLength: number) =>
+    text.length > maxLength ? `${text.slice(0, maxLength)}…` : text
 
 // /{projectId}/{day}/{talkId}, "0" for a talk without a day
 const getTalkPath = (projectId: string, comment: ReportedComment) => {
@@ -24,10 +28,10 @@ export const generateCommentReportEmail = (
 ): Omit<EmailData, 'to'> => {
     const template = translation.en.email.commentReport
     const values = {
-        projectName: truncate(project.name, { length: TITLE_MAX_LENGTH }),
-        talkTitle: truncate(comment.talkTitle, { length: TITLE_MAX_LENGTH }),
+        projectName: truncate(project.name, TITLE_MAX_LENGTH),
+        talkTitle: truncate(comment.talkTitle, TITLE_MAX_LENGTH),
         talkUrl: `${appUrl}/${getTalkPath(project.id, comment)}`,
-        comment: truncate(comment.text, { length: COMMENT_MAX_LENGTH }),
+        comment: truncate(comment.text, COMMENT_MAX_LENGTH),
     }
 
     return {
@@ -35,6 +39,7 @@ export const generateCommentReportEmail = (
         html: callToAction({
             header: fillTemplate(template.header, values),
             body: fillTemplate(template.body, values),
+            actionName: template.buttonText,
             buttonText: template.buttonText,
             buttonLink: escapeHtml(
                 `${appUrl}/admin/event/${encodeURIComponent(project.id)}/moderation/`

@@ -4,6 +4,7 @@ import {
     keepRecent,
     MAX_NOTIFICATIONS_PER_COMMENT,
     MAX_NOTIFICATIONS_PER_EVENT,
+    MAX_NOTIFICATIONS_PER_REPORTER,
     REPORT_WINDOW_MS,
     removeOne,
 } from './reportLimits'
@@ -11,19 +12,26 @@ import {
 const times = (count: number) => Array.from({ length: count }, (_, i) => i)
 
 describe('decideReport', () => {
-    const report = { alreadyReported: false, commentTimes: [], eventTimes: [] }
+    const report = {
+        alreadyReported: false,
+        commentTimes: [],
+        reporterTimes: [],
+        eventTimes: [],
+        canNotifyMembers: true,
+    }
 
     it('notifies the members under the limits', () => {
         expect(
             decideReport({
                 ...report,
                 commentTimes: times(MAX_NOTIFICATIONS_PER_COMMENT - 1),
+                reporterTimes: times(MAX_NOTIFICATIONS_PER_REPORTER - 1),
                 eventTimes: times(MAX_NOTIFICATIONS_PER_EVENT - 1),
             })
         ).toBe('notify')
     })
 
-    it('stops at the comment limit, then at the event limit', () => {
+    it('tells apart a comment reported enough from the other limits', () => {
         const eventTimes = times(MAX_NOTIFICATIONS_PER_EVENT)
         expect(
             decideReport({
@@ -32,9 +40,17 @@ describe('decideReport', () => {
                 eventTimes,
             })
         ).toBe('membersAlreadyNotified')
-        expect(decideReport({ ...report, eventTimes })).toBe(
-            'eventLimitReached'
-        )
+        expect(decideReport({ ...report, eventTimes })).toBe('limitReached')
+    })
+
+    it.each([
+        [
+            'the user reported too much',
+            { reporterTimes: times(MAX_NOTIFICATIONS_PER_REPORTER) },
+        ],
+        ['every member got too many emails', { canNotifyMembers: false }],
+    ])('stops when %s', (_, limit) => {
+        expect(decideReport({ ...report, ...limit })).toBe('limitReached')
     })
 
     it('tells a user who already reported, whatever the limits', () => {
@@ -42,7 +58,9 @@ describe('decideReport', () => {
             decideReport({
                 alreadyReported: true,
                 commentTimes: times(MAX_NOTIFICATIONS_PER_COMMENT),
+                reporterTimes: times(MAX_NOTIFICATIONS_PER_REPORTER),
                 eventTimes: times(MAX_NOTIFICATIONS_PER_EVENT),
+                canNotifyMembers: false,
             })
         ).toBe('alreadyReported')
     })

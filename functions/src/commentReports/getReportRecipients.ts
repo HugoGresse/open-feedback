@@ -1,12 +1,18 @@
 import type { Auth } from 'firebase-admin/auth'
-import { chunk, uniq } from 'lodash'
+import { uniq, uniqBy } from 'lodash'
 import { getOrganization } from '../helpers/getOrganization'
 import type { Project } from '../types/Project'
 
-const MAX_USERS_PER_LOOKUP = 100
+/** The most users of one lookup. An event can list any number of members. */
+export const MAX_RECIPIENTS = 100
 const MAX_UID_LENGTH = 128
 
 type UserLookup = Pick<Auth, 'getUsers'>
+
+export interface ReportRecipient {
+    uid: string
+    email: string
+}
 
 const isValidUid = (uid: unknown): uid is string =>
     typeof uid === 'string' && uid.length > 0 && uid.length <= MAX_UID_LENGTH
@@ -14,22 +20,18 @@ const isValidUid = (uid: unknown): uid is string =>
 // From Firebase Auth: the users collection is written by its owners, so its
 // email field can claim any address. So can an account whose email is not
 // verified.
-const getVerifiedEmails = async (
+const getVerifiedUsers = async (
     auth: UserLookup,
     uids: unknown[]
-): Promise<string[]> => {
+): Promise<ReportRecipient[]> => {
     // One invalid uid makes the whole lookup fail
-    const validUids = uniq(uids.filter(isValidUid))
-    const results = await Promise.all(
-        chunk(validUids, MAX_USERS_PER_LOOKUP).map((batch) =>
-            auth.getUsers(batch.map((uid) => ({ uid })))
-        )
-    )
-    return uniq(
-        results
-            .flatMap((result) => result.users)
+    const validUids = uniq(uids.filter(isValidUid)).slice(0, MAX_RECIPIENTS)
+    const { users } = await auth.getUsers(validUids.map((uid) => ({ uid })))
+    return uniqBy(
+        users
             .filter((user) => user.emailVerified && !user.disabled)
-            .flatMap((user) => user.email ?? [])
+            .flatMap(({ uid, email }) => (email ? [{ uid, email }] : [])),
+        'email'
     )
 }
 
@@ -40,8 +42,8 @@ const getVerifiedEmails = async (
 export const getReportRecipients = async (
     auth: UserLookup,
     project: Project
-): Promise<string[]> => {
-    const members = await getVerifiedEmails(auth, [
+): Promise<ReportRecipient[]> => {
+    const members = await getVerifiedUsers(auth, [
         project.owner,
         ...(project.members ?? []),
     ])
@@ -49,7 +51,7 @@ export const getReportRecipients = async (
         return members
     }
     const organization = await getOrganization(project.organizationId)
-    return getVerifiedEmails(auth, [
+    return getVerifiedUsers(auth, [
         organization.ownerUserId,
         ...(organization.adminUserIds ?? []),
     ])

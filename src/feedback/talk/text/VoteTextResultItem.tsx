@@ -43,6 +43,7 @@ interface VoteTextResultItemProps {
     isSelected: boolean
     chipColors?: string[]
     onVoteChange: () => void
+    onReport: () => void
     currentUserId: string
 }
 
@@ -52,6 +53,7 @@ export const VoteTextResultItem = ({
     isSelected,
     chipColors,
     onVoteChange,
+    onReport,
     currentUserId,
 }: VoteTextResultItemProps) => {
     const { t } = useTranslation()
@@ -81,7 +83,7 @@ export const VoteTextResultItem = ({
                     {/* No user id until the voter is signed in */}
                     {currentUserId && !isVoteFromUser && (
                         <ReportCommentButton
-                            voteId={vote.id}
+                            onClick={onReport}
                             describedBy={textId}
                         />
                     )}

@@ -1,6 +1,6 @@
 import type { UserRecord } from 'firebase-admin/auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getReportRecipients } from './getReportRecipients'
+import { getReportRecipients, MAX_RECIPIENTS } from './getReportRecipients'
 
 const fake = vi.hoisted(() => ({
     organization: {} as Record<string, unknown>,
@@ -28,7 +28,7 @@ const users: Record<string, Partial<UserRecord>> = {
 
 const getUsers = vi.fn(async (identifiers: { uid?: string }[]) => ({
     users: identifiers.flatMap(({ uid }) =>
-        uid && users[uid] ? [users[uid] as UserRecord] : []
+        uid && users[uid] ? [{ uid, ...users[uid] } as UserRecord] : []
     ),
     notFound: [],
 }))
@@ -63,7 +63,10 @@ describe('getReportRecipients', () => {
                 owner: 'owner',
                 members: ['owner', 'member', 'sameEmail'],
             })
-        ).resolves.toEqual(['owner@example.com', 'member@example.com'])
+        ).resolves.toEqual([
+            { uid: 'owner', email: 'owner@example.com' },
+            { uid: 'member', email: 'member@example.com' },
+        ])
     })
 
     it('leaves out who has no verified email or a disabled account', async () => {
@@ -72,7 +75,7 @@ describe('getReportRecipients', () => {
                 owner: 'unverified',
                 members: ['disabled', 'phone', 'deleted', 'member'],
             })
-        ).resolves.toEqual(['member@example.com'])
+        ).resolves.toEqual([{ uid: 'member', email: 'member@example.com' }])
     })
 
     it('ignores invalid uids, which would fail the whole lookup', async () => {
@@ -81,18 +84,19 @@ describe('getReportRecipients', () => {
                 owner: 'owner',
                 members: ['', 'x'.repeat(129), null as never],
             })
-        ).resolves.toEqual(['owner@example.com'])
+        ).resolves.toEqual([{ uid: 'owner', email: 'owner@example.com' }])
         expect(getUsers).toHaveBeenCalledWith([{ uid: 'owner' }])
     })
 
-    it('looks up more than 100 members in several calls', async () => {
+    it('writes to a limited number of members, the owner first', async () => {
         await recipientsOf({
             owner: 'owner',
             members: Array.from({ length: 150 }, (_, i) => `member${i}`),
         })
-        expect(getUsers.mock.calls.map(([batch]) => batch.length)).toEqual([
-            100, 51,
-        ])
+        expect(getUsers).toHaveBeenCalledTimes(1)
+        const [uids] = getUsers.mock.calls[0]
+        expect(uids).toHaveLength(MAX_RECIPIENTS)
+        expect(uids[0]).toEqual({ uid: 'owner' })
     })
 
     it('does not write to the organization when a member is reachable', async () => {
@@ -111,7 +115,10 @@ describe('getReportRecipients', () => {
                 members: ['unverified'],
                 organizationId: 'org1',
             })
-        ).resolves.toEqual(['org-owner@example.com', 'org-admin@example.com'])
+        ).resolves.toEqual([
+            { uid: 'orgOwner', email: 'org-owner@example.com' },
+            { uid: 'orgAdmin', email: 'org-admin@example.com' },
+        ])
     })
 
     it('has nobody to write to without an organization', async () => {

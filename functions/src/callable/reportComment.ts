@@ -2,20 +2,18 @@ import * as admin from 'firebase-admin'
 import { HttpsError, onCall } from 'firebase-functions/v2/https'
 import {
     type CommentReport,
+    confirmReport,
     releaseReport,
     reserveReport,
 } from '../commentReports/commentReportStore'
 import { generateCommentReportEmail } from '../commentReports/generateCommentReportEmail'
-import {
-    getReportedComment,
-    type ReportedComment,
-} from '../commentReports/getReportedComment'
+import { getReportedComment } from '../commentReports/getReportedComment'
 import { getReportRecipients } from '../commentReports/getReportRecipients'
-import send from '../email/send'
+import send, { type EmailData } from '../email/send'
 import { assertUserAuthenticated } from '../helpers/assertUserAuthenticated'
 import { getAppEnv, getMailgunEnv } from '../helpers/env'
 import { getProject } from '../helpers/getProject'
-import type { Project } from '../types/Project'
+import type { MailgunEnv } from '../types/MailgunEnv'
 
 export interface ReportCommentResult {
     status: 'sent' | 'alreadyReported'
@@ -29,66 +27,90 @@ export const reportComment = onCall(
     async (request): Promise<ReportCommentResult> => {
         const reporterId = assertUserAuthenticated(request)
         const project = await getProject(request.data?.projectId)
-        const comment = await getReportedComment(project, request.data?.voteId)
+        const comment = await getReportedComment(
+            project,
+            request.data?.talkId,
+            request.data?.voteId
+        )
         if (comment.authorId === reporterId) {
             throw new HttpsError(
-                'failed-precondition',
+                'permission-denied',
                 'You cannot report your own comment.'
+            )
+        }
+
+        const mailgunEnv = getMailgunEnv()
+        const message = generateCommentReportEmail(
+            project,
+            comment,
+            getAppEnv().url
+        )
+        const recipients = await getReportRecipients(admin.auth(), project)
+        if (recipients.length === 0) {
+            console.warn('> reportComment nobody to notify', project.id)
+            throw new HttpsError(
+                'failed-precondition',
+                'No organizer can be reached by email.'
             )
         }
 
         const report: CommentReport = {
             projectId: project.id,
             voteId: comment.voteId,
+            text: comment.text,
             reporterId,
+            memberIds: recipients.map(({ uid }) => uid),
             reportedAt: Date.now(),
         }
-        switch (await reserveReport(report)) {
+        const { decision, memberIds } = await reserveReport(report)
+        switch (decision) {
             case 'alreadyReported':
                 return { status: 'alreadyReported' }
             case 'membersAlreadyNotified':
                 return { status: 'sent' }
-            case 'eventLimitReached':
+            case 'limitReached':
+                console.warn('> reportComment limit reached', project.id)
                 throw new HttpsError(
                     'resource-exhausted',
-                    'Too many reports on this event, try again later.'
+                    'Too many reports, try again later.'
                 )
-            case 'notify':
-                await notifyMembersOrRelease(project, comment, report)
+            case 'notify': {
+                const sentCount = await sendToEach(
+                    mailgunEnv,
+                    message,
+                    recipients
+                        .filter(({ uid }) => memberIds.includes(uid))
+                        .map(({ email }) => email)
+                )
+                if (sentCount === 0) {
+                    await releaseReport({ ...report, memberIds })
+                    throw new HttpsError(
+                        'unavailable',
+                        'The report could not be sent.'
+                    )
+                }
+                await confirmReport(report)
                 return { status: 'sent' }
+            }
         }
     }
 )
 
-const notifyMembersOrRelease = async (
-    project: Project,
-    comment: ReportedComment,
-    report: CommentReport
-) => {
-    const sentCount = await notifyMembers(project, comment).catch(
-        (error: unknown) => {
-            console.error('> reportComment failed', error)
-            return 0
-        }
-    )
-    if (sentCount === 0) {
-        await releaseReport(report)
-        throw new HttpsError('unavailable', 'The report could not be sent.')
-    }
-}
-
-/** Returns how many emails were accepted, one per member. */
-const notifyMembers = async (
-    project: Project,
-    comment: ReportedComment
+/**
+ * One email per address: the members don't see each other's, and an invalid
+ * one does not stop the others. Returns how many Mailgun accepted.
+ */
+const sendToEach = async (
+    mailgunEnv: MailgunEnv,
+    message: Omit<EmailData, 'to'>,
+    addresses: string[]
 ): Promise<number> => {
-    const mailgunEnv = getMailgunEnv()
-    const email = generateCommentReportEmail(project, comment, getAppEnv().url)
-    const recipients = await getReportRecipients(admin.auth(), project)
-
     const results = await Promise.allSettled(
-        recipients.map(async (address) => {
-            const response = await send(mailgunEnv, { ...email, to: [address] })
+        addresses.map(async (address) => {
+            const response = await send(mailgunEnv, {
+                ...message,
+                to: [address],
+            })
             if (!response.ok) {
                 throw new Error(`Mailgun answered ${response.status}`)
             }
@@ -97,14 +119,7 @@ const notifyMembers = async (
     const errors = results.flatMap((result) =>
         result.status === 'rejected' ? [String(result.reason)] : []
     )
-    const sentCount = recipients.length - errors.length
-    // Counts only: never the addresses
-    console.info('> reportComment', {
-        projectId: project.id,
-        voteId: comment.voteId,
-        recipients: recipients.length,
-        sent: sentCount,
-        errors,
-    })
-    return sentCount
+    // Never the addresses
+    console.info('> reportComment', { recipients: addresses.length, errors })
+    return addresses.length - errors.length
 }

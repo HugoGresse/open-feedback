@@ -3,6 +3,8 @@ import layout from './layout/layout'
 interface CallToActionContent {
     header: string
     body: string
+    /** Shown by the email clients that support schema.org actions. */
+    actionName: string
     buttonText: string
     buttonLink: string
 }
@@ -11,6 +13,7 @@ interface CallToActionContent {
 const callToAction = ({
     header,
     body,
+    actionName,
     buttonText,
     buttonLink,
 }: CallToActionContent) =>
@@ -30,7 +33,7 @@ const callToAction = ({
                             <td class="content-wrap"
                                 style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; vertical-align: top; margin: 0; padding: 20px;"
                                 valign="top">
-                                <meta itemprop="name" content="${buttonText}"
+                                <meta itemprop="name" content="${actionName}"
                                     style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; margin: 0;" />
                                 <table width="100%" cellpadding="0" cellspacing="0"
                                     style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; margin: 0;">

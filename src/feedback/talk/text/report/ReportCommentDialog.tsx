@@ -6,13 +6,16 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
 import { useTranslation } from 'react-i18next'
-import { type ReportOutcome, reportComment } from './reportComment'
+import {
+    type CommentIds,
+    type ReportOutcome,
+    reportComment,
+} from './reportComment'
 
 export interface ReportCommentDialogProps {
     open: boolean
     onClose: () => void
-    projectId: string
-    voteId: string
+    comment: CommentIds
 }
 
 type ReportStep = 'confirm' | 'sending' | ReportOutcome
@@ -22,23 +25,25 @@ const MESSAGE_KEYS = {
     sending: 'comment.reportDescription',
     sent: 'comment.reportSent',
     alreadyReported: 'comment.reportAlreadyReported',
+    notFound: 'comment.reportNotFound',
+    unreachable: 'comment.reportUnreachable',
     failed: 'comment.reportFailed',
 } as const satisfies Record<ReportStep, string>
 
 export const ReportCommentDialog = ({
     open,
     onClose,
-    projectId,
-    voteId,
+    comment,
 }: ReportCommentDialogProps) => {
     const { t } = useTranslation()
     const id = useId()
+    // Kept while closed: the user finds the result of a report they left
     const [step, setStep] = useState<ReportStep>('confirm')
-    const isDone = step === 'sent' || step === 'alreadyReported'
+    const canSend = step === 'confirm' || step === 'failed'
 
     const sendReport = async () => {
         setStep('sending')
-        setStep(await reportComment(projectId, voteId))
+        setStep(await reportComment(comment))
     }
 
     return (
@@ -48,26 +53,25 @@ export const ReportCommentDialog = ({
             aria-labelledby={`${id}-title`}
             aria-describedby={`${id}-message`}
             maxWidth="xs"
-            slotProps={{
-                // Not while it closes: the text would change under the user
-                transition: {
-                    onExited: () => step !== 'sending' && setStep('confirm'),
-                },
-            }}
         >
-            <DialogTitle id={`${id}-title`}>
-                {t('comment.reportTitle')}
-            </DialogTitle>
+            <DialogTitle id={`${id}-title`}>{t('comment.report')}</DialogTitle>
             <DialogContent>
-                <DialogContentText id={`${id}-message`} aria-live="polite">
+                <DialogContentText
+                    id={`${id}-message`}
+                    aria-live="polite"
+                    color="textPrimary"
+                >
                     {t(MESSAGE_KEYS[step])}
                 </DialogContentText>
             </DialogContent>
             <DialogActions>
                 <Button color="inherit" onClick={onClose}>
-                    {t(isDone ? 'comment.reportClose' : 'comment.reportCancel')}
+                    {/* A report being sent can't be cancelled */}
+                    {t(
+                        canSend ? 'comment.reportCancel' : 'comment.reportClose'
+                    )}
                 </Button>
-                {!isDone && (
+                {(canSend || step === 'sending') && (
                     <Button
                         variant="contained"
                         color="secondary"

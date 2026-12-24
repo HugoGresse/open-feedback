@@ -150,7 +150,7 @@ export const functions = {
         'deleteAnonymousUser'
     ),
     reportComment: callable<
-        { projectId: string; voteId: string },
+        { projectId: string; talkId: string; voteId: string },
         { status: 'sent' | 'alreadyReported' }
     >('reportComment'),
 }

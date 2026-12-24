@@ -10,6 +10,9 @@ export interface EmailData {
     hideRecipientsInLogs?: boolean
 }
 
+// Less than the 60 seconds a function runs, so that it can handle the failure
+const SEND_TIMEOUT_MS = 20_000
+
 const send = async (config: MailgunEnv, data: EmailData): Promise<Response> => {
     if (!config?.key || !config.api || !config.domain) {
         throw new Error(
@@ -55,6 +58,7 @@ const send = async (config: MailgunEnv, data: EmailData): Promise<Response> => {
         headers: { Authorization: `Basic ${token}` },
         method: 'POST',
         body: form,
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     })
 }
 

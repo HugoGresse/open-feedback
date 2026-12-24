@@ -6,10 +6,12 @@ vi.mock('../../../../firebase.ts', () => ({
     functions: { reportComment: callable },
 }))
 
+const comment = { projectId: 'p1', talkId: 't1', voteId: 'v1' }
+
 describe('reportComment', () => {
     beforeEach(() => {
         callable.mockReset()
-        vi.spyOn(console, 'error').mockReset()
+        vi.spyOn(console, 'error').mockImplementation(() => undefined)
     })
 
     it.each(['sent', 'alreadyReported'])(
@@ -17,17 +19,19 @@ describe('reportComment', () => {
         async (status) => {
             callable.mockResolvedValue({ data: { status } })
 
-            await expect(reportComment('p1', 'v1')).resolves.toBe(status)
-            expect(callable).toHaveBeenCalledExactlyOnceWith({
-                projectId: 'p1',
-                voteId: 'v1',
-            })
+            await expect(reportComment(comment)).resolves.toBe(status)
+            expect(callable).toHaveBeenCalledExactlyOnceWith(comment)
         }
     )
 
-    it('returns failed when the function or its SDK fails', async () => {
-        callable.mockRejectedValue(new Error('unavailable'))
+    it.each([
+        ['notFound', { code: 'functions/not-found' }],
+        ['unreachable', { code: 'functions/failed-precondition' }],
+        ['failed', { code: 'functions/unavailable' }],
+        ['failed', new Error('The SDK failed to load')],
+    ])('returns %s for %o', async (outcome, error) => {
+        callable.mockRejectedValue(error)
 
-        await expect(reportComment('p1', 'v1')).resolves.toBe('failed')
+        await expect(reportComment(comment)).resolves.toBe(outcome)
     })
 })

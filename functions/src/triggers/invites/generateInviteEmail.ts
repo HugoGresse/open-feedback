@@ -33,7 +33,13 @@ export const generateInviteEmail = (
     return {
         to: [emailInvite.destinationUserInfo],
         subject,
-        html: callToAction({ header, body, buttonText, buttonLink }),
+        html: callToAction({
+            header,
+            body,
+            actionName: 'Accept invitation',
+            buttonText,
+            buttonLink,
+        }),
     }
 }
 

@@ -65,8 +65,9 @@ describe('generateCommentReportEmail', () => {
         expect(subject).not.toMatch(/[\r\n]/)
     })
 
-    it('shortens a huge comment', () => {
-        const { html } = render({ text: 'é'.repeat(100_000) })
+    // Zero-width joiners make the second one a single character on screen
+    it.each(['é', 'e\u200d'])('shortens a huge comment of %j', (characters) => {
+        const { html } = render({ text: characters.repeat(100_000) })
 
         expect(html.length).toBeLessThan(20_000)
     })

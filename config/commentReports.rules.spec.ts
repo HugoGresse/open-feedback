@@ -14,6 +14,7 @@ const PATHS = [
     'projects/p1/commentReports/v1',
     'projects/p1/commentReports/v1/reporters/voter',
     'projects/p1/commentReportLimits/event',
+    'commentReportMemberLimits/owner',
 ]
 
 let testEnv: RulesTestEnvironment

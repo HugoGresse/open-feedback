@@ -11,7 +11,6 @@
         "save": "Sauvegarder",
         "hidden": "Votre vote a été caché par les organisateurs de l'évènement. Contactez les si vous voulez plus d'informations.",
         "report": "Signaler ce commentaire",
-        "reportTitle": "Signaler ce commentaire ?",
         "reportDescription": "Les organisateurs de l'évènement recevront ce commentaire par email et pourront le cacher. Ils ne sauront pas qui l'a signalé.",
         "reportCancel": "Annuler",
         "reportConfirm": "Signaler",
@@ -19,6 +18,8 @@
         "reportClose": "Fermer",
         "reportSent": "Merci, le commentaire a été signalé aux organisateurs de l'évènement.",
         "reportAlreadyReported": "Vous avez déjà signalé ce commentaire.",
+        "reportNotFound": "Ce commentaire n'est plus public.",
+        "reportUnreachable": "Les organisateurs de cet évènement ne sont pas joignables par email.",
         "reportFailed": "Le commentaire n'a pas pu être signalé. Veuillez réessayer plus tard."
     },
     "vote": {
