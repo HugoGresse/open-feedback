@@ -10,6 +10,7 @@ import {
     keepRecent,
     MAX_NOTIFICATIONS_PER_MEMBER,
     type NotificationTimes,
+    REPORT_WINDOW_MS,
     type ReportDecision,
     removeOne,
 } from './reportLimits'
@@ -54,6 +55,7 @@ const getReportRefs = (report: CommentReport) => {
     const eventLimits = event.collection('commentReportLimits')
     const memberLimits = firestore.collection('commentReportMemberLimits')
     return {
+        comment,
         reporter: comment.collection('reporters').doc(report.reporterId),
         limits: [
             comment,
@@ -80,6 +82,8 @@ const readLimits = async (
     (await transaction.getAll(...limits)).map((snapshot) => ({
         ref: snapshot.ref,
         times: keepRecent(getTimes(snapshot), now),
+        /** Only for a comment: an email about it did go out. */
+        isSent: snapshot.data()?.sentAt > now - REPORT_WINDOW_MS,
     }))
 
 /**
@@ -104,6 +108,7 @@ export const reserveReport = (
         const decision = decideReport({
             alreadyReported: isReported(reporterSnapshot, reportedAt),
             commentTimes: comment.times,
+            isCommentSent: comment.isSent,
             reporterTimes: reporter.times,
             eventTimes: event.times,
             canNotifyMembers: membersToNotify.length > 0,
@@ -114,15 +119,25 @@ export const reserveReport = (
 
         transaction.set(refs.reporter, { reportedAt, isSent: false })
         for (const limit of [comment, reporter, event, ...membersToNotify]) {
-            transaction.set(limit.ref, {
-                notifiedAt: [...limit.times, reportedAt],
-            })
+            transaction.set(
+                limit.ref,
+                { notifiedAt: [...limit.times, reportedAt] },
+                { merge: true }
+            )
         }
         return { decision, memberIds: membersToNotify.map(({ ref }) => ref.id) }
     })
 
-export const confirmReport = (report: CommentReport) =>
-    getReportRefs(report).reporter.update({ isSent: true })
+/** Once an email went out. */
+export const confirmReport = async (report: CommentReport): Promise<void> => {
+    const { comment, reporter } = getReportRefs(report)
+    await admin
+        .firestore()
+        .batch()
+        .update(reporter, { isSent: true })
+        .update(comment, { sentAt: report.reportedAt })
+        .commit()
+}
 
 /** Undoes a `notify` reservation when no email went out, to allow a retry. */
 export const releaseReport = (report: CommentReport): Promise<void> =>
@@ -131,8 +146,15 @@ export const releaseReport = (report: CommentReport): Promise<void> =>
         const snapshots = await transaction.getAll(...limits)
         transaction.delete(reporter)
         for (const snapshot of snapshots) {
-            transaction.set(snapshot.ref, {
-                notifiedAt: removeOne(getTimes(snapshot), report.reportedAt),
-            })
+            transaction.set(
+                snapshot.ref,
+                {
+                    notifiedAt: removeOne(
+                        getTimes(snapshot),
+                        report.reportedAt
+                    ),
+                },
+                { merge: true }
+            )
         }
     })

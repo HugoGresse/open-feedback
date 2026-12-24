@@ -39,12 +39,8 @@ export const reportComment = onCall(
             )
         }
 
-        const mailgunEnv = getMailgunEnv()
-        const message = generateCommentReportEmail(
-            project,
-            comment,
-            getAppEnv().url
-        )
+        const { mailgunEnv, appUrl } = getEmailEnv()
+        const message = generateCommentReportEmail(project, comment, appUrl)
         const recipients = await getReportRecipients(admin.auth(), project)
         if (recipients.length === 0) {
             console.warn('> reportComment nobody to notify', project.id)
@@ -89,12 +85,28 @@ export const reportComment = onCall(
                         'The report could not be sent.'
                     )
                 }
-                await confirmReport(report)
+                // The emails are out: only the record of it is missing
+                await confirmReport(report).catch((error) => {
+                    console.error('> reportComment not confirmed', error)
+                })
                 return { status: 'sent' }
             }
         }
     }
 )
+
+/** The emails are optional: an instance may have no Mailgun account. */
+const getEmailEnv = () => {
+    try {
+        return { mailgunEnv: getMailgunEnv(), appUrl: getAppEnv().url }
+    } catch (error) {
+        console.error('> reportComment emails are not configured', error)
+        throw new HttpsError(
+            'failed-precondition',
+            'The emails are not configured.'
+        )
+    }
+}
 
 /**
  * One email per address: the members don't see each other's, and an invalid

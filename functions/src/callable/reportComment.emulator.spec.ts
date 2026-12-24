@@ -289,15 +289,62 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
     }, 20_000)
 
     it('stops the emails at the comment limit for parallel users', async () => {
-        const results = await Promise.all(
+        await Promise.allSettled(
             Array.from({ length: MAX_NOTIFICATIONS_PER_COMMENT + 3 }, (_, i) =>
                 report(`user${i}`)
             )
         )
+        expect(mailgun).toHaveBeenCalledTimes(MAX_NOTIFICATIONS_PER_COMMENT * 2)
 
-        expect(results.every(({ status }) => status === 'sent')).toBe(true)
+        // The members know about the comment
+        await expect(report('late')).resolves.toEqual({ status: 'sent' })
         expect(mailgun).toHaveBeenCalledTimes(MAX_NOTIFICATIONS_PER_COMMENT * 2)
     }, 20_000)
+
+    describe('past the comment limit', () => {
+        /** Reports whose emails are on their way, until the returned call. */
+        const startReports = async (count: number) => {
+            let fail = () => {}
+            mailgun.mockClear().mockReturnValue(
+                new Promise((_, reject) => {
+                    fail = () => reject(new Error('network down'))
+                })
+            )
+            const results = Promise.allSettled(
+                Array.from({ length: count }, (_, i) => report(`user${i}`))
+            )
+            await vi.waitFor(
+                () => expect(mailgun).toHaveBeenCalledTimes(count * 2),
+                { timeout: 10_000 }
+            )
+            return () => {
+                fail()
+                return results
+            }
+        }
+
+        it('says sent when an email went out, whatever the others do', async () => {
+            await report('first')
+
+            for (const user of ['late', 'later']) {
+                const failReports = await startReports(
+                    MAX_NOTIFICATIONS_PER_COMMENT - 1
+                )
+                await expect(report(user)).resolves.toEqual({ status: 'sent' })
+                await failReports()
+            }
+        }, 20_000)
+
+        it('does not say sent when no email went out', async () => {
+            const failReports = await startReports(
+                MAX_NOTIFICATIONS_PER_COMMENT
+            )
+            await expect(report('late')).rejects.toMatchObject({
+                code: 'resource-exhausted',
+            })
+            await failReports()
+        }, 20_000)
+    })
 
     it('takes an edited comment for a new one', async () => {
         await report()
@@ -399,6 +446,29 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         await expect(report()).resolves.toEqual({ status: 'sent' })
         expect(mailgun).toHaveBeenCalledTimes(4)
     })
+
+    it('says sent when only the record of it fails', async () => {
+        // The event is deleted while the emails go out
+        mailgun.mockImplementation(async () => {
+            await admin.firestore().recursiveDelete(event())
+            return new Response('ok')
+        })
+
+        await expect(report()).resolves.toEqual({ status: 'sent' })
+        expect(console.error).toHaveBeenCalled()
+    })
+
+    it.each(['MAILGUN_KEY', 'APP_URL'])(
+        'fails for good without the %s setting',
+        async (name) => {
+            vi.stubEnv(name, undefined)
+
+            await expect(report()).rejects.toMatchObject({
+                code: 'failed-precondition',
+            })
+            expect(await event().listCollections()).toHaveLength(2)
+        }
+    )
 
     it('fails when nobody can be reached', async () => {
         await event().update({ owner: 'phone', members: [] })

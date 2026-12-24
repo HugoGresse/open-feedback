@@ -26,12 +26,15 @@ export const keepRecent = (
 export const decideReport = ({
     alreadyReported,
     commentTimes,
+    isCommentSent,
     reporterTimes,
     eventTimes,
     canNotifyMembers,
 }: {
     alreadyReported: boolean
     commentTimes: NotificationTimes
+    /** An email about the comment did go out: the others may still fail. */
+    isCommentSent: boolean
     reporterTimes: NotificationTimes
     eventTimes: NotificationTimes
     /** At least one member is under their own limit. */
@@ -41,7 +44,7 @@ export const decideReport = ({
         return 'alreadyReported'
     }
     if (commentTimes.length >= MAX_NOTIFICATIONS_PER_COMMENT) {
-        return 'membersAlreadyNotified'
+        return isCommentSent ? 'membersAlreadyNotified' : 'limitReached'
     }
     if (
         reporterTimes.length >= MAX_NOTIFICATIONS_PER_REPORTER ||

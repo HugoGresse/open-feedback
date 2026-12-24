@@ -10,8 +10,11 @@ const COMMENT_MAX_LENGTH = 5000
 const TITLE_MAX_LENGTH = 300
 
 // Not the one of lodash: it counts joined characters as one, however many
-const truncate = (text: string, maxLength: number) =>
-    text.length > maxLength ? `${text.slice(0, maxLength)}…` : text
+const truncate = (value: string | undefined, maxLength: number) => {
+    // The security rules don't require the name of an event
+    const text = value ?? ''
+    return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text
+}
 
 // /{projectId}/{day}/{talkId}, "0" for a talk without a day
 const getTalkPath = (projectId: string, comment: ReportedComment) => {

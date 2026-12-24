@@ -4,8 +4,11 @@ import { Snackbar } from '../../../../baseComponents/customComponent/Snackbar.ts
 import { useAppSelector } from '../../../../store'
 import { loadOnce } from '../../../../utils/loadOnce'
 import { getProjectIdSelector } from '../../../project/projectSelectors'
+import type { TextVoteResult } from '../../core/getVoteResultSelectorSelector'
 import { getSelectedTalkIdSelector } from '../../core/talkSelectors'
 import type { ReportCommentDialogProps } from './ReportCommentDialog.tsx'
+
+type ReportedComment = Pick<TextVoteResult, 'id' | 'text'>
 
 const loadDialog = loadOnce(() => import('./ReportCommentDialog.tsx'))
 
@@ -19,16 +22,16 @@ export const useReportDialog = () => {
     const talkId = useAppSelector(getSelectedTalkIdSelector)
     const [Dialog, setDialog] =
         useState<ComponentType<ReportCommentDialogProps> | null>(null)
-    const [voteId, setVoteId] = useState<string | null>(null)
+    const [comment, setComment] = useState<ReportedComment | null>(null)
     const [isOpen, setOpen] = useState(false)
     const [hasLoadError, setLoadError] = useState(false)
 
-    const openReportDialog = async (reportedVoteId: string) => {
+    const openReportDialog = async (reportedComment: ReportedComment) => {
         setLoadError(false)
         try {
             const { ReportCommentDialog } = await loadDialog()
             setDialog(() => ReportCommentDialog)
-            setVoteId(reportedVoteId)
+            setComment(reportedComment)
             setOpen(true)
         } catch {
             setLoadError(true)
@@ -37,13 +40,12 @@ export const useReportDialog = () => {
 
     const reportDialog = (
         <>
-            {Dialog && projectId && talkId && voteId && (
+            {Dialog && projectId && talkId && comment && (
                 <Dialog
-                    // Each comment starts with the confirmation
-                    key={voteId}
                     open={isOpen}
                     onClose={() => setOpen(false)}
-                    comment={{ projectId, talkId, voteId }}
+                    comment={{ projectId, talkId, voteId: comment.id }}
+                    text={comment.text}
                 />
             )}
             {hasLoadError && (

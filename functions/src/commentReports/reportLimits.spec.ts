@@ -15,6 +15,7 @@ describe('decideReport', () => {
     const report = {
         alreadyReported: false,
         commentTimes: [],
+        isCommentSent: true,
         reporterTimes: [],
         eventTimes: [],
         canNotifyMembers: true,
@@ -49,6 +50,13 @@ describe('decideReport', () => {
             { reporterTimes: times(MAX_NOTIFICATIONS_PER_REPORTER) },
         ],
         ['every member got too many emails', { canNotifyMembers: false }],
+        [
+            'no email went out for the other reports of the comment',
+            {
+                commentTimes: times(MAX_NOTIFICATIONS_PER_COMMENT),
+                isCommentSent: false,
+            },
+        ],
     ])('stops when %s', (_, limit) => {
         expect(decideReport({ ...report, ...limit })).toBe('limitReached')
     })
@@ -58,6 +66,7 @@ describe('decideReport', () => {
             decideReport({
                 alreadyReported: true,
                 commentTimes: times(MAX_NOTIFICATIONS_PER_COMMENT),
+                isCommentSent: false,
                 reporterTimes: times(MAX_NOTIFICATIONS_PER_REPORTER),
                 eventTimes: times(MAX_NOTIFICATIONS_PER_EVENT),
                 canNotifyMembers: false,

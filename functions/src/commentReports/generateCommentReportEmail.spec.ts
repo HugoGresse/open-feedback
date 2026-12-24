@@ -72,6 +72,13 @@ describe('generateCommentReportEmail', () => {
         expect(html.length).toBeLessThan(20_000)
     })
 
+    it('accepts an event without a name', () => {
+        const { subject, html } = render({}, { name: undefined })
+
+        expect(subject).not.toContain('undefined')
+        expect(html).not.toContain('undefined')
+    })
+
     it.each([undefined, 'tomorrow'])(
         'links to a talk without a day for the start time %j',
         (talkStartTime) => {

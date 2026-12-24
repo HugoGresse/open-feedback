@@ -16,6 +16,8 @@ export interface ReportCommentDialogProps {
     open: boolean
     onClose: () => void
     comment: CommentIds
+    /** Once edited, a comment is another one to report. */
+    text?: string
 }
 
 type ReportStep = 'confirm' | 'sending' | ReportOutcome
@@ -30,20 +32,35 @@ const MESSAGE_KEYS = {
     failed: 'comment.reportFailed',
 } as const satisfies Record<ReportStep, string>
 
+const FAILURES: ReportStep[] = ['notFound', 'unreachable', 'failed']
+
 export const ReportCommentDialog = ({
     open,
     onClose,
     comment,
+    text,
 }: ReportCommentDialogProps) => {
     const { t } = useTranslation()
     const id = useId()
-    // Kept while closed: the user finds the result of a report they left
-    const [step, setStep] = useState<ReportStep>('confirm')
+    // By comment, and kept while closed: the user finds the result of a report
+    // they left, even after they opened another comment
+    const [steps, setSteps] = useState<Partial<Record<string, ReportStep>>>({})
+    const commentKey = `${comment.voteId} ${text}`
+    const step = steps[commentKey] ?? 'confirm'
+    const setStep = (newStep: ReportStep) =>
+        setSteps((current) => ({ ...current, [commentKey]: newStep }))
     const canSend = step === 'confirm' || step === 'failed'
 
     const sendReport = async () => {
         setStep('sending')
         setStep(await reportComment(comment))
+    }
+
+    // Not for good: a hidden comment can be public again
+    const forgetFailure = () => {
+        if (FAILURES.includes(step)) {
+            setStep('confirm')
+        }
     }
 
     return (
@@ -53,6 +70,7 @@ export const ReportCommentDialog = ({
             aria-labelledby={`${id}-title`}
             aria-describedby={`${id}-message`}
             maxWidth="xs"
+            slotProps={{ transition: { onExited: forgetFailure } }}
         >
             <DialogTitle id={`${id}-title`}>{t('comment.report')}</DialogTitle>
             <DialogContent>

@@ -46,7 +46,7 @@ export const TalkVoteTextResult = ({
                             isLast={key === result.length - 1}
                             isSelected={isSelected}
                             currentUserId={user ? user.uid : ''}
-                            onReport={() => openReportDialog(item.id)}
+                            onReport={() => openReportDialog(item)}
                             onVoteChange={() => {
                                 if (isSelected) {
                                     dispatch(

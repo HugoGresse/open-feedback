@@ -19,26 +19,46 @@ interface CallableRequest {
 }
 
 // The email itself is covered by reportComment.emulator.spec.ts
-const stubReport = (statusCode: number, body: object) =>
+const stubReport = (statusCode: number, body: object, delay = 0) =>
     cy
-        .intercept('POST', '**/us-central1/reportComment', { statusCode, body })
+        .intercept('POST', '**/us-central1/reportComment', {
+            statusCode,
+            body,
+            delay,
+        })
         .as('report')
+
+const unavailable = { error: { status: 'UNAVAILABLE', message: 'Down' } }
 
 const inDialog = (selector: string, text: string) =>
     cy.contains(`[role=dialog] ${selector}`, text)
 
+const clickReport = (comment: string) =>
+    cy.contains('.comments li', comment).find(reportButton).click()
+
+const closeDialog = (button: 'Cancel' | 'Close') => {
+    inDialog('button', button).click()
+    cy.get('[role=dialog]').should('not.exist')
+}
+
 describe('Report a comment', () => {
     const feedback = new FeedbackApp()
     const comment = stringGenerator()
+    const otherComment = stringGenerator()
+
+    const postComment = (text: string) => {
+        feedback.open(talkUrl, { clearUserSession: true })
+        cy.get('textarea[placeholder="Your answer"]').type(text)
+        cy.contains('Save').click()
+        waitForAggregatedTalkVotes(talkId, 'the comment', (votes) =>
+            findTextVote(votes, textVoteItemId, text)
+        )
+    }
 
     before(() => {
         waitForSettledTalkVotes(talkId, [], [textVoteItemId])
-        feedback.open(talkUrl, { clearUserSession: true })
-        cy.get('textarea[placeholder="Your answer"]').type(comment)
-        cy.contains('Save').click()
-        waitForAggregatedTalkVotes(talkId, 'the comment', (votes) =>
-            findTextVote(votes, textVoteItemId, comment)
-        )
+        postComment(otherComment)
+        postComment(comment)
         cy.contains('.comments li', comment)
             .should('contain', 'from you')
             .find(reportButton)
@@ -48,7 +68,7 @@ describe('Report a comment', () => {
     // Another user
     beforeEach(() => {
         feedback.open(talkUrl, { clearUserSession: true })
-        cy.contains('.comments li', comment).find(reportButton).click()
+        clickReport(comment)
         inDialog('p', 'The organizers of the event will receive this comment')
     })
 
@@ -75,8 +95,7 @@ describe('Report a comment', () => {
                 })
             }
         )
-        inDialog('button', 'Close').click()
-        cy.get('[role=dialog]').should('not.exist')
+        closeDialog('Close')
         cy.contains('.comments li', comment)
             .find(reportButton)
             .should('have.focus')
@@ -84,11 +103,10 @@ describe('Report a comment', () => {
 
     it('sends nothing when cancelled', () => {
         stubReport(200, { result: { status: 'sent' } })
-        inDialog('button', 'Cancel').click()
-        cy.get('[role=dialog]').should('not.exist')
+        closeDialog('Cancel')
 
         // A report of the cancelled dialog would come before this one
-        cy.contains('.comments li', comment).find(reportButton).click()
+        clickReport(comment)
         inDialog('button', 'Report').click()
         inDialog('p', 'Thank you')
         cy.get('@report.all').should('have.length', 1)
@@ -101,8 +119,20 @@ describe('Report a comment', () => {
         cy.contains('[role=dialog] button', 'Try again').should('not.exist')
     })
 
+    it('keeps the result of a report left for another comment', () => {
+        stubReport(503, unavailable, 1000)
+        inDialog('button', 'Report').click()
+        closeDialog('Close')
+        clickReport(otherComment)
+        inDialog('p', 'The organizers of the event will receive this comment')
+        closeDialog('Cancel')
+
+        clickReport(comment)
+        inDialog('p', 'The comment could not be reported')
+    })
+
     it('offers to try again after a failure', () => {
-        stubReport(503, { error: { status: 'UNAVAILABLE', message: 'Down' } })
+        stubReport(503, unavailable)
         inDialog('button', 'Report').click()
         inDialog('p', 'The comment could not be reported')
 
