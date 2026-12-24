@@ -149,6 +149,10 @@ export const functions = {
     deleteAnonymousUser: callable<{ idToken: string }, string>(
         'deleteAnonymousUser'
     ),
+    reportComment: callable<
+        { projectId: string; voteId: string },
+        { status: 'sent' | 'alreadyReported' }
+    >('reportComment'),
 }
 export const HttpsFunctionsUrl = {
     sendContactEmail: isUsingEmulators

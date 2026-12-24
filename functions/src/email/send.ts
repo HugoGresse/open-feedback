@@ -6,6 +6,8 @@ export interface EmailData {
     replyTo?: string
     subject: string
     html: string
+    /** Keeps the addresses out of the logs. */
+    hideRecipientsInLogs?: boolean
 }
 
 const send = async (config: MailgunEnv, data: EmailData): Promise<Response> => {
@@ -44,7 +46,10 @@ const send = async (config: MailgunEnv, data: EmailData): Promise<Response> => {
     if (replyTo) form.append('h:Reply-To', replyTo)
     for (const address of to) form.append('to', address)
 
-    console.info('Send email', { subject, to })
+    console.info(
+        'Send email',
+        data.hideRecipientsInLogs ? { subject } : { subject, to }
+    )
 
     return fetch(`${api}`, {
         headers: { Authorization: `Basic ${token}` },

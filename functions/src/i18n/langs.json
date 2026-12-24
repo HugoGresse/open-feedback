@@ -15,7 +15,13 @@
                     "buttonText": "View the organization"
                 }
             },
-            "unknownInviter": "Someone"
+            "unknownInviter": "Someone",
+            "commentReport": {
+                "subject": "[OpenFeedback] A comment was reported on the event {projectName}",
+                "header": "A comment was reported on the event \"{projectName}\"",
+                "body": "An attendee reported this comment on the talk <a href=\"{talkUrl}\"><b>{talkTitle}</b></a>:<br/><blockquote style=\"margin: 16px 0; padding: 8px 16px; border-left: 4px solid #e9e9e9; white-space: pre-wrap; word-break: break-word;\">{comment}</blockquote>If it should not be public, hide it from the moderation page of the event. Otherwise, there is nothing to do.",
+                "buttonText": "Moderate the comments"
+            }
         }
     },
     "fr": {

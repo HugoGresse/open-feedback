@@ -1,11 +1,19 @@
 import layout from './layout/layout'
 
-const userInvited = (
-    header: string,
-    content: string,
-    buttonText: string,
+interface CallToActionContent {
+    header: string
+    body: string
+    buttonText: string
     buttonLink: string
-) =>
+}
+
+// Every field is HTML: the caller escapes the values written by users.
+const callToAction = ({
+    header,
+    body,
+    buttonText,
+    buttonLink,
+}: CallToActionContent) =>
     layout(`<tr
                             style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; margin: 0; font-size: 14px;   border: 1px solid #e9e9e9;">
                             <td class="content-wrap"
@@ -22,7 +30,7 @@ const userInvited = (
                             <td class="content-wrap"
                                 style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; vertical-align: top; margin: 0; padding: 20px;"
                                 valign="top">
-                                <meta itemprop="name" content="Accept invitation"
+                                <meta itemprop="name" content="${buttonText}"
                                     style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; margin: 0;" />
                                 <table width="100%" cellpadding="0" cellspacing="0"
                                     style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; margin: 0;">
@@ -31,7 +39,7 @@ const userInvited = (
                                         <td class="content-block"
                                             style="font-family: 'Helvetica Neue',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; vertical-align: top; margin: 0; padding: 0 0 20px;"
                                             valign="top">
-                                            ${content}
+                                            ${body}
                                         </td>
                                     </tr>
                                     <tr
@@ -49,4 +57,4 @@ const userInvited = (
                         </tr>
 `)
 
-export default userInvited
+export default callToAction

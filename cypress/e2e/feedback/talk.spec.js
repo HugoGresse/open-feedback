@@ -138,10 +138,10 @@ describe('Single talk', function () {
                 originalVoteCount + 2
             )
             // new text up vote
-            cy.contains('.comments li', inputText).find('button').click()
             cy.contains('.comments li', inputText)
-                .find('button')
-                .should('contain', '2 votes')
+                .contains('button', '1 vote')
+                .click()
+            cy.contains('.comments li', inputText).contains('button', '2 votes')
 
             waitForAggregatedVotes(
                 'the boolean vote and the up vote',

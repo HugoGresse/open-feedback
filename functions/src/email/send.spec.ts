@@ -104,4 +104,13 @@ describe('send', () => {
             to: ['guest@example.com'],
         })
     })
+
+    it('logs no address when asked to hide them', async () => {
+        await send(config, email({ hideRecipientsInLogs: true }))
+
+        expect(sentForm().get('to')).toBe('guest@example.com')
+        expect(JSON.stringify(vi.mocked(console.info).mock.calls)).not.toMatch(
+            'guest@example.com'
+        )
+    })
 })

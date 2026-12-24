@@ -37,7 +37,7 @@ export const TalkVoteTextResult = ({
                 )
                 return (
                     <VoteTextResultItem
-                        key={key}
+                        key={item.id}
                         vote={item}
                         chipColors={chipColors}
                         isLast={key === result.length - 1}

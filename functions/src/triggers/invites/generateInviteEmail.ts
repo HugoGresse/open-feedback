@@ -1,7 +1,8 @@
 import { escape as escapeHtml } from 'lodash'
 import translation from '../../i18n/langs.json'
 import type { EmailData } from '../../email/send'
-import userInvited from '../../email/templates/userInvited'
+import { fillTemplate, toHeaderText } from '../../email/fillTemplate'
+import callToAction from '../../email/templates/callToAction'
 import type { AppEnv } from '../../types/AppEnv'
 import { InvitationType } from '../../types/InvitationType'
 import type { EmailInvite } from '../../types/EmailInvite'
@@ -32,7 +33,7 @@ export const generateInviteEmail = (
     return {
         to: [emailInvite.destinationUserInfo],
         subject,
-        html: userInvited(header, body, buttonText, buttonLink),
+        html: callToAction({ header, body, buttonText, buttonLink }),
     }
 }
 
@@ -47,18 +48,3 @@ const templateValues = (
         ? { projectName: data.projectName }
         : { organizationName: data.organizationName }),
 })
-
-// Invite fields are written by users: keep them on one line in the subject
-const toHeaderText = (value: string): string =>
-    String(value ?? '').replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ')
-
-// The templates hold HTML, so only the user values are encoded. A replacer
-// function keeps `$&`-like patterns in those values literal.
-const fillTemplate = (
-    template: string,
-    values: Record<string, string>,
-    encode: (value: string) => string = escapeHtml
-): string =>
-    template.replace(/\{(\w+)\}/g, (placeholder, key: string) =>
-        Object.hasOwn(values, key) ? encode(values[key]) : placeholder
-    )
