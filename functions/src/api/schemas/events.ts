@@ -90,7 +90,7 @@ export const EventSettingsSchema = Type.Object({
     privateComments: Type.Optional(
         Type.Boolean({
             description:
-                'Only the members of the event and of its organization, and the holders of their API keys, can read the comments. Changing it moves the comments already posted, usually within a minute: `false` makes them all public.',
+                'Only the members of the event and of its organization, and the holders of their API keys, can read the comments. Changing it moves the comments already posted, usually within a minute: `false` makes them all public. Feedback pages that are already open follow it once reloaded.',
         })
     ),
     displayFullDates: Type.Optional(

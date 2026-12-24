@@ -1,10 +1,7 @@
 import { describe, it, expect } from 'vitest'
+import { getVoteUpdates, incrementVoteAggregate } from './aggregateVotes'
 import {
-    getVoteUpdates,
-    incrementVoteAggregate,
     normalizeVoteTimestamps,
-} from './aggregateVotes'
-import {
     Vote,
     VOTE_STATUS_DELETED,
     VOTE_STATUS_ACTIVE,
@@ -14,6 +11,13 @@ import {
 import * as admin from 'firebase-admin'
 const FieldValue = admin.firestore.FieldValue
 import { vi } from 'vitest'
+import { writeTalkComments } from './writeTalkComments'
+
+// The document it writes to is tested on the emulator, in
+// privateCommentsSwitch.spec.ts
+vi.mock('./writeTalkComments', () => ({
+    writeTalkComments: vi.fn(() => Promise.resolve()),
+}))
 
 const getMockedFirestore = (docData: Record<string, unknown>) =>
     ({
@@ -107,6 +111,32 @@ describe('incrementVoteAggregate', () => {
     })
 
     // Text vote
+    it.each<[string, Partial<VoteData>]>([
+        ['a comment', { text: 'toto1' }],
+        ['a deleted comment', { text: 'toto1', status: VOTE_STATUS_DELETED }],
+        ['an up-vote', { voteType: VOTE_TYPE_TEXT_PLUS, voteId: 't1' }],
+    ])('leaves %s to writeTalkComments', async (_, data) => {
+        const firestoreDb = getMockedFirestore({})
+        const vote = new Vote('1', {
+            projectId: 'p1',
+            talkId: 's1',
+            voteItemId: 'vi1',
+            userId: 'u1',
+            status: VOTE_STATUS_ACTIVE,
+            createdAt: {},
+            updatedAt: {},
+            ...data,
+        })
+        await incrementVoteAggregate(firestoreDb, vote)
+
+        expect(writeTalkComments).toHaveBeenCalledWith(
+            firestoreDb,
+            'p1',
+            's1',
+            vote
+        )
+        expect(firestoreDb.collection).not.toHaveBeenCalled()
+    })
     it('successfully add text to vote aggregate for a new voteItemId & talk', () => {
         const input: VoteData = {
             projectId: 'p1',

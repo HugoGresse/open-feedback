@@ -354,12 +354,12 @@
             "label": "Commentaires privés : seuls les organisateurs (les membres de cet évènement et de son organisation) peuvent lire les commentaires. Les participants ne voient que leur propre commentaire.",
             "enable": {
                 "title": "Rendre les commentaires privés ?",
-                "description": "Les commentaires déjà publiés vont disparaître de l'application de feedback, en général en moins d'une minute. Quelqu'un a pu les lire ou les copier avant.\n\nSeuls les membres de cet évènement et de son organisation pourront lire les commentaires : dans la modération, le tableau de bord, les exports et l'API.\n\nLes participants peuvent toujours écrire, modifier et supprimer leur propre commentaire. Ils ne voient plus les autres commentaires et ne peuvent plus voter pour eux. Les votes déjà reçus sont conservés.",
+                "description": "Les commentaires déjà publiés vont disparaître de l'application de feedback, en général en moins d'une minute. Les pages de feedback déjà ouvertes peuvent les afficher jusqu'à leur rechargement, et quelqu'un a pu les lire ou les copier avant.\n\nSeuls les membres de cet évènement et de son organisation pourront lire les commentaires, dans la modération et les exports.\n\nLes participants peuvent toujours écrire, modifier et supprimer leur propre commentaire. Ils ne voient plus les autres commentaires et ne peuvent plus voter pour eux. Les votes déjà reçus sont conservés.",
                 "confirm": "Rendre privés"
             },
             "disable": {
                 "title": "Rendre les commentaires publics ?",
-                "description": "Tout le monde pourra lire tous les commentaires dans l'application de feedback, y compris ceux écrits quand les participants étaient informés que seuls les organisateurs les liraient.\n\nLes commentaires reviennent avec leurs votes, en général en moins d'une minute. Les commentaires cachés dans la modération restent cachés.",
+                "description": "Tout le monde pourra lire tous les commentaires dans l'application de feedback, y compris ceux écrits quand les participants étaient informés que seuls les organisateurs les liraient. Les pages de feedback déjà ouvertes continuent de l'annoncer jusqu'à leur rechargement.\n\nLes commentaires reviennent avec leurs votes, en général en moins d'une minute. Les commentaires cachés dans la modération restent cachés.",
                 "confirm": "Rendre publics"
             }
         },

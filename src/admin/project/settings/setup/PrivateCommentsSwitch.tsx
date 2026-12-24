@@ -30,9 +30,12 @@ export const PrivateCommentsSwitch = ({
     const save = async () => {
         if (isSaving) return
         setSaving(true)
-        await onChange(target)
-        setSaving(false)
-        setDialogOpen(false)
+        try {
+            await onChange(target)
+        } finally {
+            setSaving(false)
+            setDialogOpen(false)
+        }
     }
 
     return (
@@ -53,11 +56,14 @@ export const PrivateCommentsSwitch = ({
             />
             <SimpleDialog
                 open={isDialogOpen}
-                onClose={() => setDialogOpen(false)}
+                // A save cannot be cancelled: offline, it is sent later
+                onClose={() => {
+                    if (!isSaving) setDialogOpen(false)
+                }}
                 onConfirm={save}
                 title={t(`${texts}.title`)}
                 confirmText={t(`${texts}.confirm`)}
-                cancelText={t('common.cancel')}
+                cancelText={!isSaving && t('common.cancel')}
                 confirmLoading={isSaving}
             >
                 <Typography sx={{ whiteSpace: 'pre-line' }}>

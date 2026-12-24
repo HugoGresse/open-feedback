@@ -804,25 +804,41 @@ describe.each(['talks', 'speakers'] as const)('%s API', (kind) => {
             expect((await ref.get()).data()?.title).toBe('Renamed')
         })
 
-        it('refuses a talk ID that still has votes from a deleted talk', async () => {
-            // Arrange
-            await db
-                .collection('projects')
-                .doc(project.id)
-                .collection('talks')
-                .doc(recordId)
-                .delete()
+        // delete() does nothing in the Firestore fake: the votes left behind
+        // are written for an ID that has no talk instead.
+        it.each([
+            ['sessionVotes', 'deleted_talk', { clarity: 7 }],
+            [
+                'privateSessionVotes',
+                'deleted_talk',
+                { comment: { vote_1: { text: 'Old comment' } } },
+            ],
+            ['userVotes', 'vote_1', { talkId: 'deleted_talk' }],
+        ])(
+            'refuses a talk ID that still has votes from a deleted talk: %s',
+            async (collection, docId, votes) => {
+                // Arrange
+                await db
+                    .collection('projects')
+                    .doc(project.id)
+                    .collection(collection)
+                    .doc(docId)
+                    .set(votes)
 
-            // Act
-            const response = await server.inject({
-                method: 'POST',
-                url,
-                headers,
-                payload: { id: recordId, title: 'Different talk' },
-            })
+                // Act
+                const response = await server.inject({
+                    method: 'POST',
+                    url,
+                    headers,
+                    payload: { id: 'deleted_talk', title: 'Different talk' },
+                })
 
-            // Assert
-            expect(response.statusCode).toBe(409)
-        })
+                // Assert
+                expect(response.statusCode).toBe(409)
+                expect(response.json().error).toBe(
+                    'Record ID still has votes from a deleted talk'
+                )
+            }
+        )
     }
 })

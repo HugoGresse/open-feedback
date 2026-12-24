@@ -1,25 +1,53 @@
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
 import { fireStoreMainInstance } from '../../../firebase.ts'
-import type { AggregatedTalkVotes } from '../../../core/models'
+import type { AggregatedTalkVotes, Project } from '../../../core/models'
 
-// The functions write the comments of an event with `privateComments` in
-// privateSessionVotes, only readable by the organizers, instead of
-// sessionVotes. Both are always read: a switch of the setting takes a moment
-// to move the comments.
-const VOTES_COLLECTIONS = ['sessionVotes', 'privateSessionVotes'] as const
+export const PUBLIC_VOTES = 'sessionVotes'
+// Holds the comments of an event with `privateComments`: only its organizers
+// can read it
+export const PRIVATE_VOTES = 'privateSessionVotes'
 
-/** The votes of a talk, its private comments put back next to its counts. */
+/**
+ * The current `privateComments` setting, `undefined` for an event which never
+ * used it: it has no private votes. Not read from the store, which does not
+ * follow the changes made by another organizer.
+ */
+export const fetchPrivateComments = async (
+    projectId: string
+): Promise<boolean | undefined> => {
+    const project = await getDoc(
+        doc(fireStoreMainInstance, 'projects', projectId)
+    )
+    return (project.data() as Project | undefined)?.privateComments
+}
+
+/**
+ * The collections to read, in this order, for all the votes of an event. When
+ * the setting is switched, the functions move the comments one talk at a time:
+ * the collection they leave comes first, so that none is missed in between.
+ */
+const getVotesCollections = async (projectId: string): Promise<string[]> => {
+    const isPrivate = await fetchPrivateComments(projectId)
+    if (isPrivate === undefined) {
+        return [PUBLIC_VOTES]
+    }
+    return isPrivate
+        ? [PUBLIC_VOTES, PRIVATE_VOTES]
+        : [PRIVATE_VOTES, PUBLIC_VOTES]
+}
+
+/** The votes of a talk read from two documents: its counts and its comments. */
 export const mergeTalkVotes = (
-    publicVotes: AggregatedTalkVotes | undefined,
-    privateVotes: AggregatedTalkVotes | undefined
+    first: AggregatedTalkVotes | undefined,
+    second: AggregatedTalkVotes | undefined
 ): AggregatedTalkVotes => {
-    const merged: AggregatedTalkVotes = { ...publicVotes }
-    for (const [voteItemId, comments] of Object.entries(privateVotes ?? {})) {
+    const merged: AggregatedTalkVotes = { ...first }
+    for (const [voteItemId, votes] of Object.entries(second ?? {})) {
         const current = merged[voteItemId]
         merged[voteItemId] =
-            typeof current === 'object' && typeof comments === 'object'
-                ? { ...current, ...comments }
-                : comments
+            typeof current === 'object' && typeof votes === 'object'
+                ? { ...current, ...votes }
+                : votes
     }
     return merged
 }
@@ -28,15 +56,11 @@ export const mergeTalkVotes = (
 export const fetchProjectTalkVotes = async (
     projectId: string
 ): Promise<Record<string, AggregatedTalkVotes>> => {
-    const snapshots = await Promise.all(
-        VOTES_COLLECTIONS.map((name) =>
-            getDocs(
-                collection(fireStoreMainInstance, 'projects', projectId, name)
-            )
-        )
-    )
     const talkVotes: Record<string, AggregatedTalkVotes> = {}
-    for (const { docs } of snapshots) {
+    for (const name of await getVotesCollections(projectId)) {
+        const { docs } = await getDocs(
+            collection(fireStoreMainInstance, 'projects', projectId, name)
+        )
         for (const talk of docs) {
             talkVotes[talk.id] = mergeTalkVotes(
                 talkVotes[talk.id],
@@ -52,14 +76,15 @@ export const fetchTalkVotes = async (
     projectId: string,
     talkId: string
 ): Promise<AggregatedTalkVotes> => {
-    const [publicVotes, privateVotes] = await Promise.all(
-        VOTES_COLLECTIONS.map((name) =>
-            getDoc(
-                doc(fireStoreMainInstance, 'projects', projectId, name, talkId)
-            ).then(
-                (snapshot) => snapshot.data() as AggregatedTalkVotes | undefined
-            )
+    let votes: AggregatedTalkVotes = {}
+    for (const name of await getVotesCollections(projectId)) {
+        const talk = await getDoc(
+            doc(fireStoreMainInstance, 'projects', projectId, name, talkId)
         )
-    )
-    return mergeTalkVotes(publicVotes, privateVotes)
+        votes = mergeTalkVotes(
+            votes,
+            talk.data() as AggregatedTalkVotes | undefined
+        )
+    }
+    return votes
 }

@@ -55,6 +55,11 @@ export class Vote {
         return this.voteData.status === VOTE_STATUS_ACTIVE
     }
 
+    /** The id of the text vote written, or up-voted, by this text vote. */
+    public getCommentId(): string | undefined {
+        return this.isTextPlusVote() ? this.voteData.voteId : this.id
+    }
+
     public getIncrementValue(): number {
         switch (this.voteData.status) {
             case VOTE_STATUS_ACTIVE:
@@ -111,11 +116,11 @@ export class Vote {
         }
         // An edit keeps the current up-votes, a new (or re-written after its
         // deletion) text vote starts with its author's vote
-        const textVotes = getAggregatedTextVotes(
+        const current = getAggregatedTextVotes(
             aggregatedVote,
             this.voteData.voteItemId
-        )
-        const hasPlus = textVotes?.[this.id]?.plus !== undefined
+        )?.[this.id]
+        const hasPlus = !!current?.text && current.plus !== undefined
         return {
             [this.voteData.voteItemId]: {
                 [this.id]: hasPlus ? voteText : { ...voteText, plus: 1 },
@@ -140,7 +145,54 @@ export class Vote {
             aggregatedVote,
             this.voteData.voteItemId
         )?.[voteId]
-        return !textVote || Object.keys(textVote).length === 0
+        return !textVote?.text
+    }
+}
+
+/** Whether two states of a vote are about the same talk, item and text vote. */
+export const hasSameTarget = (a: VoteData, b: VoteData): boolean =>
+    a.talkId === b.talkId &&
+    a.voteItemId === b.voteItemId &&
+    a.voteId === b.voteId &&
+    a.voteType === b.voteType
+
+/**
+ * The change a text vote makes now, from the current state of the comment it
+ * writes or up-votes: events can be handled late, and a comment deleted or
+ * hidden since then must not come back. Nothing for a comment that is gone.
+ */
+export const getLatestTextVote = (
+    vote: Vote,
+    comment: VoteData | undefined
+): Vote | undefined => {
+    if (!comment) {
+        return undefined
+    }
+    const isActive = comment.status === VOTE_STATUS_ACTIVE && !!comment.text
+    if (vote.isTextPlusVote()) {
+        return isActive ? vote : undefined
+    }
+    return new Vote(
+        vote.id,
+        isActive && hasSameTarget(comment, vote.voteData)
+            ? comment
+            : { ...vote.voteData, status: VOTE_STATUS_DELETED }
+    )
+}
+
+// Gen2 (Eventarc) triggers can fire before a serverTimestamp() sentinel
+// resolves, leaving createdAt/updatedAt null in the snapshot. The Gen1 API
+// hid that intermediate write. Fall back to the snapshot's server-assigned
+// createTime/updateTime so the aggregated sessionVotes doc never stores a
+// null timestamp (which crashes the Feedback app's .toDate() calls).
+export const normalizeVoteTimestamps = (
+    snapshot: FirebaseFirestore.DocumentSnapshot
+): VoteData => {
+    const data = snapshot.data() as VoteData
+    return {
+        ...data,
+        createdAt: data.createdAt ?? snapshot.createTime ?? snapshot.updateTime,
+        updatedAt: data.updatedAt ?? snapshot.updateTime ?? snapshot.createTime,
     }
 }
 

@@ -1,7 +1,6 @@
 import type { App as FirebaseApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { BadRequestError } from '../others/Errors'
-import type { AggregatedVote } from '../../triggers/models/AggregatedVote'
 import {
     getComments,
     mergeComments,
@@ -101,21 +100,15 @@ export const buildEventVotesExport = async (
     // the original session order.
     return Promise.all(
         sessions.map(async (session) => {
-            const readVotes = (collection: string) =>
-                db
-                    .collection('projects')
-                    .doc(project.id)
-                    .collection(collection)
-                    .doc(session.id)
-                    .get()
-                    .then((doc) => doc.data() as AggregatedVote | undefined)
-            const [publicVotes, privateVotes] = await Promise.all([
-                readVotes(PUBLIC_VOTES_COLLECTION),
-                readVotes(PRIVATE_VOTES_COLLECTION),
-            ])
+            const event = db.collection('projects').doc(project.id)
+            // One read: the comments may be moving from one to the other
+            const [publicVotes, privateVotes] = await db.getAll(
+                event.collection(PUBLIC_VOTES_COLLECTION).doc(session.id),
+                event.collection(PRIVATE_VOTES_COLLECTION).doc(session.id)
+            )
             const sessionVotes = mergeComments(
-                publicVotes,
-                getComments(privateVotes)
+                publicVotes.data(),
+                getComments(privateVotes.data())
             )
 
             const speakersName = (session.speakers || [])

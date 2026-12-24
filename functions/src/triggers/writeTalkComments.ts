@@ -7,15 +7,23 @@ import {
     PRIVATE_VOTES_COLLECTION,
     PUBLIC_VOTES_COLLECTION,
 } from './models/talkComments'
-import type { Vote } from './models/vote'
+import {
+    getLatestTextVote,
+    normalizeVoteTimestamps,
+    type Vote,
+} from './models/vote'
+
+// The attempts wait about 30 s in all: a vote function has 60 s
+const TRANSACTION_OPTIONS = { maxAttempts: 8 }
 
 /**
  * Applies a text vote to the comments of a talk, first moving them to the
  * document the `privateComments` setting of the event asks for when they are
  * not in it yet. Without a vote, only moves them.
  *
- * Reading the event in the transaction locks it: the setting cannot change
- * before the comments are written, so a switch always sees them. The talk
+ * Reading the event and the comment in the transaction locks them: neither the
+ * setting nor the comment can change before the write, so a switch always sees
+ * the comment, and one just deleted or hidden does not come back. The talk
  * documents are only locked for a move, to keep votes on a busy talk cheap.
  */
 export const writeTalkComments = (
@@ -29,9 +37,16 @@ export const writeTalkComments = (
     const privateRef = projectRef
         .collection(PRIVATE_VOTES_COLLECTION)
         .doc(talkId)
+    const commentId = vote?.getCommentId()
+    const commentRefs = commentId
+        ? [projectRef.collection('userVotes').doc(commentId)]
+        : []
 
     return firestoreDb.runTransaction(async (transaction) => {
-        const project = await transaction.get(projectRef)
+        const [project, comment] = await transaction.getAll(
+            projectRef,
+            ...commentRefs
+        )
         if (!project.exists) {
             return
         }
@@ -53,26 +68,30 @@ export const writeTalkComments = (
             if (Object.keys(comments).length > 0) {
                 transaction.set(target, comments, { merge: true })
             }
-            if (isPrivate) {
+            const movedItemIds = getTextVoteItemIds(sourceDoc.data())
+            if (!isPrivate) {
+                transaction.delete(source)
+            } else if (movedItemIds.length > 0) {
                 transaction.set(
                     source,
                     Object.fromEntries(
-                        getTextVoteItemIds(sourceDoc.data()).map(
-                            (voteItemId) => [voteItemId, FieldValue.delete()]
-                        )
+                        movedItemIds.map((id) => [id, FieldValue.delete()])
                     ),
                     { merge: true }
                 )
-            } else {
-                transaction.delete(source)
             }
         } else if (vote) {
             targetVotes = (await target.get()).data()
         }
 
-        const change = vote?.getVoteItemIncrementAggregation(targetVotes) ?? {}
-        if (Object.keys(change).length > 0) {
+        const change =
+            vote &&
+            getLatestTextVote(
+                vote,
+                comment?.exists ? normalizeVoteTimestamps(comment) : undefined
+            )?.getVoteItemIncrementAggregation(targetVotes)
+        if (change && Object.keys(change).length > 0) {
             transaction.set(target, change, { merge: true })
         }
-    })
+    }, TRANSACTION_OPTIONS)
 }

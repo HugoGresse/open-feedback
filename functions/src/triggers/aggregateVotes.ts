@@ -1,5 +1,10 @@
 import * as admin from 'firebase-admin'
-import { Vote, type VoteData, VOTE_STATUS_DELETED } from './models/vote'
+import {
+    hasSameTarget,
+    normalizeVoteTimestamps,
+    Vote,
+    VOTE_STATUS_DELETED,
+} from './models/vote'
 import {
     onDocumentCreated,
     onDocumentUpdated,
@@ -49,12 +54,7 @@ export const aggregateVotesUpdate = onDocumentUpdated(
  * removed from its previous one.
  */
 export const getVoteUpdates = (before: Vote, after: Vote): Vote[] => {
-    const isSameTarget =
-        before.voteData.talkId === after.voteData.talkId &&
-        before.voteData.voteItemId === after.voteData.voteItemId &&
-        before.voteData.voteId === after.voteData.voteId &&
-        before.voteData.voteType === after.voteData.voteType
-    if (!isSameTarget) {
+    if (!hasSameTarget(before.voteData, after.voteData)) {
         const removedVote = new Vote(before.id, {
             ...before.voteData,
             status: VOTE_STATUS_DELETED,
@@ -72,22 +72,6 @@ export const getVoteUpdates = (before: Vote, after: Vote): Vote[] => {
         return [after]
     }
     return []
-}
-
-// Gen2 (Eventarc) triggers can fire before a serverTimestamp() sentinel
-// resolves, leaving createdAt/updatedAt null in the snapshot. The Gen1 API
-// hid that intermediate write. Fall back to the snapshot's server-assigned
-// createTime/updateTime so the aggregated sessionVotes doc never stores a
-// null timestamp (which crashes the Feedback app's .toDate() calls).
-export const normalizeVoteTimestamps = (
-    snapshot: FirebaseFirestore.DocumentSnapshot
-): VoteData => {
-    const data = snapshot.data() as VoteData
-    return {
-        ...data,
-        createdAt: data.createdAt ?? snapshot.createTime ?? snapshot.updateTime,
-        updatedAt: data.updatedAt ?? snapshot.updateTime ?? snapshot.createTime,
-    }
 }
 
 export const incrementVoteAggregate = (

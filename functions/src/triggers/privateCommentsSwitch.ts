@@ -39,7 +39,7 @@ export const moveProjectComments = async (
     )
     const talkIds = [...new Set(talkDocs.flat().map((talk) => talk.id))]
 
-    const errors: unknown[] = []
+    const errors: string[] = []
     for (let i = 0; i < talkIds.length; i += CONCURRENT_TALKS) {
         const results = await Promise.allSettled(
             talkIds
@@ -49,15 +49,17 @@ export const moveProjectComments = async (
                 )
         )
         errors.push(
-            ...results.flatMap((result) =>
-                result.status === 'rejected' ? [result.reason] : []
+            ...results.flatMap((result, index) =>
+                result.status === 'rejected'
+                    ? [`${talkIds[i + index]}: ${result.reason}`]
+                    : []
             )
         )
     }
     if (errors.length > 0) {
-        throw new AggregateError(
-            errors,
-            `Comments of ${errors.length}/${talkIds.length} talks not moved in event ${projectId}`
+        // In the message: the runtime only logs the stack of a thrown error
+        throw new Error(
+            `Comments of ${errors.length}/${talkIds.length} talks not moved in event ${projectId}\n${errors.join('\n')}`
         )
     }
     console.log(

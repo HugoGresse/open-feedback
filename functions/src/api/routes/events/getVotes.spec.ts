@@ -32,6 +32,18 @@ const seededProject = {
     },
 }
 
+// The same votes on an event with private comments, stored apart from the counts.
+const [votes] = seededProject._collections.sessionVotes
+const privateProject = {
+    ...seededProject,
+    id: 'proj_private',
+    privateComments: true,
+    _collections: {
+        sessionVotes: [{ id: votes.id, q2: votes.q2 }],
+        privateSessionVotes: [{ id: votes.id, q1: votes.q1 }],
+    },
+}
+
 // The event's public sessions/speakers JSON (fetched from config.jsonUrl).
 const openFeedbackJson = {
     sessions: {
@@ -97,7 +109,7 @@ describe('/events/:projectId/votes', () => {
     let fastify: FastifyInstance
 
     beforeEach(async () => {
-        mockFirebaseAdminApp({ projects: [seededProject] })
+        mockFirebaseAdminApp({ projects: [seededProject, privateProject] })
         stubFetch()
         const { createFastifyAPI } = await import('../../api')
         fastify = await createFastifyAPI()
@@ -138,27 +150,16 @@ describe('/events/:projectId/votes', () => {
         expect(typeof body.sessions[0].Quality).toBe('string')
     })
 
-    it('exports the comments of an event with private comments', async () => {
-        const [votes] = seededProject._collections.sessionVotes
-        const privateProject = {
-            ...seededProject,
-            privateComments: true,
-            _collections: {
-                sessionVotes: [{ id: votes.id, q2: votes.q2 }],
-                privateSessionVotes: [{ id: votes.id, q1: votes.q1 }],
-            },
-        }
-        vi.resetModules()
-        mockFirebaseAdminApp({ projects: [privateProject] })
-        const { createFastifyAPI } = await import('../../api')
-        await fastify.close()
-        fastify = await createFastifyAPI()
-        mockProjectKey(privateProject as unknown as typeof seededProject)
+    it.each([
+        ['ofproj_test-key', () => mockKeyResolves('projects', privateProject)],
+        ['oforg_test-key', () => mockOrgKey()],
+    ])('exports private comments with %s', async (key, mockKey) => {
+        mockKey()
 
         const response = await fastify.inject({
             method: 'GET',
-            url: '/events/proj_123/votes',
-            headers: { 'x-api-key': 'ofproj_test-key' },
+            url: '/events/proj_private/votes',
+            headers: { 'x-api-key': key },
         })
 
         expect(response.statusCode).toBe(200)

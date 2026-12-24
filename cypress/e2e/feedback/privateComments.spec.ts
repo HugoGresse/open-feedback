@@ -20,6 +20,21 @@ const notice = 'Only the event organizers will read your comment.'
 const setPrivateComments = (privateComments: boolean) =>
     updateTestProject({ privateComments: { booleanValue: privateComments } })
 
+const waitForPrivateComments = (
+    description: string,
+    isReached: Parameters<typeof waitForAggregatedTalkVotes>[2]
+) => {
+    waitForAggregatedTalkVotes(
+        talkId,
+        description,
+        isReached,
+        'privateSessionVotes'
+    )
+    getAggregatedTalkVotes(talkId).then((publicVotes) => {
+        expect(publicVotes[textVoteItemId]).to.equal(undefined)
+    })
+}
+
 describe('Private comments', () => {
     const feedback = new FeedbackApp()
 
@@ -28,91 +43,75 @@ describe('Private comments', () => {
         waitForSettledTalkVotes(talkId, [booleanVoteItemId], [textVoteItemId])
     })
 
-    it('hides the comments posted before and after the switch, and brings them back', () => {
-        const publicComment = `public ${stringGenerator()}`
+    it('hides the comments from everyone but their author, then brings them back', () => {
+        const comment = stringGenerator()
+        const editedComment = `${comment} edited`
         const privateComment = `private ${stringGenerator()}`
 
         setPrivateComments(false)
         waitForSettledTalkVotes(talkId, [booleanVoteItemId], [textVoteItemId])
         feedback.open(talkUrl, { clearUserSession: true })
         cy.contains(notice).should('not.exist')
-        cy.get(voteTextAreaSelector).type(publicComment)
+        cy.get(voteTextAreaSelector).type(comment)
         cy.contains('Save').click()
-        cy.get('.comments').should('contain', publicComment)
+        cy.get('.comments').should('contain', comment)
         waitForAggregatedTalkVotes(talkId, 'the public comment', (votes) =>
-            findTextVote(votes, textVoteItemId, publicComment)
+            findTextVote(votes, textVoteItemId, comment)
         )
 
+        // The comment posted before the switch leaves the public document
         setPrivateComments(true)
-        waitForAggregatedTalkVotes(
-            talkId,
-            'no public comments',
-            (votes) => votes[textVoteItemId] === undefined
+        waitForPrivateComments(
+            'the comment, private',
+            (votes) => findTextVote(votes, textVoteItemId, comment)?.plus === 1
         )
-
-        // Another user
-        feedback.clearUserSession()
-        cy.contains(notice)
-        cy.get('.comments li').should('not.exist')
-        cy.get(voteTextAreaSelector).type(privateComment)
-        cy.contains('Save').click()
-        waitForAggregatedTalkVotes(
-            talkId,
-            'both comments, private',
-            (votes) =>
-                findTextVote(votes, textVoteItemId, publicComment)?.plus ===
-                    1 && findTextVote(votes, textVoteItemId, privateComment),
-            'privateSessionVotes'
-        )
-        getAggregatedTalkVotes(talkId).then((votes) => {
-            expect(votes[textVoteItemId]).to.equal(undefined)
-        })
+        getPublicReadStatus(`/sessionVotes/${talkId}`).should('equal', 200)
         getPublicReadStatus(`/privateSessionVotes/${talkId}`).should(
             'equal',
             403
         )
-        getPublicReadStatus(`/sessionVotes/${talkId}`).should('equal', 200)
-        cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
 
-        // Its author still edits it, then deletes it
+        // Its author still reads, edits and deletes it
         cy.reload()
+        cy.injectAxe()
         feedback.waitForTalkVotes()
-        cy.get(voteTextAreaSelector).should('have.value', privateComment)
+        cy.contains(notice)
+        cy.get(voteTextAreaSelector).should('have.value', comment)
         cy.get('.comments li').should('not.exist')
+        cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
         cy.get(voteTextAreaSelector).type(' edited')
         cy.contains('Update').click()
-        waitForAggregatedTalkVotes(
-            talkId,
+        waitForPrivateComments(
             'the edited comment',
             (votes) =>
-                findTextVote(votes, textVoteItemId, `${privateComment} edited`),
-            'privateSessionVotes'
+                findTextVote(votes, textVoteItemId, editedComment)?.plus === 1
         )
         cy.contains('Delete').click()
         cy.get(voteTextAreaSelector).should('have.value', '')
-        waitForAggregatedTalkVotes(
-            talkId,
+        waitForPrivateComments(
             'the comment removal',
-            (votes) =>
-                !findTextVote(
-                    votes,
-                    textVoteItemId,
-                    `${privateComment} edited`
-                ),
-            'privateSessionVotes'
+            (votes) => !findTextVote(votes, textVoteItemId, editedComment)
         )
+
+        cy.get(voteTextAreaSelector).type(privateComment)
+        cy.contains(/^(Save|Update)$/).click()
+        waitForPrivateComments('the new comment', (votes) =>
+            findTextVote(votes, textVoteItemId, privateComment)
+        )
+        cy.get('.comments li').should('not.exist')
 
         setPrivateComments(false)
         waitForAggregatedTalkVotes(
             talkId,
-            'the comments public again',
+            'the comment public again',
             (votes) =>
-                findTextVote(votes, textVoteItemId, publicComment)?.plus === 1
+                findTextVote(votes, textVoteItemId, privateComment)?.plus === 1
         )
         cy.reload()
         feedback.waitForTalkVotes()
         cy.contains(notice).should('not.exist')
-        cy.get('.comments').should('contain', publicComment)
-        cy.get('.comments').should('not.contain', privateComment)
+        cy.get('.comments')
+            .should('contain', privateComment)
+            .and('not.contain', comment)
     })
 })

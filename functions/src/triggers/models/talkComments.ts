@@ -30,7 +30,7 @@ export const getComments = (
         getTextVoteItemIds(aggregatedVote).flatMap((voteItemId) => {
             const comments = Object.entries(
                 aggregatedVote?.[voteItemId] as CommentsByVoteItem[string]
-            ).filter(([, comment]) => Object.keys(comment ?? {}).length > 0)
+            ).filter(([, comment]) => !!comment?.text)
             return comments.length > 0
                 ? [[voteItemId, Object.fromEntries(comments)]]
                 : []

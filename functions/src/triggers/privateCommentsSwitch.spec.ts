@@ -1,6 +1,14 @@
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, Timestamp } from 'firebase-admin/firestore'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import {
+    afterAll,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest'
 import { incrementVoteAggregate } from './aggregateVotes'
 import {
     VOTE_STATUS_ACTIVE,
@@ -45,20 +53,24 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
             createdAt: date,
             updatedAt: date,
         })
-        const castVote = (id: string, data: Partial<VoteData>) =>
-            incrementVoteAggregate(
-                db,
-                new Vote(id, {
-                    projectId: 'event',
-                    talkId: 'talk',
-                    voteItemId: 'text',
-                    userId: 'alice',
-                    status: VOTE_STATUS_ACTIVE,
-                    createdAt: date,
-                    updatedAt: date,
-                    ...data,
-                })
-            )
+        const voteData = (data: Partial<VoteData>): VoteData => ({
+            projectId: 'event',
+            talkId: 'talk',
+            voteItemId: 'text',
+            userId: 'alice',
+            status: VOTE_STATUS_ACTIVE,
+            createdAt: date,
+            updatedAt: date,
+            ...data,
+        })
+        const saveVote = (id: string, data: Partial<VoteData>) =>
+            project().collection('userVotes').doc(id).set(voteData(data))
+        const aggregate = (id: string, data: Partial<VoteData>) =>
+            incrementVoteAggregate(db, new Vote(id, voteData(data)))
+        const castVote = async (id: string, data: Partial<VoteData>) => {
+            await saveVote(id, data)
+            await aggregate(id, data)
+        }
         const upVote = (voteId: string, data: Partial<VoteData> = {}) =>
             castVote(`up-${voteId}`, {
                 voteType: VOTE_TYPE_TEXT_PLUS,
@@ -107,6 +119,47 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 expect(await readPublic()).toBeUndefined()
                 expect(await readPrivate()).toBeUndefined()
             })
+
+            it('follows the current comment when the events come late', async () => {
+                await setPrivate(false)
+                await castVote('c1', { text: 'edited' })
+                await aggregate('c1', { text: 'first version' })
+                expect((await readPublic())?.text).toEqual({
+                    c1: comment('edited'),
+                })
+
+                await castVote('c1', {
+                    text: 'edited',
+                    status: VOTE_STATUS_DELETED,
+                })
+                await aggregate('c1', { text: 'edited' })
+                expect((await readPublic())?.text).toEqual({ c1: {} })
+            })
+
+            it('ignores an up-vote of a comment being deleted', async () => {
+                await setPrivate(false)
+                await castVote('c1', { text: 'hello' })
+                await saveVote('c1', {
+                    text: 'hello',
+                    status: VOTE_STATUS_DELETED,
+                })
+                await upVote('c1')
+
+                expect((await readPublic())?.text).toEqual({
+                    c1: comment('hello'),
+                })
+            })
+
+            it('writes nothing for the votes of a reset event', async () => {
+                await setPrivate(false)
+                await aggregate('c1', { text: 'late' })
+                await aggregate('up-c1', {
+                    voteType: VOTE_TYPE_TEXT_PLUS,
+                    voteId: 'c1',
+                })
+
+                expect(await readPublic()).toBeUndefined()
+            })
         })
 
         describe('switch', () => {
@@ -130,6 +183,8 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 const talks = project().collection('sessionVotes')
                 await talks.doc('talk').set(publicVotes)
                 await talks.doc('countsOnly').set({ bool: 1 })
+                await saveVote('c1', { text: 'hello' })
+                await saveVote('c2', { text: 'world', userId: 'bob' })
             })
 
             it('moves the comments both ways, even run twice', async () => {
@@ -169,20 +224,92 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 }
             }, 20_000)
 
-            it('keeps the up-votes of a comment voted before it is moved', async () => {
+            it('names a talk it could not move, and moves the others', async () => {
                 await setPrivate(true)
-                await upVote('c1')
-                await castVote('c2', { text: 'edited', userId: 'bob' })
+                vi.spyOn(db, 'runTransaction').mockRejectedValueOnce(
+                    new Error('10 ABORTED')
+                )
+
+                await expect(moveProjectComments(db, 'event')).rejects.toThrow(
+                    'countsOnly: Error: 10 ABORTED'
+                )
+                expect(await readPrivate()).toEqual(comments)
+            })
+
+            it('brings back the comments of a talk without public votes', async () => {
+                await setPrivate(true)
+                await castVote('new', { talkId: 'comments', text: 'hello' })
+                await setPrivate(false)
+                await moveProjectComments(db, 'event')
+
+                expect(await readPublic('comments')).toEqual({
+                    text: { new: comment('hello') },
+                })
+                expect(await readPrivate('comments')).toBeUndefined()
+            })
+
+            it.each([
+                { name: 'private', isPrivate: true },
+                { name: 'public', isPrivate: false },
+            ])(
+                'applies the votes cast before their talk is made $name',
+                async ({ isPrivate }) => {
+                    await setPrivate(!isPrivate)
+                    await moveProjectComments(db, 'event')
+                    await setPrivate(isPrivate)
+                    await upVote('c1')
+                    await castVote('c2', { text: 'edited', userId: 'bob' })
+                    await castVote('c3', {
+                        voteItemId: 'other.text',
+                        text: 'dotted id',
+                        status: VOTE_STATUS_DELETED,
+                    })
+
+                    const votedComments = {
+                        text: {
+                            c1: comment('hello', 5),
+                            c2: comment('edited', 2, 'bob'),
+                        },
+                        'other.text': { c3: {} },
+                    }
+                    expect(await readPublic()).toEqual(
+                        isPrivate ? { bool: 3 } : { bool: 3, ...votedComments }
+                    )
+                    expect(await readPrivate()).toEqual(
+                        isPrivate ? votedComments : undefined
+                    )
+                }
+            )
+
+            it('leaves no comment public when made private while it is written', async () => {
+                await saveVote('new', { text: 'just posted' })
+                const runTransaction = db.runTransaction.bind(db)
+                let switched: Promise<void> | undefined
+                vi.spyOn(db, 'runTransaction').mockImplementationOnce(
+                    (updateFunction, options) =>
+                        runTransaction(async (transaction) => {
+                            const result = await updateFunction(transaction)
+                            // Waits for this transaction, which read the event
+                            switched ??= setPrivate(true).then(() =>
+                                moveProjectComments(db, 'event')
+                            )
+                            await Promise.race([
+                                switched,
+                                new Promise((resolve) =>
+                                    setTimeout(resolve, 500)
+                                ),
+                            ])
+                            return result
+                        }, options)
+                )
+                await aggregate('new', { text: 'just posted' })
+                await switched
 
                 expect(await readPublic()).toEqual({ bool: 3 })
-                expect(await readPrivate()).toEqual({
-                    ...comments,
-                    text: {
-                        c1: comment('hello', 5),
-                        c2: comment('edited', 2, 'bob'),
-                    },
-                })
-            })
+                expect((await readPrivate())?.text.new).toEqual(
+                    comment('just posted')
+                )
+            }, 30_000)
 
             it('keeps a comment hidden after the switch hidden when switched back', async () => {
                 await setPrivate(true)
@@ -199,26 +326,41 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 })
             })
 
-            it('loses no vote cast during the switches', async () => {
-                const votes = Array.from({ length: 12 }, (_, i) => i)
-                await Promise.all([
-                    setPrivate(true).then(() =>
-                        moveProjectComments(db, 'event')
-                    ),
-                    ...votes.map((i) =>
-                        castVote(`new-${i}`, { text: `text ${i}` })
-                    ),
-                    ...votes.map(() => upVote('c1')),
-                    ...votes.map((i) =>
-                        castVote(`bool-${i}`, { voteItemId: 'bool' })
-                    ),
-                ])
+            it.each([
+                { name: 'private', isPrivate: true },
+                { name: 'public', isPrivate: false },
+            ])(
+                'loses no vote cast while the comments are made $name',
+                async ({ isPrivate }) => {
+                    await setPrivate(!isPrivate)
+                    await moveProjectComments(db, 'event')
+                    const votes = Array.from({ length: 12 }, (_, i) => i)
+                    await Promise.all([
+                        setPrivate(isPrivate).then(() =>
+                            moveProjectComments(db, 'event')
+                        ),
+                        ...votes.map((i) =>
+                            castVote(`new-${i}`, { text: `text ${i}` })
+                        ),
+                        ...votes.map(() => upVote('c1')),
+                        ...votes.map((i) =>
+                            castVote(`bool-${i}`, { voteItemId: 'bool' })
+                        ),
+                    ])
 
-                expect(await readPublic()).toEqual({ bool: 15 })
-                const text = (await readPrivate())?.text
-                expect(text.c1.plus).toBe(16)
-                expect(Object.keys(text)).toHaveLength(14)
-            }, 30_000)
+                    const [withComments, withoutComments] = isPrivate
+                        ? [await readPrivate(), await readPublic()]
+                        : [await readPublic(), await readPrivate()]
+                    expect((await readPublic())?.bool).toBe(15)
+                    expect(withoutComments?.text).toBeUndefined()
+                    expect(withComments?.text.c1.plus).toBe(16)
+                    const comments = Object.values(withComments?.text ?? {})
+                    expect(
+                        comments.filter((c) => (c as VoteData).text)
+                    ).toHaveLength(14)
+                },
+                30_000
+            )
         })
     }
 )

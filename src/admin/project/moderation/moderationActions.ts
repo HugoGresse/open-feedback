@@ -53,32 +53,24 @@ export const getTextUserVotes =
                                 typeof voteItemsVotes === 'object' &&
                                 voteItemsVotes !== null
                         )
-                        .map((objectData) =>
-                            Object.keys(objectData)
-                                .map((key) => {
-                                    // Remove empty vote which are vote that has been deleted
-                                    if (
-                                        Object.keys(objectData[key]).length ===
-                                            0 &&
-                                        objectData[key].constructor === Object
-                                    ) {
-                                        return null
-                                    }
-                                    // Firestore boundary: a non-empty text vote has its timestamps
-                                    return {
-                                        voteId: key,
-                                        talkId,
-                                        status: VOTE_STATUS_ACTIVE,
-                                        ...objectData[key],
-                                    } as ModerationTextVote
-                                })
-                                .filter(
-                                    (item): item is ModerationTextVote => !!item
+                        .flatMap((textVotes) =>
+                            Object.entries(textVotes)
+                                // A deleted text vote has no text left
+                                .filter(([, textVote]) => !!textVote.text)
+                                .map(
+                                    ([voteId, textVote]) =>
+                                        // Firestore boundary: a text vote has its timestamps
+                                        ({
+                                            voteId,
+                                            talkId,
+                                            status: VOTE_STATUS_ACTIVE,
+                                            ...textVote,
+                                        }) as ModerationTextVote
                                 )
                         )
 
                     if (comments.length > 0) {
-                        talksWithComments[talkId] = comments.flat()
+                        talksWithComments[talkId] = comments
                     }
                 })
 
