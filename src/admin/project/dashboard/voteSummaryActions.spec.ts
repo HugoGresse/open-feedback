@@ -20,8 +20,10 @@ vi.mock('firebase/firestore', () => ({
     doc: (_db: unknown, ...segments: string[]) => segments.join('/'),
     getDoc: fake.getDoc,
     getDocsFromServer: fake.getDocsFromServer,
+    limit: vi.fn(),
     orderBy: vi.fn(),
-    query: vi.fn(),
+    query: (_base: unknown, ...constraints: unknown[]) => constraints,
+    startAfter: (snapshot: unknown) => ({ startAfter: snapshot }),
     Timestamp: class {},
 }))
 vi.mock('../../../firebase.ts', () => ({
@@ -34,6 +36,14 @@ vi.mock('../core/projectSelectors', () => ({
 }))
 
 const MINUTE = 60 * 1000
+const voteSnapshot = (userId: string) => ({
+    data: () => ({
+        status: 'active',
+        userId,
+        voteItemId: 'fun',
+        createdAt: 'forged',
+    }),
+})
 const missingFunction = Object.assign(new Error('internal'), {
     code: 'functions/internal',
 })
@@ -81,16 +91,9 @@ const voterCountOf = (state?: AdminDashboardState) =>
 beforeEach(() => {
     fake.projectId = 'p1'
     fake.getDoc.mockReset().mockResolvedValue({ data: () => undefined })
-    fake.getDocsFromServer.mockReset().mockResolvedValue([
-        {
-            data: () => ({
-                status: 'active',
-                userId: 'u1',
-                voteItemId: 'fun',
-                createdAt: 'forged',
-            }),
-        },
-    ])
+    fake.getDocsFromServer
+        .mockReset()
+        .mockResolvedValue({ docs: [voteSnapshot('u1')] })
     fake.refreshVoteSummary.mockReset().mockResolvedValue({
         data: { summary: summaryOf(2), computedAt: Date.now() },
     })
@@ -156,6 +159,23 @@ describe('getVoteSummary', () => {
             votesByQuarterHour: [],
         })
         expect(state?.voteSummaryError).toBeNull()
+    })
+
+    it('counts the votes of every page', async () => {
+        const firstPage = Array.from({ length: 2000 }, (_, index) =>
+            voteSnapshot(`u${index}`)
+        )
+        fake.refreshVoteSummary.mockRejectedValue(missingFunction)
+        fake.getDocsFromServer
+            .mockResolvedValueOnce({ docs: firstPage })
+            .mockResolvedValueOnce({ docs: [voteSnapshot('last')] })
+
+        const state = (await load()).at(-1)
+
+        expect(state && voterCountOf(state)).toBe(2001)
+        expect(fake.getDocsFromServer.mock.calls.slice(1)).toEqual([
+            [[{ startAfter: firstPage.at(-1) }]],
+        ])
     })
 
     it('reports an error when nothing can be loaded', async () => {

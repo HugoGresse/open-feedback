@@ -3,8 +3,11 @@ import {
     doc,
     getDoc,
     getDocsFromServer,
+    limit,
     orderBy,
+    type QueryDocumentSnapshot,
     query,
+    startAfter,
     Timestamp,
 } from 'firebase/firestore'
 import {
@@ -47,32 +50,41 @@ const fetchStoredVoteSummary = async (
         : null
 }
 
+/** A single query for 10,000 votes fails in the browser with the emulator. */
+const VOTES_PER_PAGE = 2000
+
 /** One billed read per vote: only while the function is not deployed. */
 const summarizeEveryVote = async (
     projectId: string,
     voteItemIds: string[]
 ): Promise<DatedVoteSummary> => {
     const computedAt = Date.now()
-    const votes = await getDocsFromServer(
-        query(
-            collection(
-                fireStoreMainInstance,
-                'projects',
-                projectId,
-                'userVotes'
-            ),
-            orderBy('createdAt')
-        )
-    )
     const tally = createVoteTally(voteItemIds)
-    votes.forEach((snapshot) => {
-        const { createdAt, ...vote } = snapshot.data() as Vote
-        tally.add({
-            ...vote,
-            createdAtMs:
-                createdAt instanceof Timestamp ? createdAt.toMillis() : null,
-        })
-    })
+    const votesQuery = query(
+        collection(fireStoreMainInstance, 'projects', projectId, 'userVotes'),
+        orderBy('createdAt'),
+        limit(VOTES_PER_PAGE)
+    )
+
+    let page: QueryDocumentSnapshot[] = []
+    do {
+        const lastVote = page.at(-1)
+        const { docs } = await getDocsFromServer(
+            lastVote ? query(votesQuery, startAfter(lastVote)) : votesQuery
+        )
+        page = docs
+        for (const snapshot of page) {
+            const { createdAt, ...vote } = snapshot.data() as Vote
+            tally.add({
+                ...vote,
+                createdAtMs:
+                    createdAt instanceof Timestamp
+                        ? createdAt.toMillis()
+                        : null,
+            })
+        }
+    } while (page.length === VOTES_PER_PAGE)
+
     return { summary: tally.toSummary(), computedAt }
 }
 
