@@ -31,7 +31,8 @@ export const getEventVotesRoute: FastifyPluginAsync = async (server) => {
                     'Export all session votes for an event (project). ' +
                     'Accepts an event API key (`ofproj_`) for its own event, ' +
                     'or an organization key (`oforg_`) for any event in that ' +
-                    'organization.',
+                    'organization. Includes the comments of an event with ' +
+                    '`privateComments`: keep the key and the export private.',
                 tags: ['Events'],
                 params: ParamsSchema,
                 response: {

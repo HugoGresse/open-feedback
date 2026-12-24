@@ -36,7 +36,15 @@ export const resetProjectVotes =
             return ids
         })
 
-        const totalCount = userVotes.length + sessionVotes.length
+        const privateSessionVotes = await getDocs(
+            collection(
+                fireStoreMainInstance,
+                `projects/${projectId}/privateSessionVotes`
+            )
+        )
+
+        const totalCount =
+            userVotes.length + sessionVotes.length + privateSessionVotes.size
         progressUpdates(totalCount)
 
         let deleteCount = 0
@@ -61,6 +69,12 @@ export const resetProjectVotes =
                     id
                 )
             )
+            deleteCount += 1
+            progressUpdates(totalCount, deleteCount)
+        }
+
+        for (const { ref } of privateSessionVotes.docs) {
+            await deleteDoc(ref)
             deleteCount += 1
             progressUpdates(totalCount, deleteCount)
         }

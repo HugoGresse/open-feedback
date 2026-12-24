@@ -14,6 +14,7 @@ import Box from '@mui/material/Box'
 import { langMapArray } from '../../utils/convertLangMapArray'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import { OFSwitch } from '../../../baseComponents/form/switch/OFSwitch.tsx'
+import { PrivateCommentsSwitch } from './PrivateCommentsSwitch.tsx'
 import { DonateToActivateDialog } from '../../../baseComponents/DonateToActivateDialog.tsx'
 import type { LanguageMappingWithTag } from '../../utils/convertLangMapArray'
 
@@ -43,6 +44,9 @@ export interface SettingsFormProps {
     liveUserVotes?: boolean
     isOrganizationSettings?: boolean
     displayFullDates?: boolean
+    privateComments?: boolean
+    /** Without it, the setting is not shown. */
+    onPrivateCommentsChange?: (isPrivate: boolean) => Promise<unknown>
 }
 
 export const SettingsForm = ({
@@ -54,6 +58,8 @@ export const SettingsForm = ({
     liveUserVotes = false,
     isOrganizationSettings = false,
     displayFullDates = false,
+    privateComments = false,
+    onPrivateCommentsChange,
 }: SettingsFormProps) => {
     const { t } = useTranslation()
     const [donationDialogOpen, setDonationDialogOpen] = useState(false)
@@ -153,6 +159,12 @@ export const SettingsForm = ({
                                         }
                                     />
                                 </OFFormControl>
+                                {onPrivateCommentsChange && (
+                                    <PrivateCommentsSwitch
+                                        isPrivate={privateComments}
+                                        onChange={onPrivateCommentsChange}
+                                    />
+                                )}
                                 {!isOrganizationSettings && (
                                     <OFFormControl fieldName="liveUserVotes">
                                         <FormControlLabel

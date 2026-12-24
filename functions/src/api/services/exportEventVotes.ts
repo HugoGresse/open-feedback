@@ -1,6 +1,13 @@
 import type { App as FirebaseApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { BadRequestError } from '../others/Errors'
+import type { AggregatedVote } from '../../triggers/models/AggregatedVote'
+import {
+    getComments,
+    mergeComments,
+    PRIVATE_VOTES_COLLECTION,
+    PUBLIC_VOTES_COLLECTION,
+} from '../../triggers/models/talkComments'
 
 interface VoteItem {
     id: string
@@ -94,22 +101,29 @@ export const buildEventVotesExport = async (
     // the original session order.
     return Promise.all(
         sessions.map(async (session) => {
-            const sessionVotes = (await db
-                .collection('projects')
-                .doc(project.id)
-                .collection('sessionVotes')
-                .doc(session.id)
-                .get()
-                .then((doc) => doc.data())) as
-                | Record<string, unknown>
-                | undefined
+            const readVotes = (collection: string) =>
+                db
+                    .collection('projects')
+                    .doc(project.id)
+                    .collection(collection)
+                    .doc(session.id)
+                    .get()
+                    .then((doc) => doc.data() as AggregatedVote | undefined)
+            const [publicVotes, privateVotes] = await Promise.all([
+                readVotes(PUBLIC_VOTES_COLLECTION),
+                readVotes(PRIVATE_VOTES_COLLECTION),
+            ])
+            const sessionVotes = mergeComments(
+                publicVotes,
+                getComments(privateVotes)
+            )
 
             const speakersName = (session.speakers || [])
                 .map((speakerId) => data.speakers?.[speakerId]?.name)
                 .filter((name): name is string => !!name)
                 .join(', ')
 
-            const voteColumns = Object.entries(sessionVotes || {}).reduce<
+            const voteColumns = Object.entries(sessionVotes).reduce<
                 Record<string, string | number>
             >((acc, [key, value]) => {
                 const voteItem = voteItemsById.get(key)

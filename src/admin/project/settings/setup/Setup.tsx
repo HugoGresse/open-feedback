@@ -51,6 +51,10 @@ export const Setup = () => {
                             hideVotesUntilUserVote={
                                 project.hideVotesUntilUserVote
                             }
+                            privateComments={project.privateComments}
+                            onPrivateCommentsChange={(privateComments) =>
+                                dispatch(editProject({ privateComments }))
+                            }
                             displayFullDates={project.displayFullDates}
                             liveUserVotes={project.liveUserVotes}
                         />

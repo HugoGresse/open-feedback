@@ -6,6 +6,7 @@ export {
     aggregateVotesCreate,
     aggregateVotesUpdate,
 } from './triggers/aggregateVotes'
+export { privateCommentsSwitched } from './triggers/privateCommentsSwitch'
 export { userInviteCreated } from './triggers/invites/userInvite'
 export { userCreated } from './triggers/userCreated'
 export { userEmailVerified } from './triggers/userEmailVerified'

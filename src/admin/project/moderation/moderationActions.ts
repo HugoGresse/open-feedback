@@ -18,17 +18,12 @@ import { getSelectedProjectIdSelector } from '../core/projectSelectors'
 import { VOTE_STATUS_ACTIVE, VOTE_STATUS_HIDDEN } from '../../../core/contants'
 import { addNotification } from '../../notification/notifcationActions'
 import type { AppThunk } from '../../../store'
-import type {
-    AggregatedTalkVotes,
-    AggregatedTextVote,
-    Vote,
-} from '../../../core/models'
+import type { AggregatedTextVote, Vote } from '../../../core/models'
+import { fetchProjectTalkVotes } from '../votes/talkVotes'
 import type {
     ModerationTextVote,
     ModerationTextVotes,
 } from './moderationActionTypes'
-
-type TalkWithTextVotes = AggregatedTalkVotes & { talkId: string }
 
 /**
  * We first get all "active" votes from the aggregation and a second action get the hidden ones. This
@@ -43,25 +38,10 @@ export const getTextUserVotes =
             return
         }
 
-        return getDocs(
-            collection(
-                fireStoreMainInstance,
-                'projects',
-                projectId,
-                'sessionVotes'
-            )
-        )
-            .then((snapshot) => {
-                const talks: Record<string, TalkWithTextVotes> = {}
-                snapshot.forEach((doc) => {
-                    talks[doc.id] = {
-                        talkId: doc.id,
-                        ...(doc.data() as AggregatedTalkVotes),
-                    } as TalkWithTextVotes
-                })
-
+        return fetchProjectTalkVotes(projectId)
+            .then((talkVotes) => {
                 const talksWithComments: ModerationTextVotes = {}
-                Object.values(talks).forEach((talk) => {
+                Object.entries(talkVotes).forEach(([talkId, talk]) => {
                     const comments = Object.values(talk)
                         .filter(
                             (
@@ -87,7 +67,7 @@ export const getTextUserVotes =
                                     // Firestore boundary: a non-empty text vote has its timestamps
                                     return {
                                         voteId: key,
-                                        talkId: talk.talkId,
+                                        talkId,
                                         status: VOTE_STATUS_ACTIVE,
                                         ...objectData[key],
                                     } as ModerationTextVote
@@ -98,7 +78,7 @@ export const getTextUserVotes =
                         )
 
                     if (comments.length > 0) {
-                        talksWithComments[talk.talkId] = comments.flat()
+                        talksWithComments[talkId] = comments.flat()
                     }
                 })
 

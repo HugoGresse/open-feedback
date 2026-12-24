@@ -138,6 +138,33 @@ describe('/events/:projectId/votes', () => {
         expect(typeof body.sessions[0].Quality).toBe('string')
     })
 
+    it('exports the comments of an event with private comments', async () => {
+        const [votes] = seededProject._collections.sessionVotes
+        const privateProject = {
+            ...seededProject,
+            privateComments: true,
+            _collections: {
+                sessionVotes: [{ id: votes.id, q2: votes.q2 }],
+                privateSessionVotes: [{ id: votes.id, q1: votes.q1 }],
+            },
+        }
+        vi.resetModules()
+        mockFirebaseAdminApp({ projects: [privateProject] })
+        const { createFastifyAPI } = await import('../../api')
+        await fastify.close()
+        fastify = await createFastifyAPI()
+        mockProjectKey(privateProject as unknown as typeof seededProject)
+
+        const response = await fastify.inject({
+            method: 'GET',
+            url: '/events/proj_123/votes',
+            headers: { 'x-api-key': 'ofproj_test-key' },
+        })
+
+        expect(response.statusCode).toBe(200)
+        expect(JSON.parse(response.body).sessions[0]).toEqual(expectedRow)
+    })
+
     it('rejects a project key for a different event with 404', async () => {
         mockProjectKey({ ...seededProject, id: 'proj_other' })
 

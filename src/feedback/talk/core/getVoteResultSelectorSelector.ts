@@ -1,5 +1,6 @@
 import { createAppSelector, type RootState } from '../../../store'
 import {
+    arePrivateCommentsSelector,
     getProjectVoteEndTimeSelector,
     getProjectVoteResultsSelector,
     getProjectVoteStartTimeSelector,
@@ -37,6 +38,7 @@ export const getVoteResultSelectorSelector = createAppSelector(
     hideVotesUntilUserVoteSelector,
     getProjectVoteStartTimeSelector,
     getProjectVoteEndTimeSelector,
+    arePrivateCommentsSelector,
     (_: RootState, displayVotes: string | null) => displayVotes,
     (_: RootState, _displayVotes: string | null, votedOnTalkAtLoad: boolean) =>
         votedOnTalkAtLoad,
@@ -46,6 +48,7 @@ export const getVoteResultSelectorSelector = createAppSelector(
         hideVotesUntilUserVote,
         voteStartTime,
         voteEndTime,
+        arePrivateComments,
         displayVotes,
         votedOnTalkAtLoad
     ): VoteResults => {
@@ -73,6 +76,10 @@ export const getVoteResultSelectorSelector = createAppSelector(
         const transformResult: VoteResults = {}
         Object.entries(results).forEach(([key, value]) => {
             if (typeof value === 'object') {
+                if (arePrivateComments) {
+                    // The user's own comment, added locally when saving it
+                    return
+                }
                 const textVotes: TextVoteResult[] = []
                 Object.entries(value).forEach(([voteId, value2]) => {
                     const keys = Object.keys(value2)

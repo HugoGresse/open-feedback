@@ -69,13 +69,17 @@ export type AggregatedTalkVotes = Record<
     number | Record<string, AggregatedTextVote>
 >
 
-/** The aggregated votes of a talk, `{}` before its first vote. */
+/**
+ * The aggregated votes of a talk, `{}` before its first vote. The comments of
+ * an event with private comments are in privateSessionVotes.
+ */
 export const getAggregatedTalkVotes = (
-    talkId: string
+    talkId: string,
+    collection: 'sessionVotes' | 'privateSessionVotes' = 'sessionVotes'
 ): Cypress.Chainable<AggregatedTalkVotes> =>
     cy
         .request<{ fields?: Record<string, FirestoreValue> }>({
-            url: testProjectUrl(`/sessionVotes/${talkId}`),
+            url: testProjectUrl(`/${collection}/${talkId}`),
             headers: OWNER_HEADERS,
             failOnStatusCode: false,
             log: false,
@@ -153,13 +157,20 @@ const pollUntil = <T>(
 export const waitForAggregatedTalkVotes = (
     talkId: string,
     description: string,
-    isReached: (votes: AggregatedTalkVotes) => unknown
+    isReached: (votes: AggregatedTalkVotes) => unknown,
+    collection?: 'sessionVotes' | 'privateSessionVotes'
 ): Cypress.Chainable<AggregatedTalkVotes> =>
     pollUntil(
         `the aggregated votes: ${description}`,
-        () => getAggregatedTalkVotes(talkId),
+        () => getAggregatedTalkVotes(talkId, collection),
         isReached
     )
+
+/** The status of a read of the test project data by someone not signed in. */
+export const getPublicReadStatus = (path: string): Cypress.Chainable<number> =>
+    cy
+        .request({ url: testProjectUrl(path), failOnStatusCode: false })
+        .then((response) => response.status)
 
 /** A `userVotes` document, the fields the aggregation reads. */
 interface UserVote {

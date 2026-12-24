@@ -9,6 +9,7 @@
         "delete": "Supprimer",
         "update": "Mettre à jour",
         "save": "Sauvegarder",
+        "private": "Seuls les organisateurs de l'évènement liront votre commentaire.",
         "hidden": "Votre vote a été caché par les organisateurs de l'évènement. Contactez les si vous voulez plus d'informations."
     },
     "vote": {

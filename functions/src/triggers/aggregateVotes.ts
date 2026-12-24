@@ -4,6 +4,8 @@ import {
     onDocumentCreated,
     onDocumentUpdated,
 } from 'firebase-functions/v2/firestore'
+import { PUBLIC_VOTES_COLLECTION } from './models/talkComments'
+import { writeTalkComments } from './writeTalkComments'
 
 export const aggregateVotesCreate = onDocumentCreated(
     '/projects/{projectId}/userVotes/{voteId}',
@@ -97,11 +99,24 @@ export const incrementVoteAggregate = (
         return
     }
 
+    const { projectId, talkId } = vote.voteData
+    if (vote.isTextVoteItem()) {
+        return writeTalkComments(
+            firestoreDb,
+            projectId,
+            String(talkId),
+            vote
+        ).catch((err) => {
+            console.error('Error aggregating a comment', err)
+            return err
+        })
+    }
+
     const talkVoteDb = firestoreDb
         .collection('projects')
-        .doc(vote.voteData.projectId)
-        .collection('sessionVotes')
-        .doc(String(vote.voteData.talkId))
+        .doc(projectId)
+        .collection(PUBLIC_VOTES_COLLECTION)
+        .doc(String(talkId))
 
     return talkVoteDb
         .get()

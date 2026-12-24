@@ -37,13 +37,19 @@ const exportAllEventVotes = async (projectId: string) => {
 
     for (const session of sessionsWithSpeakersName) {
         console.log(`Exporting session ${session.id}`)
-        const sessionVotes = (await db
-            .collection('projects')
-            .doc(projectId)
-            .collection('sessionVotes')
-            .doc(session.id)
-            .get()
-            .then((doc) => doc.data())) as any
+        const readVotes = (collection: string): Promise<any> =>
+            db
+                .collection('projects')
+                .doc(projectId)
+                .collection(collection)
+                .doc(session.id)
+                .get()
+                .then((doc) => doc.data())
+        // The comments of an event with privateComments are in the second one
+        const sessionVotes: any = {
+            ...(await readVotes('sessionVotes')),
+            ...(await readVotes('privateSessionVotes')),
+        }
 
         finalExport.push({
             sessionId: session.id,

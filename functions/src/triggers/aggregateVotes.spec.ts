@@ -107,7 +107,7 @@ describe('incrementVoteAggregate', () => {
     })
 
     // Text vote
-    it('successfully add text to vote aggregate for a new voteItemId & talk', async () => {
+    it('successfully add text to vote aggregate for a new voteItemId & talk', () => {
         const input: VoteData = {
             projectId: 'p1',
             talkId: 's1',
@@ -118,10 +118,7 @@ describe('incrementVoteAggregate', () => {
             createdAt: {},
             updatedAt: {},
         }
-        const result = await incrementVoteAggregate(
-            getMockedFirestore({}),
-            new Vote('1', input)
-        )
+        const result = new Vote('1', input).getVoteItemIncrementAggregation({})
         expect(result).toEqual({
             [input.voteItemId]: {
                 '1': {
@@ -134,7 +131,7 @@ describe('incrementVoteAggregate', () => {
             },
         })
     })
-    it('successfully return an empty object when trying to remove text to vote aggregate for a new voteItemId & talk', async () => {
+    it('successfully return an empty object when trying to remove text to vote aggregate for a new voteItemId & talk', () => {
         const input: VoteData = {
             projectId: 'p1',
             talkId: 's1',
@@ -145,16 +142,13 @@ describe('incrementVoteAggregate', () => {
             createdAt: {},
             updatedAt: {},
         }
-        const result = await incrementVoteAggregate(
-            getMockedFirestore({}),
-            new Vote('1', input)
-        )
+        const result = new Vote('1', input).getVoteItemIncrementAggregation({})
         // Only this text vote is written, as an empty (deleted) entry
         expect(result).toEqual({
             [input.voteItemId]: { 1: {} },
         })
     })
-    it('successfully add text to vote aggregate for an existing voteItemId & talk', async () => {
+    it('successfully add text to vote aggregate for an existing voteItemId & talk', () => {
         const input: VoteData = {
             projectId: 'p1',
             talkId: 's1',
@@ -166,20 +160,17 @@ describe('incrementVoteAggregate', () => {
             updatedAt: {},
         }
 
-        const result = await incrementVoteAggregate(
-            getMockedFirestore({
-                [input.voteItemId]: {
-                    1: {
-                        createdAt: {},
-                        text: 'toto1',
-                        plus: 1,
-                        updatedAt: {},
-                        userId: 'u1',
-                    },
+        const result = new Vote('2', input).getVoteItemIncrementAggregation({
+            [input.voteItemId]: {
+                1: {
+                    createdAt: {},
+                    text: 'toto1',
+                    plus: 1,
+                    updatedAt: {},
+                    userId: 'u1',
                 },
-            }),
-            new Vote('2', input)
-        )
+            },
+        })
 
         // The merge write leaves the other text votes untouched
         expect(result).toEqual({
@@ -223,7 +214,7 @@ describe('incrementVoteAggregate', () => {
 
         expect(result).toEqual({ [input.voteItemId]: FieldValue.increment(1) })
     })
-    it('successfully add a text vote on a text vote item where the user already upVoted another text', async () => {
+    it('successfully add a text vote on a text vote item where the user already upVoted another text', () => {
         const input: VoteData = {
             projectId: 'p1',
             talkId: 's1',
@@ -235,20 +226,17 @@ describe('incrementVoteAggregate', () => {
             updatedAt: {},
         }
 
-        const result = await incrementVoteAggregate(
-            getMockedFirestore({
-                [input.voteItemId]: {
-                    1: {
-                        createdAt: {},
-                        text: 'toto1',
-                        plus: 2,
-                        updatedAt: {},
-                        userId: 'u1',
-                    },
+        const result = new Vote('2', input).getVoteItemIncrementAggregation({
+            [input.voteItemId]: {
+                1: {
+                    createdAt: {},
+                    text: 'toto1',
+                    plus: 2,
+                    updatedAt: {},
+                    userId: 'u1',
                 },
-            }),
-            new Vote('2', input)
-        )
+            },
+        })
 
         expect(result).toEqual({
             [input.voteItemId]: {
@@ -262,7 +250,7 @@ describe('incrementVoteAggregate', () => {
             },
         })
     })
-    it('keeps the up-votes of a text vote when its author edits the text', async () => {
+    it('keeps the up-votes of a text vote when its author edits the text', () => {
         const input: VoteData = {
             projectId: 'p1',
             talkId: 's1',
@@ -274,20 +262,17 @@ describe('incrementVoteAggregate', () => {
             updatedAt: {},
         }
 
-        const result = await incrementVoteAggregate(
-            getMockedFirestore({
-                [input.voteItemId]: {
-                    1: {
-                        createdAt: {},
-                        text: 'original',
-                        plus: 3,
-                        updatedAt: {},
-                        userId: 'u1',
-                    },
+        const result = new Vote('1', input).getVoteItemIncrementAggregation({
+            [input.voteItemId]: {
+                1: {
+                    createdAt: {},
+                    text: 'original',
+                    plus: 3,
+                    updatedAt: {},
+                    userId: 'u1',
                 },
-            }),
-            new Vote('1', input)
-        )
+            },
+        })
 
         // The merge write keeps the current plus (no stale copy of it)
         expect(result).toEqual({
@@ -301,7 +286,7 @@ describe('incrementVoteAggregate', () => {
             },
         })
     })
-    it('resets the up-votes of a text vote written again after its deletion', async () => {
+    it('resets the up-votes of a text vote written again after its deletion', () => {
         const input: VoteData = {
             projectId: 'p1',
             talkId: 's1',
@@ -313,14 +298,11 @@ describe('incrementVoteAggregate', () => {
             updatedAt: {},
         }
 
-        const result = await incrementVoteAggregate(
-            getMockedFirestore({
-                [input.voteItemId]: {
-                    1: {},
-                },
-            }),
-            new Vote('1', input)
-        )
+        const result = new Vote('1', input).getVoteItemIncrementAggregation({
+            [input.voteItemId]: {
+                1: {},
+            },
+        })
 
         expect(result).toEqual({
             [input.voteItemId]: {
@@ -334,7 +316,7 @@ describe('incrementVoteAggregate', () => {
             },
         })
     })
-    it('successfully remove text to vote aggregate for an existing voteItemId & talk', async () => {
+    it('successfully remove text to vote aggregate for an existing voteItemId & talk', () => {
         const input: VoteData = {
             projectId: 'p1',
             talkId: 's1',
@@ -346,25 +328,22 @@ describe('incrementVoteAggregate', () => {
             updatedAt: {},
         }
 
-        const result = await incrementVoteAggregate(
-            getMockedFirestore({
-                [input.voteItemId]: {
-                    1: {
-                        createdAt: undefined,
-                        text: 'toto1',
-                        updatedAt: undefined,
-                        userId: 'u1',
-                    },
-                    2: {
-                        createdAt: undefined,
-                        text: 'caritta',
-                        updatedAt: undefined,
-                        userId: 'u2',
-                    },
+        const result = new Vote('1', input).getVoteItemIncrementAggregation({
+            [input.voteItemId]: {
+                1: {
+                    createdAt: undefined,
+                    text: 'toto1',
+                    updatedAt: undefined,
+                    userId: 'u1',
                 },
-            }),
-            new Vote('1', input)
-        )
+                2: {
+                    createdAt: undefined,
+                    text: 'caritta',
+                    updatedAt: undefined,
+                    userId: 'u2',
+                },
+            },
+        })
 
         expect(result).toEqual({
             [input.voteItemId]: { 1: {} },
