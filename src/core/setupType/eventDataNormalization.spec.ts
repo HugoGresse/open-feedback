@@ -14,7 +14,7 @@ describe('normalizeEventData', () => {
         expect(result.speakers?.['s1'].id).toBe('s1')
     })
 
-    it('keeps only string entries in speakers and tags arrays', () => {
+    it('keeps text and number entries in speakers and tags arrays, as strings', () => {
         const result = normalizeEventData({
             sessions: {
                 t1: {
@@ -26,7 +26,7 @@ describe('normalizeEventData', () => {
             speakers: {},
         })
 
-        expect(result.sessions?.['t1'].speakers).toEqual(['s1', 's2'])
+        expect(result.sessions?.['t1'].speakers).toEqual(['s1', '42', 's2'])
         expect(result.sessions?.['t1'].tags).toEqual(['a', 'b'])
     })
 
@@ -48,8 +48,16 @@ describe('normalizeEventData', () => {
 
 describe('parseEventJson', () => {
     it('returns null data and no error for empty input', () => {
-        expect(parseEventJson('')).toEqual({ data: null, error: null })
-        expect(parseEventJson('   ')).toEqual({ data: null, error: null })
+        expect(parseEventJson('')).toEqual({
+            data: null,
+            error: null,
+            problems: [],
+        })
+        expect(parseEventJson('   ')).toEqual({
+            data: null,
+            error: null,
+            problems: [],
+        })
     })
 
     it('returns an error for invalid JSON', () => {

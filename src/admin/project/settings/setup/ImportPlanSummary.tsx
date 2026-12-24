@@ -7,15 +7,17 @@ import type { ImportPlan } from '../../core/actions/importPlan'
 export const ImportPlanSummary = ({ plan }: { plan: ImportPlan }) => {
     const { t } = useTranslation()
     const warnings = [
-        ...(plan.missingSpeakers > 0
-            ? [
-                  t('settingsSetup.eventImport.missingSpeakers', {
-                      total: plan.missingSpeakers,
-                  }),
-              ]
-            : []),
-        ...plan.warnings,
-    ]
+        plan.talksWithFormerVotes > 0 &&
+            t('settingsSetup.eventImport.formerVotes', {
+                total: plan.talksWithFormerVotes,
+            }),
+        plan.missingSpeakers > 0 &&
+            t('settingsSetup.eventImport.missingSpeakers', {
+                total: plan.missingSpeakers,
+            }),
+        plan.speakersWithoutPhoto &&
+            t('settingsSetup.eventImport.withoutPhoto'),
+    ].filter(Boolean)
 
     return (
         <>

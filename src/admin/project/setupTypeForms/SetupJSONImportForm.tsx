@@ -34,6 +34,9 @@ const JsonCopyButton = styled(OFButton)({
     top: 10,
 })
 
+const listEntries = (entries: string[]): string =>
+    entries.slice(0, 5).join(', ') + (entries.length > 5 ? '…' : '')
+
 export interface JSONImportFormValues {
     jsonText: string
 }
@@ -64,7 +67,9 @@ export const SetupJSONImportForm = ({
         <Formik
             initialValues={initialValues}
             validate={(values: JSONImportFormValues) => {
-                const { data, error } = parseEventJson(values.jsonText)
+                const { data, error, problems } = parseEventJson(
+                    values.jsonText
+                )
                 if (!values.jsonText || !values.jsonText.trim()) {
                     return { jsonText: t('settingsSetup.jsonImport.required') }
                 }
@@ -73,6 +78,17 @@ export const SetupJSONImportForm = ({
                         jsonText: t('settingsSetup.jsonImport.invalidJson', {
                             error: error || '',
                         }),
+                    }
+                }
+                if (problems.length > 0) {
+                    return {
+                        jsonText: problems
+                            .map(({ code, entries }) =>
+                                t(`settingsSetup.jsonImport.problems.${code}`, {
+                                    entries: listEntries(entries),
+                                })
+                            )
+                            .join('\n'),
                     }
                 }
                 return {}
@@ -122,6 +138,7 @@ export const SetupJSONImportForm = ({
                         />
                         <Button
                             variant="outlined"
+                            disabled={isSubmitting}
                             startIcon={<UploadIcon />}
                             onClick={() => fileInputRef.current?.click()}
                         >
@@ -136,6 +153,7 @@ export const SetupJSONImportForm = ({
                         </Typography>
                         <TextField
                             name="jsonText"
+                            disabled={isSubmitting}
                             multiline
                             minRows={8}
                             maxRows={20}
@@ -150,6 +168,9 @@ export const SetupJSONImportForm = ({
                             error={Boolean(errors.jsonText)}
                             helperText={errors.jsonText as string}
                             slotProps={{
+                                formHelperText: {
+                                    sx: { whiteSpace: 'pre-line' },
+                                },
                                 htmlInput: {
                                     style: {
                                         fontFamily: 'monospace',

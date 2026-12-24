@@ -1,3 +1,4 @@
+import { isValidDocId } from '../../../../core/setupType/eventDataProblems'
 import type {
     EventData,
     SessionData,
@@ -9,6 +10,11 @@ export interface ExistingIds {
     speakers: ReadonlySet<string>
 }
 
+export const NO_EXISTING_IDS: ExistingIds = {
+    talks: new Set(),
+    speakers: new Set(),
+}
+
 export interface ChangeCount {
     added: number
     updated: number
@@ -17,9 +23,11 @@ export interface ChangeCount {
 export interface ImportPlan {
     talks: ChangeCount
     speakers: ChangeCount
+    /** Added talks whose id has votes, left by a deleted talk. */
+    talksWithFormerVotes: number
     /** Speakers of the imported talks found neither in the file nor in the event. */
     missingSpeakers: number
-    warnings: string[]
+    speakersWithoutPhoto: boolean
 }
 
 const countChanges = (
@@ -39,8 +47,8 @@ export const getImportedSpeakers = (data: EventData): SpeakerData[] =>
 export const buildImportPlan = (
     data: EventData,
     existing: ExistingIds,
-    warnings: string[] = []
-): ImportPlan => {
+    talkIdsWithVotes: ReadonlySet<string> = new Set()
+): Omit<ImportPlan, 'speakersWithoutPhoto'> => {
     const talks = getImportedTalks(data)
     const speakerIds = getImportedSpeakers(data).map(({ id }) => id)
     const knownSpeakers = new Set([...speakerIds, ...existing.speakers])
@@ -56,23 +64,21 @@ export const buildImportPlan = (
             existing.talks
         ),
         speakers: countChanges(speakerIds, existing.speakers),
+        talksWithFormerVotes: talks.filter(
+            ({ id }) => !existing.talks.has(id) && talkIdsWithVotes.has(id)
+        ).length,
         missingSpeakers: [...referencedSpeakers].filter(
             (id) => !knownSpeakers.has(id)
         ).length,
-        warnings,
     }
 }
 
-// Firestore's rules for document ids. Checked up front, so a bad id gives a
-// clear error instead of failing halfway through the import.
-const isValidDocId = (id: string): boolean =>
-    id.length > 0 && !id.includes('/') && !/^(\.\.?|__.*__)$/.test(id)
-
+// Checked up front, so a bad id does not fail halfway through the import.
 const assertValidIds = (ids: string[], kind: string): void => {
     const invalid = ids.filter((id) => !isValidDocId(id))
     if (invalid.length > 0) {
         throw new Error(
-            `Invalid ${kind} id(s) (empty, reserved or containing "/"): ${invalid
+            `Invalid ${kind} id(s) (empty, reserved, too long or containing "/"): ${invalid
                 .slice(0, 5)
                 .map((id) => `"${id}"`)
                 .join(', ')}`

@@ -33,6 +33,16 @@ describe('buildImportPlan', () => {
 
         expect(plan.missingSpeakers).toBe(1)
     })
+
+    it('counts the added talks that would get the votes of a deleted one', () => {
+        const plan = buildImportPlan(
+            data,
+            { talks: new Set(['t1']), speakers: new Set() },
+            new Set(['t1', 't2', 'notInTheFile'])
+        )
+
+        expect(plan.talksWithFormerVotes).toBe(1)
+    })
 })
 
 describe('assertValidEventIds', () => {

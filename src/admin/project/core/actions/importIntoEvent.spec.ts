@@ -6,12 +6,19 @@ import {
     prepareImport,
 } from './importIntoEvent'
 
-const { readExistingIds, writeEventData } = vi.hoisted(() => ({
-    readExistingIds: vi.fn(),
-    writeEventData: vi.fn(),
-}))
+const { readExistingIds, readTalkIdsWithVotes, writeEventData } = vi.hoisted(
+    () => ({
+        readExistingIds: vi.fn(),
+        readTalkIdsWithVotes: vi.fn(),
+        writeEventData: vi.fn(),
+    })
+)
 
-vi.mock('./importEventData', () => ({ readExistingIds, writeEventData }))
+vi.mock('./importEventData', () => ({
+    readExistingIds,
+    readTalkIdsWithVotes,
+    writeEventData,
+}))
 vi.mock('../../../../core/setupType/projectApi', () => ({
     PROJECT_TYPE_JSONURL: 'jsonurl',
     PROJECT_TYPE_JSONIMPORT: 'jsonimport',
@@ -42,6 +49,7 @@ beforeEach(() => {
         talks: new Set(['t1']),
         speakers: new Set(),
     })
+    readTalkIdsWithVotes.mockResolvedValue(new Set())
 })
 
 describe('prepareImport', () => {
@@ -50,7 +58,8 @@ describe('prepareImport', () => {
             talks: { added: 0, updated: 1 },
             speakers: { added: 1, updated: 0 },
             missingSpeakers: 0,
-            warnings: [],
+            talksWithFormerVotes: 0,
+            speakersWithoutPhoto: false,
         })
         expect(writeEventData).not.toHaveBeenCalled()
     })
@@ -58,6 +67,11 @@ describe('prepareImport', () => {
     it.each([
         ['no talk', {}, /talks object/],
         ['a talk without title', { t1: { id: 't1' } }, /talk titles/],
+        [
+            'a title that is not text',
+            { t1: { id: 't1', title: 42 } },
+            /talk titles/,
+        ],
         ['a talk without id', { t1: { title: 'Talk' } }, /talk IDs/],
         [
             'an unreadable date',
@@ -77,28 +91,40 @@ describe('prepareImport', () => {
         expect(writeEventData).not.toHaveBeenCalled()
     })
 
-    it('only warns about a speaker without photo', async () => {
-        const plan = await prepare(
-            { t1: talk },
-            { s1: { id: 's1', name: 'Jane' } }
-        )
+    it.each([undefined, 'photo.jpg', 42, ['https://a.b/c.png']])(
+        'only warns about a speaker with the photo %j',
+        async (photoUrl) => {
+            const plan = await prepare(
+                { t1: talk },
+                { s1: { id: 's1', name: 'Jane', photoUrl } }
+            )
 
-        expect(plan.warnings).toEqual([
-            expect.stringContaining('speaker photo urls'),
-        ])
-    })
+            expect(plan.speakersWithoutPhoto).toBe(true)
+        }
+    )
 })
 
 describe('importIntoEvent', () => {
-    const run = async () => {
-        const dispatch = vi.fn()
+    // Runs the thunks, as the store does
+    const newDispatch = () => {
+        const dispatch = vi.fn((action: unknown): unknown =>
+            typeof action === 'function' ? action(dispatch) : action
+        )
+        return dispatch
+    }
+    const run = async (dispatch = newDispatch()) => {
         const result = importIntoEvent('proj1', { sessions: { t1: talk } })(
             dispatch as unknown as AppDispatch,
             () => ({}) as RootState,
             undefined
         )
         const outcome = await result.catch((error) => error)
-        return { outcome, dispatched: dispatch.mock.calls.flat() }
+        return {
+            outcome,
+            dispatched: dispatch.mock.calls
+                .flat()
+                .filter((action) => typeof action === 'string'),
+        }
     }
 
     it('refreshes the talks and speakers after the import', async () => {
@@ -119,5 +145,17 @@ describe('importIntoEvent', () => {
 
         expect(outcome).toBe(interruption)
         expect(dispatched).toEqual(['getTalks', 'getSpeakers'])
+    })
+    it('keeps the outcome of the import when the refresh fails', async () => {
+        const summary = { talkCount: 1, speakerCount: 0 }
+        writeEventData.mockResolvedValue(summary)
+        const failingRefresh = vi.fn((action: unknown) => {
+            if (typeof action === 'string') throw new TypeError('not ready')
+            return (action as (dispatch: unknown) => unknown)(failingRefresh)
+        })
+
+        const { outcome } = await run(failingRefresh)
+
+        expect(outcome).toBe(summary)
     })
 })

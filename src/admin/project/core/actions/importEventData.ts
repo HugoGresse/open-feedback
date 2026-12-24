@@ -20,6 +20,7 @@ import {
     type ExistingIds,
     getImportedSpeakers,
     getImportedTalks,
+    NO_EXISTING_IDS,
 } from './importPlan'
 
 // Firestore caps a write batch at 500 operations; stay under it.
@@ -42,7 +43,7 @@ export class ImportInterruptedError extends Error {
 
     constructor(written: ImportSummary, cause: unknown) {
         super(
-            `${written.talkCount} talk(s) and ${written.speakerCount} speaker(s) were written before the failure: ${cause instanceof Error ? cause.message : cause}`,
+            `${written.talkCount} talk(s) and ${written.speakerCount} speaker(s) were written before the failure: ${cause}`,
             { cause }
         )
         this.name = 'ImportInterruptedError'
@@ -50,11 +51,16 @@ export class ImportInterruptedError extends Error {
     }
 }
 
-const getCollection = (projectId: string, kind: keyof ExistingIds) =>
-    collection(doc(fireStoreMainInstance, 'projects', projectId), kind)
+const getCollection = (
+    projectId: string,
+    kind: keyof ExistingIds | 'sessionVotes'
+) => collection(doc(fireStoreMainInstance, 'projects', projectId), kind)
 
 // From the server only: offline, the cache would answer that nothing exists.
-const readIds = async (projectId: string, kind: keyof ExistingIds) => {
+const readIds = async (
+    projectId: string,
+    kind: keyof ExistingIds | 'sessionVotes'
+) => {
     const snapshot = await getDocsFromServer(getCollection(projectId, kind))
     return new Set(snapshot.docs.map(({ id }) => id))
 }
@@ -69,22 +75,32 @@ export const readExistingIds = async (
     return { talks, speakers }
 }
 
+export const readTalkIdsWithVotes = (projectId: string) =>
+    readIds(projectId, 'sessionVotes')
+
+// What the talk panel of the admin stores for the fields left empty.
+const TALK_DEFAULTS = { trackTitle: '', tags: [], speakers: [] }
+
 const toImportWrite = (
     kind: keyof ExistingIds,
     item: SessionData | SpeakerData,
     existingIds: ReadonlySet<string>
-): ImportWrite => ({
-    kind,
-    id: item.id,
-    fields: {
-        ...omitBy(
-            item,
-            (value, key) => value === undefined || key === 'createdAt'
-        ),
-        ...(!existingIds.has(item.id) && { createdAt: serverTimestamp() }),
-        updatedAt: serverTimestamp(),
-    },
-})
+): ImportWrite => {
+    const isNew = !existingIds.has(item.id)
+    return {
+        kind,
+        id: item.id,
+        fields: {
+            ...(isNew && kind === 'talks' && TALK_DEFAULTS),
+            ...omitBy(
+                item,
+                (value, key) => value == null || key === 'createdAt'
+            ),
+            ...(isNew && { createdAt: serverTimestamp() }),
+            updatedAt: serverTimestamp(),
+        },
+    }
+}
 
 const countWrites = (writes: ImportWrite[]): ImportSummary => {
     const talkCount = writes.filter(({ kind }) => kind === 'talks').length
@@ -95,17 +111,22 @@ const countWrites = (writes: ImportWrite[]): ImportSummary => {
  * Writes the talks and speakers of a JSON event into the subcollections of the
  * event, with the JSON ids as document ids: a talk keeps its votes, and
  * session.speakers references stay valid. An existing document is merged and
- * keeps its creation date. Nothing is ever deleted.
+ * keeps its creation date, and the fields the file lacks or leaves null.
+ * Nothing is ever deleted.
+ *
+ * Firestore only refuses a write for good: without a connection, it waits. So
+ * `onProgress` gets what is saved after each batch.
  *
  * @throws ImportInterruptedError when a batch fails. Importing again is safe.
  */
 export const writeEventData = async (
     projectId: string,
-    rawData: EventData
+    rawData: EventData,
+    existing: ExistingIds,
+    onProgress: (written: ImportSummary) => void = () => {}
 ): Promise<ImportSummary> => {
     const data = normalizeEventData(rawData)
     assertValidEventIds(data)
-    const existing = await readExistingIds(projectId)
 
     // Speakers first so talk.speakers references resolve immediately.
     const writes = [
@@ -129,18 +150,18 @@ export const writeEventData = async (
         return batch
     })
 
+    let written: ImportSummary = { talkCount: 0, speakerCount: 0 }
     for (const [index, batch] of batches.entries()) {
         try {
             await batch.commit()
         } catch (error) {
-            throw new ImportInterruptedError(
-                countWrites(writes.slice(0, index * BATCH_LIMIT)),
-                error
-            )
+            throw new ImportInterruptedError(written, error)
         }
+        written = countWrites(writes.slice(0, (index + 1) * BATCH_LIMIT))
+        onProgress(written)
     }
 
-    return countWrites(writes)
+    return written
 }
 
 /** Fills an event that was just created with the content of a JSON file. */
@@ -148,7 +169,7 @@ export const importEventData =
     (projectId: string, rawData: EventData): AppThunk<Promise<ImportSummary>> =>
     async (dispatch) => {
         try {
-            return await writeEventData(projectId, rawData)
+            return await writeEventData(projectId, rawData, NO_EXISTING_IDS)
         } catch (err) {
             dispatch(
                 addNotification({

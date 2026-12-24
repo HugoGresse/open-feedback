@@ -47,8 +47,9 @@ export interface ValidationResult
 interface RawTalk {
     id?: unknown
     title?: unknown
-    startTime?: string
-    endTime?: string
+    startTime?: unknown
+    endTime?: unknown
+    trackTitle?: unknown
     tags?: unknown
     speakers?: unknown
 }
@@ -56,8 +57,15 @@ interface RawTalk {
 interface RawSpeaker {
     id?: unknown
     name?: unknown
-    photoUrl?: string
+    photoUrl?: unknown
 }
+
+const isText = (value: unknown): value is string =>
+    typeof value === 'string' && value !== ''
+
+// The parser of the feedback app: what it cannot read, it shows without a date
+const isReadableDate = (value: unknown): boolean =>
+    !value || (isText(value) && Boolean(parseEventDateTime(value)))
 
 export const validate = async (
     api: ValidationApi
@@ -175,17 +183,20 @@ const validateTalks = (
                 if (!tempTalk.id || key !== tempTalk.id) {
                     result.talk.idValid = false
                 }
-                if (!tempTalk.title) {
+                if (!isText(tempTalk.title)) {
                     result.talk.titleValid = false
                 }
                 if (
-                    // The parser of the feedback app: what it cannot read,
-                    // it shows without a date
-                    (tempTalk.startTime &&
-                        !parseEventDateTime(tempTalk.startTime)) ||
-                    (tempTalk.endTime && !parseEventDateTime(tempTalk.endTime))
+                    !isReadableDate(tempTalk.startTime) ||
+                    !isReadableDate(tempTalk.endTime)
                 ) {
                     result.talk.startEndTimeValid = false
+                }
+                if (
+                    tempTalk.trackTitle &&
+                    typeof tempTalk.trackTitle !== 'string'
+                ) {
+                    result.talk.trackTitleValid = false
                 }
 
                 if (
@@ -257,11 +268,11 @@ const validateSpeakers = (speakers: unknown): SpeakersValidationResult => {
                 result.speaker.idValid = false
             }
 
-            if (!speaker.name) {
+            if (!isText(speaker.name)) {
                 result.speaker.nameValid = false
             }
             if (
-                !speaker.photoUrl ||
+                !isText(speaker.photoUrl) ||
                 (!speaker.photoUrl.startsWith('https://') &&
                     !speaker.photoUrl.startsWith('http://'))
             ) {

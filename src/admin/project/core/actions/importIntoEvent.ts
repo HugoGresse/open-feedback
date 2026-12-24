@@ -16,6 +16,7 @@ import { validationText } from '../../setupTypeForms/validation/validationString
 import {
     type ImportSummary,
     readExistingIds,
+    readTalkIdsWithVotes,
     writeEventData,
 } from './importEventData'
 import {
@@ -63,26 +64,41 @@ export const prepareImport = async (
     }
     assertValidEventIds(data)
 
-    return buildImportPlan(
-        data,
-        await readExistingIds(projectId),
-        result.speaker.photoUrlValid
-            ? []
-            : [
-                  validationText.model[PROJECT_TYPE_JSONIMPORT].speaker
-                      .photoUrlValid,
-              ]
-    )
+    const [existing, talkIdsWithVotes] = await Promise.all([
+        readExistingIds(projectId),
+        readTalkIdsWithVotes(projectId),
+    ])
+    return {
+        ...buildImportPlan(data, existing, talkIdsWithVotes),
+        speakersWithoutPhoto: !result.speaker.photoUrlValid,
+    }
 }
+
+// Neither a failure to load the lists, nor a project API that is not ready
+// (it throws at once), may replace the outcome of the import.
+const refreshLists = (): AppThunk<Promise<unknown>> => (dispatch) =>
+    Promise.allSettled([
+        (async () => dispatch(getTalks()))(),
+        (async () => dispatch(getSpeakers()))(),
+    ])
 
 /** Adds and updates the talks and speakers of an event that already exists. */
 export const importIntoEvent =
-    (projectId: string, data: EventData): AppThunk<Promise<ImportSummary>> =>
+    (
+        projectId: string,
+        data: EventData,
+        onProgress?: (written: ImportSummary) => void
+    ): AppThunk<Promise<ImportSummary>> =>
     async (dispatch) => {
         try {
-            return await writeEventData(projectId, data)
+            return await writeEventData(
+                projectId,
+                data,
+                await readExistingIds(projectId),
+                onProgress
+            )
         } finally {
             // Also after a failure: the first batches may be saved
-            await Promise.all([dispatch(getTalks()), dispatch(getSpeakers())])
+            await dispatch(refreshLists())
         }
     }

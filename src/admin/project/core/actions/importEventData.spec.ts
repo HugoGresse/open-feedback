@@ -65,7 +65,7 @@ vi.mock('firebase/firestore', () => ({
             },
             commit: () => {
                 if (committedBatches === failingBatch) {
-                    return Promise.reject(new Error('unavailable'))
+                    return Promise.reject(new Error('permission-denied'))
                 }
                 committedBatches++
                 recordedOps.push(...ops)
@@ -78,6 +78,7 @@ vi.mock('firebase/firestore', () => ({
 import {
     importEventData,
     ImportInterruptedError,
+    readExistingIds,
     writeEventData,
 } from './importEventData'
 
@@ -96,6 +97,14 @@ beforeEach(() => {
 })
 
 describe('importEventData', () => {
+    it('does not look for existing data, the event was just created', async () => {
+        existingIds = { 'projects/proj1/talks': ['t1'] }
+
+        await run('proj1', { sessions: { t1: { id: 't1', title: 'Talk' } } })
+
+        expect(recordedOps[0].data.createdAt).toBe('SERVER_TS')
+    })
+
     it('writes speakers and talks using the JSON ids as document ids', async () => {
         const summary = (await run('proj1', {
             sessions: {
@@ -177,7 +186,13 @@ describe('importEventData', () => {
 })
 
 describe('writeEventData into an event that has data', () => {
-    const write = (data: unknown) => writeEventData('proj1', data as never)
+    const write = async (data: unknown, onProgress?: () => void) =>
+        writeEventData(
+            'proj1',
+            data as never,
+            await readExistingIds('proj1'),
+            onProgress
+        )
 
     it('keeps the creation date of existing talks and speakers', async () => {
         existingIds = {
@@ -204,13 +219,57 @@ describe('writeEventData into an event that has data', () => {
         expect(dataOf('t2')?.createdAt).toBe('SERVER_TS')
     })
 
-    it('leaves out the fields a talk does not have', async () => {
+    it('leaves the fields that are missing or null in the file as they are', async () => {
+        existingIds = { 'projects/proj1/talks': ['t1'] }
+
         await write({
-            sessions: { t1: { id: 't1', title: 'No speakers nor tags' } },
+            sessions: { t1: { id: 't1', title: 'Known', tags: null } },
         })
 
-        expect(recordedOps[0].data).not.toHaveProperty('speakers')
-        expect(recordedOps[0].data).not.toHaveProperty('tags')
+        expect(recordedOps[0].data).toEqual({
+            id: 't1',
+            title: 'Known',
+            updatedAt: 'SERVER_TS',
+        })
+    })
+
+    it('gives a new talk the defaults of the admin panel', async () => {
+        await write({
+            sessions: { t1: { id: 't1', title: 'New', trackTitle: null } },
+        })
+
+        expect(recordedOps[0].data).toMatchObject({
+            trackTitle: '',
+            tags: [],
+            speakers: [],
+        })
+    })
+
+    it('keeps the speakers a talk references by number', async () => {
+        await write({
+            sessions: { 1: { id: 1, title: 'Talk', speakers: [10] } },
+            speakers: { 10: { id: 10, name: 'Jane' } },
+        })
+
+        const talk = recordedOps.find((op) => op.collection === 'talks')
+        expect(talk?.data.speakers).toEqual(['10'])
+    })
+
+    it('tells what is saved after each batch', async () => {
+        const onProgress = vi.fn()
+        const sessions = Object.fromEntries(
+            Array.from({ length: 500 }, (_, i) => [
+                `t${i}`,
+                { id: `t${i}`, title: `Talk ${i}` },
+            ])
+        )
+
+        await write({ sessions }, onProgress)
+
+        expect(onProgress.mock.calls.flat()).toEqual([
+            { talkCount: 450, speakerCount: 0 },
+            { talkCount: 500, speakerCount: 0 },
+        ])
     })
 
     it('says what was written when a batch fails, and can be retried', async () => {
@@ -232,7 +291,7 @@ describe('writeEventData into an event that has data', () => {
 
         expect(error).toBeInstanceOf(ImportInterruptedError)
         expect(error.written).toEqual({ talkCount: 50, speakerCount: 400 })
-        expect(error.message).toContain('unavailable')
+        expect(error.message).toContain('permission-denied')
 
         const writtenIds = (collection: string) =>
             recordedOps

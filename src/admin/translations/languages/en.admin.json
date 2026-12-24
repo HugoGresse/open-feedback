@@ -325,7 +325,13 @@
             "uploadFile": "Upload a JSON file",
             "orPaste": "or paste the JSON below",
             "required": "Upload a file or paste your JSON.",
-            "invalidJson": "The JSON could not be parsed: {{error}}"
+            "invalidJson": "The JSON could not be parsed: {{error}}",
+            "problems": {
+                "invalidEntry": "These entries are not talks or speakers: {{entries}}",
+                "invalidId": "These entries have no usable id (missing, longer than 1500 bytes, containing \"/\" or reserved): {{entries}}",
+                "duplicateId": "These ids are used more than once: {{entries}}",
+                "invalidReference": "The speakers and tags of these talks must be lists of ids or texts: {{entries}}"
+            }
         },
         "eventImport": {
             "importButton": "Import talks and speakers",
@@ -335,12 +341,17 @@
             "confirmIntro": "Here is what the import will do:",
             "talks": "Talks: {{added}} added, {{updated}} updated",
             "speakers": "Speakers: {{added}} added, {{updated}} updated",
-            "keepsData": "A talk or speaker is updated when its id is already in the event: the fields of the file replace the current ones. Talks and speakers missing from the file are not deleted, and the votes are kept.",
+            "keepsData": "A talk or speaker is updated when its id is already in the event: the fields filled in the file replace the current ones, the others are kept. Talks and speakers missing from the file are not deleted, and the votes are kept.",
             "missingSpeakers": "Speakers assigned to talks but found neither in the file nor in the event: {{total}}",
             "confirm": "Import",
             "nothingWritten": "Nothing was imported.",
-            "interrupted": "The import stopped before the end: {{talks}} talk(s) and {{speakers}} speaker(s) were saved. You can safely import the same file again to finish.",
-            "success": "Import done. Talks: {{talks}}, speakers: {{speakers}}."
+            "interrupted": "The import stopped before the end: {{talks}} talk(s) and {{speakers}} speaker(s) were saved. Importing again is safe: it updates them, without duplicates.",
+            "success": "Import done. Talks: {{talks}}, speakers: {{speakers}}.",
+            "formerVotes": "Added talks whose id already has votes, from a deleted talk (they will get these votes): {{total}}",
+            "withoutPhoto": "Some speakers have no photo, or a photo that is not an http(s) link.",
+            "nothingMoreWritten": "This time nothing was saved. What an earlier attempt saved is still in the event.",
+            "progress": "Saved so far: {{talks}} talk(s), {{speakers}} speaker(s).",
+            "stalled": "The server is not answering, is the connection lost? The import goes on once it is back, as long as this page stays open. If you leave, import the file again later: what is saved is updated, without duplicates."
         },
         "setupMode": "Setup Mode",
         "validateConfig": "VALIDATE CONFIG",
