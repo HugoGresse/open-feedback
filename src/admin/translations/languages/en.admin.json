@@ -327,10 +327,10 @@
             "required": "Upload a file or paste your JSON.",
             "invalidJson": "The JSON could not be parsed: {{error}}",
             "problems": {
-                "invalidEntry": "These entries are not talks or speakers: {{entries}}",
-                "invalidId": "These entries have no usable id (missing, longer than 1500 bytes, containing \"/\" or reserved): {{entries}}",
-                "duplicateId": "These ids are used more than once: {{entries}}",
-                "invalidReference": "The speakers and tags of these talks must be lists of ids or texts: {{entries}}"
+                "invalidEntry": "In \"{{collection}}\", these entries are not objects: {{entries}}",
+                "invalidId": "In \"{{collection}}\", these entries have no usable id (missing, longer than 1500 bytes, containing \"/\" or reserved): {{entries}}",
+                "duplicateId": "In \"{{collection}}\", these ids are used more than once: {{entries}}",
+                "invalidReference": "In \"{{collection}}\", the speakers and tags of these entries must be lists of ids or texts: {{entries}}"
             }
         },
         "eventImport": {
@@ -341,7 +341,7 @@
             "confirmIntro": "Here is what the import will do:",
             "talks": "Talks: {{added}} added, {{updated}} updated",
             "speakers": "Speakers: {{added}} added, {{updated}} updated",
-            "keepsData": "A talk or speaker is updated when its id is already in the event: the fields filled in the file replace the current ones, the others are kept. Talks and speakers missing from the file are not deleted, and the votes are kept.",
+            "keepsData": "A talk or speaker is updated when its id is already in the event: the fields filled in the file replace the current ones, the others are kept. An empty list ([]) counts as filled: it empties the current list. Talks and speakers missing from the file are not deleted, and the votes are kept.",
             "missingSpeakers": "Speakers assigned to talks but found neither in the file nor in the event: {{total}}",
             "confirm": "Import",
             "nothingWritten": "Nothing was imported.",

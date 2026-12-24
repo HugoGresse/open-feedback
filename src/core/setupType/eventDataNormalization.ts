@@ -31,10 +31,13 @@ export interface EventData {
 const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const toReferences = (value: unknown): unknown =>
-    Array.isArray(value)
-        ? value.map(toId).filter((reference) => reference !== '')
-        : value
+// A list of blanks only, as [""], is not filled: it differs from an empty list,
+// which empties the current one when a talk is updated.
+const toReferences = (value: unknown): unknown => {
+    if (!Array.isArray(value)) return value
+    const references = value.map(toId).filter((reference) => reference !== '')
+    return references.length === 0 && value.length > 0 ? undefined : references
+}
 
 export const normalizeEventData = (
     data: EventData | null | undefined

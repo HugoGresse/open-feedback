@@ -82,6 +82,16 @@ const refreshLists = (): AppThunk<Promise<unknown>> => (dispatch) =>
         (async () => dispatch(getSpeakers()))(),
     ])
 
+// An import closed while it waits for the connection still ends later: the next
+// one waits for it, or the older file could be saved last.
+let lastImport: Promise<unknown> = Promise.resolve()
+
+const runAfterLastImport = <T>(run: () => Promise<T>): Promise<T> => {
+    const current = lastImport.then(run)
+    lastImport = current.catch(() => undefined)
+    return current
+}
+
 /** Adds and updates the talks and speakers of an event that already exists. */
 export const importIntoEvent =
     (
@@ -91,11 +101,13 @@ export const importIntoEvent =
     ): AppThunk<Promise<ImportSummary>> =>
     async (dispatch) => {
         try {
-            return await writeEventData(
-                projectId,
-                data,
-                await readExistingIds(projectId),
-                onProgress
+            return await runAfterLastImport(async () =>
+                writeEventData(
+                    projectId,
+                    data,
+                    await readExistingIds(projectId),
+                    onProgress
+                )
             )
         } finally {
             // Also after a failure: the first batches may be saved

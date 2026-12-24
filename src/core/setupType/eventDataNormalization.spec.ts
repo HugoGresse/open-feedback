@@ -30,6 +30,15 @@ describe('normalizeEventData', () => {
         expect(result.sessions?.['t1'].tags).toEqual(['a', 'b'])
     })
 
+    it('tells a list of blanks, not filled, from an empty list', () => {
+        const result = normalizeEventData({
+            sessions: { t1: { id: 't1', speakers: [''], tags: [] } },
+        })
+
+        expect(result.sessions?.['t1'].speakers).toBeUndefined()
+        expect(result.sessions?.['t1'].tags).toEqual([])
+    })
+
     it('leaves non-array speakers/tags untouched', () => {
         const result = normalizeEventData({
             sessions: { t1: { id: 't1' } },
@@ -82,6 +91,22 @@ describe('parseEventJson', () => {
         expect(error).toBeNull()
         expect(data?.sessions?.['1'].id).toBe('1')
         expect(data?.speakers?.['s1'].name).toBe('Jane')
+    })
+})
+
+describe('parseEventJson problems', () => {
+    it('reports the problems of the talks and of the speakers', () => {
+        const { problems } = parseEventJson(
+            JSON.stringify({
+                sessions: [{ title: 'Without id' }],
+                speakers: [{ id: 's1' }, { id: 's1' }],
+            })
+        )
+
+        expect(problems).toEqual([
+            { code: 'invalidId', collection: 'sessions', entries: ['0'] },
+            { code: 'duplicateId', collection: 'speakers', entries: ['s1'] },
+        ])
     })
 })
 

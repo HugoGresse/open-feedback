@@ -83,8 +83,9 @@ export const SetupJSONImportForm = ({
                 if (problems.length > 0) {
                     return {
                         jsonText: problems
-                            .map(({ code, entries }) =>
+                            .map(({ code, collection, entries }) =>
                                 t(`settingsSetup.jsonImport.problems.${code}`, {
+                                    collection,
                                     entries: listEntries(entries),
                                 })
                             )

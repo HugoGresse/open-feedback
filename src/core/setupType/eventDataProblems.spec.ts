@@ -30,7 +30,29 @@ describe('findEventDataProblems', () => {
         ],
         ['invalidReference', { t1: { ...talk, tags: [['web']] } }, ['t1']],
     ])('reports %s', (code, sessions, entries) => {
-        expect(findEventDataProblems({ sessions })).toEqual([{ code, entries }])
+        expect(findEventDataProblems({ sessions })).toEqual([
+            { code, collection: 'sessions', entries },
+        ])
+    })
+
+    it('accepts the blanks of generated files', () => {
+        expect(
+            findEventDataProblems({
+                sessions: [null, { ...talk, speakers: [''], tags: [''] }],
+                speakers: [null, { id: 's1', tags: [{ label: 'GDE' }] }],
+            })
+        ).toEqual([])
+    })
+
+    it('finds duplicates among ids named like object properties', () => {
+        const entry = { id: 'constructor' }
+        expect(findEventDataProblems({ speakers: [entry, entry] })).toEqual([
+            {
+                code: 'duplicateId',
+                collection: 'speakers',
+                entries: ['constructor'],
+            },
+        ])
     })
 
     it('allows a talk and a speaker with the same id', () => {

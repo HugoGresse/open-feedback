@@ -7,8 +7,11 @@ export type EventDataProblemCode =
     | 'duplicateId'
     | 'invalidReference'
 
+type CollectionName = 'sessions' | 'speakers'
+
 export interface EventDataProblem {
     code: EventDataProblemCode
+    collection: CollectionName
     /** The entries concerned: their id, or their key when the id is the problem. */
     entries: string[]
 }
@@ -31,14 +34,26 @@ export const isValidDocId = (id: string): boolean =>
 
 const isValidReferenceList = (list: unknown): boolean =>
     !Array.isArray(list) ||
-    list.every((item) => item === null || toId(item) !== '')
+    list.every((item) => item === null || item === '' || toId(item) !== '')
 
-const findDuplicates = (ids: string[]): string[] => [
-    ...new Set(ids.filter((id, index) => ids.indexOf(id) !== index)),
-]
+const findDuplicates = (ids: string[]): string[] => {
+    const seen = new Set<string>()
+    const duplicates = new Set<string>()
+    for (const id of ids) {
+        if (seen.has(id)) duplicates.add(id)
+        seen.add(id)
+    }
+    return [...duplicates]
+}
 
-const findCollectionProblems = (collection: unknown): EventDataProblem[] => {
-    const entries = Object.entries(collection ?? {})
+const findCollectionProblems = (
+    collection: CollectionName,
+    data: unknown
+): EventDataProblem[] => {
+    // An array starting at 1 has a null first entry: not a mistake
+    const entries = Object.entries(data ?? {}).filter(
+        ([, entry]) => entry !== null
+    )
     const objects = entries.flatMap(([key, entry]) =>
         isObject(entry) ? [{ key, entry, id: toId(entry.id) }] : []
     )
@@ -67,18 +82,23 @@ const findCollectionProblems = (collection: unknown): EventDataProblem[] => {
             entries: objects
                 .filter(
                     ({ entry }) =>
-                        !isValidReferenceList(entry.speakers) ||
-                        !isValidReferenceList(entry.tags)
+                        collection === 'sessions' &&
+                        !(
+                            isValidReferenceList(entry.speakers) &&
+                            isValidReferenceList(entry.tags)
+                        )
                 )
                 .map(({ key }) => key),
         },
-    ].filter((problem) => problem.entries.length > 0)
+    ]
+        .filter((problem) => problem.entries.length > 0)
+        .map((problem) => ({ ...problem, collection }))
 }
 
 export const findEventDataProblems = (data: {
     sessions?: unknown
     speakers?: unknown
 }): EventDataProblem[] => [
-    ...findCollectionProblems(data.sessions),
-    ...findCollectionProblems(data.speakers),
+    ...findCollectionProblems('sessions', data.sessions),
+    ...findCollectionProblems('speakers', data.speakers),
 ]

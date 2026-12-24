@@ -14,6 +14,7 @@ let recordedOps: RecordedOp[] = []
 let committedBatches = 0
 let failingBatch: number | null = null
 let existingIds: Record<string, string[]> = {}
+let votesByTalk: Record<string, object> = {}
 
 vi.mock('../../../notification/notifcationActions', () => ({
     addNotification: (payload: unknown) => ({ type: 'NOTIFY', payload }),
@@ -38,6 +39,7 @@ vi.mock('firebase/firestore', () => ({
         Promise.resolve({
             docs: (existingIds[ref.__path.join('/')] ?? []).map((id) => ({
                 id,
+                data: () => votesByTalk[id],
             })),
         }),
     writeBatch: () => {
@@ -79,6 +81,7 @@ import {
     importEventData,
     ImportInterruptedError,
     readExistingIds,
+    readTalkIdsWithVotes,
     writeEventData,
 } from './importEventData'
 
@@ -94,6 +97,7 @@ beforeEach(() => {
     committedBatches = 0
     failingBatch = null
     existingIds = {}
+    votesByTalk = {}
 })
 
 describe('importEventData', () => {
@@ -185,6 +189,20 @@ describe('importEventData', () => {
     })
 })
 
+describe('readTalkIdsWithVotes', () => {
+    it('ignores the talks whose votes were all withdrawn', async () => {
+        existingIds = { 'projects/proj1/sessionVotes': ['voted', 'withdrawn'] }
+        votesByTalk = {
+            voted: { fun: 1 },
+            withdrawn: { fun: 0, comment: { v1: {} } },
+        }
+
+        await expect(readTalkIdsWithVotes('proj1')).resolves.toEqual(
+            new Set(['voted'])
+        )
+    })
+})
+
 describe('writeEventData into an event that has data', () => {
     const write = async (data: unknown, onProgress?: () => void) =>
         writeEventData(
@@ -219,11 +237,19 @@ describe('writeEventData into an event that has data', () => {
         expect(dataOf('t2')?.createdAt).toBe('SERVER_TS')
     })
 
-    it('leaves the fields that are missing or null in the file as they are', async () => {
+    it('leaves the fields that are missing or blank in the file as they are', async () => {
         existingIds = { 'projects/proj1/talks': ['t1'] }
 
         await write({
-            sessions: { t1: { id: 't1', title: 'Known', tags: null } },
+            sessions: {
+                t1: {
+                    id: 't1',
+                    title: 'Known',
+                    tags: null,
+                    speakers: '',
+                    startTime: '',
+                },
+            },
         })
 
         expect(recordedOps[0].data).toEqual({

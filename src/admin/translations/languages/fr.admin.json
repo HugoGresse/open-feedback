@@ -327,10 +327,10 @@
             "required": "Téléversez un fichier ou collez votre JSON.",
             "invalidJson": "Le JSON n'a pas pu être analysé : {{error}}",
             "problems": {
-                "invalidEntry": "Ces entrées ne sont pas des présentations ou des orateurs : {{entries}}",
-                "invalidId": "Ces entrées n'ont pas d'id utilisable (absent, de plus de 1500 octets, contenant « / » ou réservé) : {{entries}}",
-                "duplicateId": "Ces ids sont utilisés plusieurs fois : {{entries}}",
-                "invalidReference": "Les orateurs et les tags de ces présentations doivent être des listes d'ids ou de textes : {{entries}}"
+                "invalidEntry": "Dans « {{collection}} », ces entrées ne sont pas des objets : {{entries}}",
+                "invalidId": "Dans « {{collection}} », ces entrées n'ont pas d'id utilisable (absent, de plus de 1500 octets, contenant « / » ou réservé) : {{entries}}",
+                "duplicateId": "Dans « {{collection}} », ces ids sont utilisés plusieurs fois : {{entries}}",
+                "invalidReference": "Dans « {{collection}} », les orateurs et les tags de ces entrées doivent être des listes d'ids ou de textes : {{entries}}"
             }
         },
         "eventImport": {
@@ -341,7 +341,7 @@
             "confirmIntro": "Voici ce que l'import va faire :",
             "talks": "Présentations : {{added}} ajoutée(s), {{updated}} mise(s) à jour",
             "speakers": "Orateurs : {{added}} ajouté(s), {{updated}} mis à jour",
-            "keepsData": "Une présentation ou un orateur est mis à jour quand son id est déjà dans l'évènement : les champs remplis dans le fichier remplacent les champs actuels, les autres sont conservés. Les présentations et orateurs absents du fichier ne sont pas supprimés, et les votes sont conservés.",
+            "keepsData": "Une présentation ou un orateur est mis à jour quand son id est déjà dans l'évènement : les champs remplis dans le fichier remplacent les champs actuels, les autres sont conservés. Une liste vide ([]) compte comme remplie : elle vide la liste actuelle. Les présentations et orateurs absents du fichier ne sont pas supprimés, et les votes sont conservés.",
             "missingSpeakers": "Orateurs associés à des présentations mais absents du fichier et de l'évènement : {{total}}",
             "confirm": "Importer",
             "nothingWritten": "Rien n'a été importé.",

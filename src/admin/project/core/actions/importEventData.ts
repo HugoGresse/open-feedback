@@ -15,6 +15,7 @@ import {
     type SpeakerData,
 } from '../../../../core/setupType/eventDataNormalization'
 import { addNotification } from '../../../notification/notifcationActions'
+import { countTalkVotes, type SessionVotes } from '../../talks/talkVoteCount'
 import {
     assertValidEventIds,
     type ExistingIds,
@@ -57,13 +58,13 @@ const getCollection = (
 ) => collection(doc(fireStoreMainInstance, 'projects', projectId), kind)
 
 // From the server only: offline, the cache would answer that nothing exists.
-const readIds = async (
+const readDocs = async (
     projectId: string,
     kind: keyof ExistingIds | 'sessionVotes'
-) => {
-    const snapshot = await getDocsFromServer(getCollection(projectId, kind))
-    return new Set(snapshot.docs.map(({ id }) => id))
-}
+) => (await getDocsFromServer(getCollection(projectId, kind))).docs
+
+const readIds = async (projectId: string, kind: keyof ExistingIds) =>
+    new Set((await readDocs(projectId, kind)).map(({ id }) => id))
 
 export const readExistingIds = async (
     projectId: string
@@ -75,8 +76,12 @@ export const readExistingIds = async (
     return { talks, speakers }
 }
 
-export const readTalkIdsWithVotes = (projectId: string) =>
-    readIds(projectId, 'sessionVotes')
+export const readTalkIdsWithVotes = async (projectId: string) =>
+    new Set(
+        (await readDocs(projectId, 'sessionVotes'))
+            .filter((votes) => countTalkVotes(votes.data() as SessionVotes) > 0)
+            .map(({ id }) => id)
+    )
 
 // What the talk panel of the admin stores for the fields left empty.
 const TALK_DEFAULTS = { trackTitle: '', tags: [], speakers: [] }
@@ -94,7 +99,8 @@ const toImportWrite = (
             ...(isNew && kind === 'talks' && TALK_DEFAULTS),
             ...omitBy(
                 item,
-                (value, key) => value == null || key === 'createdAt'
+                (value, key) =>
+                    value == null || value === '' || key === 'createdAt'
             ),
             ...(isNew && { createdAt: serverTimestamp() }),
             updatedAt: serverTimestamp(),
@@ -111,7 +117,7 @@ const countWrites = (writes: ImportWrite[]): ImportSummary => {
  * Writes the talks and speakers of a JSON event into the subcollections of the
  * event, with the JSON ids as document ids: a talk keeps its votes, and
  * session.speakers references stay valid. An existing document is merged and
- * keeps its creation date, and the fields the file lacks or leaves null.
+ * keeps its creation date, and the fields the file lacks or leaves blank.
  * Nothing is ever deleted.
  *
  * Firestore only refuses a write for good: without a connection, it waits. So

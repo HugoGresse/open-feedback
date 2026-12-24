@@ -83,6 +83,7 @@ describe('prepareImport', () => {
             { t1: { ...talk, speakers: 's1' } },
             /speak/,
         ],
+        ['speakers set to 0', { t1: { ...talk, speakers: 0 } }, /speak/],
     ])('refuses a file with %s', async (_, sessions, message) => {
         const errors = await errorsOf(prepare(sessions))
 
@@ -146,6 +147,27 @@ describe('importIntoEvent', () => {
         expect(outcome).toBe(interruption)
         expect(dispatched).toEqual(['getTalks', 'getSpeakers'])
     })
+
+    it('waits for the previous import, even one that fails', async () => {
+        let failPrevious = (_: Error) => {}
+        writeEventData.mockReturnValueOnce(
+            new Promise((_, reject) => {
+                failPrevious = reject
+            })
+        )
+        writeEventData.mockResolvedValueOnce('second')
+
+        const first = run()
+        const second = run()
+        await vi.waitFor(() => expect(writeEventData).toHaveBeenCalled())
+        await new Promise((resolve) => setTimeout(resolve))
+        expect(writeEventData).toHaveBeenCalledTimes(1)
+
+        failPrevious(new Error('interrupted'))
+        await first
+        expect((await second).outcome).toBe('second')
+    })
+
     it('keeps the outcome of the import when the refresh fails', async () => {
         const summary = { talkCount: 1, speakerCount: 0 }
         writeEventData.mockResolvedValue(summary)

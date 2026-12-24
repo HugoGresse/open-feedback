@@ -206,7 +206,7 @@ const validateTalks = (
                     result.talk.tagsValid = false
                 }
 
-                if (tempTalk.speakers) {
+                if (tempTalk.speakers != null && tempTalk.speakers !== '') {
                     if (tempTalk.speakers.constructor !== Array) {
                         result.talk.speakersValid = false
                     } else {
