@@ -37,6 +37,9 @@ export default defineConfig({
         ],
     },
     build: {
+        // Older than what Vite targets by default, for phones without the
+        // `(width >= 600px)` syntax: they would lose every breakpoint.
+        cssTarget: ['chrome88', 'edge88', 'firefox78', 'safari14'],
         // Fonts stay files: inlined in the CSS, every subset would be
         // downloaded, used or not (see unicode-range).
         assetsInlineLimit: (file) =>

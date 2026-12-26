@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { Button, IconButton } from '../ui/Button.tsx'
 import { CloseIcon } from '../ui/Icon.tsx'
 import { Text } from '../ui/Text.tsx'
@@ -21,10 +21,21 @@ export const Snackbar = ({
     closeCallback,
 }: SnackbarProps) => {
     const ref = useRef<HTMLDivElement>(null)
+    const popoverRef = useRef<HTMLDivElement>(null)
     useAutoClose(ref, closeCallback, AUTO_CLOSE_DELAY_MS)
 
+    useEffect(() => {
+        const popover = popoverRef.current
+        // Not in every browser: the message is then under an open dialog
+        if (popover && 'showPopover' in popover) {
+            popover.showPopover()
+            return () => popover.hidePopover()
+        }
+    }, [])
+
     return (
-        <div className={styles.position}>
+        // A popover to be above a modal <dialog>, whatever its z-index
+        <div ref={popoverRef} popover="manual" className={styles.position}>
             {/* An alert is an assertive live region */}
             <div ref={ref} className={styles.snackbar} role="alert">
                 <Text

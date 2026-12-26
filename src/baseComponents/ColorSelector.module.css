@@ -23,6 +23,7 @@
 }
 .option:focus-visible {
     outline-offset: -2px;
+    box-shadow: none;
 }
 .swatch {
     box-sizing: border-box;

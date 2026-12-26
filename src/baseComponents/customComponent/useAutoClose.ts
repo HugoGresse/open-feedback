@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useRef } from 'react'
 
 /**
- * Closes a message after `delay` ms, on Escape or on a click outside of it.
+ * Closes a message after `delay` ms, on Escape or on a press outside of it.
  * The delay stops while the pointer or the focus is on the message, or while
  * the window is in the background; half of it runs again after.
  */
@@ -23,7 +23,6 @@ export const useAutoClose = (
         const listeners = new AbortController()
         const { signal } = listeners
         const close = () => latestOnClose.current?.()
-        const openedAt = performance.now()
 
         let timer = setTimeout(close, delay)
         const pause = () => clearTimeout(timer)
@@ -46,12 +45,13 @@ export const useAutoClose = (
             },
             { signal }
         )
+        // Not on click, which comes after: it may show the next message. There is
+        // no pointerup at the end of a scroll.
         document.addEventListener(
-            'click',
+            'pointerup',
             (event) => {
-                // The click that opened the message is still bubbling
-                const isNewClick = event.timeStamp > openedAt
-                if (isNewClick && !event.composedPath().includes(element)) {
+                const isMainButton = event.button === 0
+                if (isMainButton && !event.composedPath().includes(element)) {
                     close()
                 }
             },

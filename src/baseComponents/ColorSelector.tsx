@@ -1,6 +1,5 @@
 import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
-import { classNames } from '../utils/classNames'
 import { Button } from './ui/Button.tsx'
 import { Text } from './ui/Text.tsx'
 import styles from './ColorSelector.module.css'

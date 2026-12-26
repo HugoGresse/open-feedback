@@ -11,24 +11,34 @@ const OTHER_APPS = [
 ]
 
 export interface Chunk {
-    isEntry: boolean
+    facadeModuleId: string | null
     moduleIds: string[]
     imports: string[]
     dynamicImports: string[]
 }
 
-/** The modules in the chunks the feedback app can load, lazy ones included. */
+/**
+ * The modules in the chunks the feedback app can load, lazy ones included.
+ * None in a Storybook build, which has its own page.
+ */
 export const getFeedbackModules = (chunks: Record<string, Chunk>): string[] => {
-    const isOtherApp = ({ moduleIds }: Chunk) =>
-        moduleIds.some((id) => OTHER_APPS.some((app) => id.endsWith(app)))
-    const toVisit = Object.keys(chunks).filter((name) => chunks[name].isEntry)
+    const isOtherApp = (name: string) =>
+        chunks[name]?.moduleIds.some((id) =>
+            OTHER_APPS.some((app) => id.endsWith(app))
+        )
+    const toVisit = Object.keys(chunks).filter((name) =>
+        chunks[name].facadeModuleId?.endsWith('/index.html')
+    )
     const visited = new Set<Chunk>()
 
     for (const name of toVisit) {
         const chunk = chunks[name]
-        if (chunk && !visited.has(chunk) && !isOtherApp(chunk)) {
+        if (chunk && !visited.has(chunk)) {
             visited.add(chunk)
-            toVisit.push(...chunk.imports, ...chunk.dynamicImports)
+            toVisit.push(
+                ...chunk.imports,
+                ...chunk.dynamicImports.filter((lazy) => !isOtherApp(lazy))
+            )
         }
     }
     return [...visited].flatMap(({ moduleIds }) => moduleIds)
@@ -50,11 +60,14 @@ export const feedbackWithoutMui = (): Plugin => ({
             )
         )
         if (modules.some(isMui)) {
-            const importers = modules.filter(
-                (id) =>
+            const importers = modules.filter((id) => {
+                const info = this.getModuleInfo(id)
+                return (
                     !id.includes('/node_modules/') &&
-                    this.getModuleInfo(id)?.importedIds.some(isMui)
-            )
+                    (info?.importedIds.some(isMui) ||
+                        info?.dynamicallyImportedIds.some(isMui))
+                )
+            })
             this.error(
                 `The feedback app must not load Material UI, use src/baseComponents/ui instead. It comes from:\n${importers.join('\n')}`
             )

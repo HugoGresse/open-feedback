@@ -58,6 +58,11 @@ export const Dialog = ({
         if (!open || !dialog) {
             return
         }
+        if (typeof dialog.showModal !== 'function') {
+            // Before Safari 15.4: not modal, but it shows
+            dialog.setAttribute('open', '')
+            return () => dialog.removeAttribute('open')
+        }
         dialog.showModal()
         // Not on the first button, which would be the one to close it
         paperRef.current?.focus()
@@ -76,7 +81,18 @@ export const Dialog = ({
             className={styles.dialog}
             style={style}
             aria-labelledby={titleId}
-            onClose={onClose}
+            onClose={() => {
+                // Also fired after a close asked by the parent
+                if (open && !ref.current?.open) {
+                    onClose()
+                }
+            }}
+            onKeyDown={(event) => {
+                // Only for the dialog, not for a message shown with it
+                if (event.key === 'Escape') {
+                    event.stopPropagation()
+                }
+            }}
             onMouseDown={(event) => {
                 pressedOnBackdrop.current = isBackdrop(event)
             }}

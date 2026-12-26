@@ -18,21 +18,32 @@
     font-weight: 500;
     line-height: normal;
     white-space: nowrap;
-    pointer-events: none;
     visibility: hidden;
     opacity: 0;
     transform: translateX(50%);
     transition: opacity 200ms 100ms;
+}
+/* The way from the button to the tooltip */
+.tooltip::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 14px;
+    content: '';
 }
 .button:focus-visible + .tooltip {
     visibility: visible;
     opacity: 1;
 }
 @media (hover: hover) {
-    .button:hover + .tooltip {
+    .container:hover .tooltip {
         visibility: visible;
         opacity: 1;
     }
+}
+.container.dismissed .tooltip {
+    visibility: hidden;
 }
 /* The button is too close to the edge of the screen for a centered one */
 @media (max-width: 960px) {

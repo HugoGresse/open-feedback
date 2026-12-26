@@ -3,15 +3,19 @@ import { type Chunk, getFeedbackModules } from './feedbackWithoutMui.ts'
 
 const chunk = (
     moduleIds: string[],
-    { isEntry = false, imports = [], dynamicImports = [] }: Partial<Chunk> = {}
-): Chunk => ({ isEntry, moduleIds, imports, dynamicImports })
+    {
+        facadeModuleId = null,
+        imports = [],
+        dynamicImports = [],
+    }: Partial<Chunk> = {}
+): Chunk => ({ facadeModuleId, moduleIds, imports, dynamicImports })
 
 describe('getFeedbackModules', () => {
     it('follows the static and lazy imports of the entry', () => {
         expect(
             getFeedbackModules({
                 'index.js': chunk(['/src/index.tsx'], {
-                    isEntry: true,
+                    facadeModuleId: '/index.html',
                     imports: ['shared.js'],
                     dynamicImports: ['Talk.js'],
                 }),
@@ -35,7 +39,7 @@ describe('getFeedbackModules', () => {
         expect(
             getFeedbackModules({
                 'index.js': chunk(['/src/index.tsx'], {
-                    isEntry: true,
+                    facadeModuleId: '/index.html',
                     dynamicImports: ['AdminApp.js', 'Talk.js'],
                 }),
                 'AdminApp.js': chunk(['/src/admin/AdminApp.tsx'], {
@@ -52,5 +56,27 @@ describe('getFeedbackModules', () => {
             '/src/feedback/talk/Talk.tsx',
             '/src/baseComponents/QRCode.tsx',
         ])
+    })
+
+    it('keeps another app when it is not lazy-loaded', () => {
+        expect(
+            getFeedbackModules({
+                'index.js': chunk(['/src/admin/AdminApp.tsx'], {
+                    facadeModuleId: '/index.html',
+                    imports: ['Root.js'],
+                }),
+                'Root.js': chunk(['/src/root/Root.tsx']),
+            })
+        ).toEqual(['/src/admin/AdminApp.tsx', '/src/root/Root.tsx'])
+    })
+
+    it('finds nothing in a Storybook build', () => {
+        expect(
+            getFeedbackModules({
+                'iframe.js': chunk(['/node_modules/@mui/Button.js'], {
+                    facadeModuleId: '/iframe.html',
+                }),
+            })
+        ).toEqual([])
     })
 })

@@ -1,11 +1,19 @@
 .position {
     position: fixed;
+    top: auto;
     right: 8px;
     bottom: 8px;
     left: 8px;
     z-index: 1400;
     display: flex;
     align-items: center;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
 }
 .snackbar {
     display: flex;
@@ -45,7 +53,7 @@
     }
     .snackbar {
         flex-grow: 0;
-        min-width: 288px;
+        min-width: 320px;
         box-sizing: border-box;
     }
 }

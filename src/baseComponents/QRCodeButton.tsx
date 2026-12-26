@@ -1,5 +1,6 @@
-import { useState, type FC } from 'react'
+import { useEffect, useState, type FC } from 'react'
 import { QRCodeDialog } from './QRCodeDialog'
+import { classNames } from '../utils/classNames'
 import { IconButton } from './ui/Button.tsx'
 import { QrCodeIcon } from './ui/Icon.tsx'
 import styles from './QRCodeButton.module.css'
@@ -22,10 +23,29 @@ export const QRCodeButton: FC<QRCodeButtonProps> = ({
     eventColor,
 }) => {
     const [dialogOpen, setDialogOpen] = useState(false)
+    const [isTooltipDismissed, setIsTooltipDismissed] = useState(false)
+    const allowTooltip = () => setIsTooltipDismissed(false)
+
+    useEffect(() => {
+        const dismissTooltip = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setIsTooltipDismissed(true)
+            }
+        }
+        document.addEventListener('keydown', dismissTooltip)
+        return () => document.removeEventListener('keydown', dismissTooltip)
+    }, [])
 
     return (
         <>
-            <span className={styles.container}>
+            <span
+                className={classNames(
+                    styles.container,
+                    isTooltipDismissed && styles.dismissed
+                )}
+                onMouseEnter={allowTooltip}
+                onFocus={allowTooltip}
+            >
                 <IconButton
                     className={styles.button}
                     onClick={() => setDialogOpen(true)}
