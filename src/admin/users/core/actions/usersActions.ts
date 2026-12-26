@@ -96,8 +96,13 @@ export const removeUser =
 
         if (selectedProjectId) {
             return dispatch(
-                editProject({ members: arrayRemove(userIdToRemove) })
-            ).then(() => dispatch(getProject(selectedProjectId)))
+                editProject(
+                    { members: arrayRemove(userIdToRemove) },
+                    ({ members }) => ({
+                        members: members.filter((id) => id !== userIdToRemove),
+                    })
+                )
+            )
         }
 
         if (selectedOrganizationId) {

@@ -18,9 +18,14 @@ import { getSortedVoteItemsSelector } from '../../settings/votingForm/votingForm
 import { getVoteItems } from '../../settings/votingForm/votingFormActions.tsx'
 import { projectEditToState } from './projectEditToState'
 
+/**
+ * `getStoreChanges` gives the store the result of the Firestore sentinels of
+ * the edit other than `deleteField()`, from the project once it is saved.
+ */
 export const editProject =
     (
-        projectData: ProjectEditData & Pick<Partial<Project>, 'languages'>
+        projectData: ProjectEditData & Pick<Partial<Project>, 'languages'>,
+        getStoreChanges?: (savedProject: Project) => Partial<Project>
     ): AppThunk<Promise<void>> =>
     (dispatch, getState) => {
         const currentProject = getSelectedProjectSelector(getState())
@@ -48,9 +53,13 @@ export const editProject =
                     })
                 )
 
+                const savedProject = getSelectedProjectSelector(getState())
                 dispatch({
                     type: EDIT_PROJECT_SUCCESS,
-                    payload: projectEditToState(fixedProject),
+                    payload: {
+                        ...projectEditToState(fixedProject),
+                        ...(savedProject && getStoreChanges?.(savedProject)),
+                    },
                 })
                 dispatch(
                     deleteOldFilesIfNewValueDiffer(

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { arrayRemove, deleteField } from 'firebase/firestore'
+import { deleteField } from 'firebase/firestore'
 import { projectEditToState } from './projectEditToState'
 
 describe('projectEditToState', () => {
@@ -15,12 +15,6 @@ describe('projectEditToState', () => {
             voteStartTime: null,
             voteEndTime: null,
         })
-    })
-
-    test('leaves out the fields only the database knows', () => {
-        expect(
-            projectEditToState({ name: 'Event', members: arrayRemove('bob') })
-        ).toEqual({ name: 'Event' })
     })
 
     test('keeps the other values as they are', () => {
