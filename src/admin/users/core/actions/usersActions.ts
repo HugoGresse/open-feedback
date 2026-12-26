@@ -26,7 +26,6 @@ import { hasJustAccepted } from '../usersReducer'
 import { getProject } from '../../../project/core/actions/getProject'
 import { getOrganization } from '../../../organization/core/actions/getOrganization'
 import {
-    getMemberIds,
     getSelectedProjectIdSelector,
     getSelectedProjectSelector,
 } from '../../../project/core/projectSelectors'
@@ -96,13 +95,13 @@ export const removeUser =
         const selectedOrganizationId = getSelectedOrganizationIdSelector(state)
 
         if (selectedProjectId) {
-            const currentUsers = getMemberIds(state)
             return dispatch(
-                editProject({
-                    members: currentUsers
-                        .filter(({ userId }) => userId !== userIdToRemove)
-                        .map(({ userId }) => userId),
-                })
+                editProject(
+                    { members: arrayRemove(userIdToRemove) },
+                    ({ members }) => ({
+                        members: members.filter((id) => id !== userIdToRemove),
+                    })
+                )
             )
         }
 
