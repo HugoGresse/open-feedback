@@ -1,4 +1,5 @@
 import { VoteTextResultItem } from './VoteTextResultItem.tsx'
+import { useReportDialog } from './report/useReportDialog.tsx'
 import { useAppDispatch, useAppSelector } from '../../../store'
 import {
     removeUpVoteOnTextVoteItemVote,
@@ -26,38 +27,47 @@ export const TalkVoteTextResult = ({
     const user = useAppSelector(getUserSelector)
     const dispatch = useAppDispatch()
     const { t } = useTranslation()
+    const { openReportDialog, reportDialog } = useReportDialog()
 
     return (
-        <ul className="comments">
-            {result.map((item, key) => {
-                const [isSelected, vote] = isVoteSelected(
-                    currentUserVotes,
-                    user,
-                    item
-                )
-                return (
-                    <VoteTextResultItem
-                        key={key}
-                        vote={item}
-                        chipColors={chipColors}
-                        isLast={key === result.length - 1}
-                        isSelected={isSelected}
-                        currentUserId={user ? user.uid : ''}
-                        onVoteChange={() => {
-                            if (isSelected) {
-                                dispatch(
-                                    removeUpVoteOnTextVoteItemVote(vote, t)
-                                )
-                            } else {
-                                dispatch(
-                                    upVoteOnTextVoteItemVote(voteItem, item, t)
-                                )
-                            }
-                        }}
-                    />
-                )
-            })}
-        </ul>
+        <>
+            <ul className="comments">
+                {result.map((item, key) => {
+                    const [isSelected, vote] = isVoteSelected(
+                        currentUserVotes,
+                        user,
+                        item
+                    )
+                    return (
+                        <VoteTextResultItem
+                            key={key}
+                            vote={item}
+                            chipColors={chipColors}
+                            isLast={key === result.length - 1}
+                            isSelected={isSelected}
+                            currentUserId={user ? user.uid : ''}
+                            onReport={() => openReportDialog(item)}
+                            onVoteChange={() => {
+                                if (isSelected) {
+                                    dispatch(
+                                        removeUpVoteOnTextVoteItemVote(vote, t)
+                                    )
+                                } else {
+                                    dispatch(
+                                        upVoteOnTextVoteItemVote(
+                                            voteItem,
+                                            item,
+                                            t
+                                        )
+                                    )
+                                }
+                            }}
+                        />
+                    )
+                })}
+            </ul>
+            {reportDialog}
+        </>
     )
 }
 

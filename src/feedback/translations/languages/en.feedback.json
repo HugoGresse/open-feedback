@@ -9,7 +9,18 @@
         "delete": "Delete",
         "update": "Update",
         "save": "Save",
-        "hidden": "Your vote has been hidden by the event organizer. Contact them for more information"
+        "hidden": "Your vote has been hidden by the event organizer. Contact them for more information",
+        "report": "Report this comment",
+        "reportDescription": "The organizers of the event will receive this comment by email and can hide it. They will not know who reported it.",
+        "reportCancel": "Cancel",
+        "reportConfirm": "Report",
+        "reportRetry": "Try again",
+        "reportClose": "Close",
+        "reportSent": "Thank you, the comment was reported to the organizers of the event.",
+        "reportAlreadyReported": "You have already reported this comment.",
+        "reportNotFound": "This comment is no longer public.",
+        "reportUnreachable": "The organizers of this event cannot be reached by email.",
+        "reportFailed": "The comment could not be reported. Please try again later."
     },
     "vote": {
         "adminNotAnonymous": "You are logged in to the admin, your vote will not be anonymous.",
