@@ -119,11 +119,16 @@ describe('userInviteCreated', () => {
             email: invite.destinationUserInfo,
             emailVerified: true,
         })
-        get.mockImplementation(() =>
-            Promise.resolve([
-                { id: invite.id, data: () => ({ projectId: 'projectId1' }) },
-            ])
-        )
+        get.mockResolvedValueOnce([
+            {
+                id: invite.id,
+                data: () => ({
+                    projectId: 'projectId1',
+                    originUserId: 'inviter',
+                }),
+            },
+        ])
+        get.mockResolvedValueOnce({ data: () => ({ owner: 'inviter' }) })
         vi.mocked(send).mockResolvedValue(new Response())
 
         const snapshot = makeDocumentSnapshot2(invite, `invites/${invite.id}`)
@@ -235,24 +240,22 @@ describe('checkPendingInviteAndProcessThem', () => {
     it('check pending invites and assert process', async () => {
         const { get, update } = getFirestoreMocksAndInit()
 
+        const originUserId = 'inviter'
         const snapshot = {
-            data: () => ({ projectId: '12' }),
+            data: () => ({ projectId: '12', originUserId }),
         }
         const snapshot2 = {
-            data: () => ({ projectId: '33' }),
+            data: () => ({ projectId: '33', originUserId }),
         }
-        get.mockImplementation(() => Promise.resolve([snapshot, snapshot2]))
-        update.mockImplementationOnce(() => Promise.resolve('1'))
-        update.mockImplementationOnce(() => Promise.resolve('2'))
-        update.mockImplementationOnce(() => Promise.resolve('a1'))
-        update.mockImplementationOnce(() => Promise.resolve('a2'))
+        get.mockResolvedValue({ data: () => ({ owner: originUserId }) })
+        get.mockResolvedValueOnce([snapshot, snapshot2])
 
-        await expect(checkPendingInviteAndProcessThem(user)).resolves.toEqual([
-            'a1',
-            'a2',
-        ])
+        await checkPendingInviteAndProcessThem(user)
 
-        expect(get, 'invites has been queried').toHaveBeenCalledTimes(1)
+        expect(
+            get,
+            'invites has been queried, then the project of each'
+        ).toHaveBeenCalledTimes(3)
         expect(
             update,
             'projects and invites has been updated once each for each invite'

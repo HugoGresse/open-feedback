@@ -598,18 +598,9 @@ describe('Firestore rules', () => {
             await assertFails(editProject)
         })
 
-        it('can add users to an organization with admin role', async () => {
+        it('can edit an organization with admin role', async () => {
             const adminApp = createApp(UID_ADMIN)
             await createOrg(adminApp, 'FirstOrg', [], [], [UID_ADMIN])
-
-            const addUserToOrg = adminApp
-                .collection('organizations')
-                .doc('FirstOrg')
-                .update({
-                    viewerUserIds:
-                        firebase.firestore.FieldValue.arrayUnion(UID_VIEWER),
-                })
-            await assertSucceeds(addUserToOrg)
 
             const updateOrg = adminApp
                 .collection('organizations')
@@ -648,7 +639,14 @@ describe('Firestore rules', () => {
     describe('Organization/owner', () => {
         it('can change the organization owner with owner role', async () => {
             const ownerUserId = createApp(UID_OWNER)
-            await createOrg(ownerUserId, 'FirstOrg', [], [], [], UID_OWNER)
+            await createOrg(
+                ownerUserId,
+                'FirstOrg',
+                [UID_ADMIN],
+                [],
+                [],
+                UID_OWNER
+            )
 
             const setOrgOwner = ownerUserId
                 .collection('organizations')
@@ -730,6 +728,7 @@ describe('Firestore rules', () => {
             const invite = ownerUserId.collection('invites').add({
                 projectId: project.id,
                 destinationUserInfo: emailOf(UID_ADMIN),
+                originUserId: UID_OWNER,
             })
 
             const inviteSnapshot = await assertSucceeds(invite)
@@ -755,6 +754,7 @@ describe('Firestore rules', () => {
             const invite = await ownerApp.collection('invites').add({
                 projectId: project.id,
                 destinationUserInfo: emailOf(UID_ADMIN),
+                originUserId: UID_OWNER,
             })
             const inviteId = invite.id
 
@@ -793,10 +793,12 @@ describe('Firestore rules', () => {
             await ownerApp.collection('invites').add({
                 projectId: project.id,
                 destinationUserInfo: emailOf(UID_ADMIN),
+                originUserId: UID_OWNER,
             })
             await ownerApp.collection('invites').add({
                 projectId: project.id,
                 destinationUserInfo: emailOf(UID_ANOTHER_ADMIN),
+                originUserId: UID_OWNER,
             })
 
             const listInvites = ownerApp
@@ -829,11 +831,13 @@ describe('Firestore rules', () => {
             const invite1 = ownerApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_VIEWER),
+                originUserId: UID_OWNER,
                 role: 'Viewer',
             })
             const invite2 = adminApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_ANOTHER_ADMIN),
+                originUserId: UID_ADMIN,
                 role: 'Admin',
             })
 
@@ -868,11 +872,13 @@ describe('Firestore rules', () => {
             await ownerApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_VIEWER),
+                originUserId: UID_OWNER,
                 role: 'Viewer',
             })
             await adminApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_ANOTHER_ADMIN),
+                originUserId: UID_ADMIN,
                 role: 'Admin',
             })
 
@@ -907,12 +913,14 @@ describe('Firestore rules', () => {
             const invite = await ownerApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_ADMIN),
+                originUserId: UID_OWNER,
                 role: 'Viewer',
             })
 
             const createInviteFromEditor = editorApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_ADMIN),
+                originUserId: UID_EDITOR,
                 role: 'Viewer',
             })
 
@@ -937,12 +945,14 @@ describe('Firestore rules', () => {
             const invite = await ownerApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_ADMIN),
+                originUserId: UID_OWNER,
                 role: 'Viewer',
             })
 
             const createInviteFromViewer = viewerApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_ADMIN),
+                originUserId: UID_VIEWER,
                 role: 'Viewer',
             })
             await assertFails(createInviteFromViewer)
@@ -967,11 +977,13 @@ describe('Firestore rules', () => {
             await ownerApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_ADMIN),
+                originUserId: UID_OWNER,
                 role: 'Viewer',
             })
             await ownerApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_OWNER),
+                originUserId: UID_OWNER,
                 role: 'Viewer',
             })
 
@@ -1005,6 +1017,7 @@ describe('Firestore rules', () => {
             const newInvite = strangerApp.collection('invites').add({
                 organizationId: 'FirstOrg',
                 destinationUserInfo: emailOf(UID_ADMIN),
+                originUserId: UID_ANOTHER_ADMIN,
                 role: 'Viewer',
             })
 
@@ -1033,6 +1046,7 @@ describe('Firestore rules', () => {
                     projectId: project.id,
                     organizationId: 'FirstOrg',
                     destinationUserInfo: emailOf(UID_ADMIN),
+                    originUserId: UID_OWNER,
                     ...fields,
                 })
 
@@ -1054,6 +1068,7 @@ describe('Firestore rules', () => {
                 adminApp.collection('invites').add({
                     organizationId: 'FirstOrg',
                     destinationUserInfo: emailOf(UID_VIEWER),
+                    originUserId: UID_ADMIN,
                     role,
                 })
 
@@ -1074,6 +1089,7 @@ describe('Firestore rules', () => {
                     .add({
                         projectId: project.id,
                         destinationUserInfo: emailOf(UID_ADMIN),
+                        originUserId: UID_OWNER,
                     })
 
             await assertFails(invite({ email_verified: false }))
@@ -1096,6 +1112,7 @@ describe('Firestore rules', () => {
             const invite = await ownerApp.collection('invites').add({
                 projectId: project.id,
                 destinationUserInfo: emailOf(UID_ADMIN),
+                originUserId: UID_OWNER,
             })
             const read = (token) =>
                 createApp(UID_ADMIN, token)

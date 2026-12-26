@@ -3,33 +3,62 @@ import { arrayUnion, serverTimestamp } from '../../helpers/firebaseInit'
 import { OrganizationRole } from '../../types/OrganizationRoles'
 import FieldValue = firestore.FieldValue
 import { InvitationType } from '../../types/InvitationType'
+import type { InviteTarget } from './getInviteTarget'
 
+export const INVITER_ERROR =
+    'The author of the invite can no longer invite to its target'
+
+/**
+ * Adds the user to the target of the invite and completes the invite, or marks
+ * it as errored when its author has no longer the right to invite to it.
+ */
 export const applyInvites = async (
     invitationId: string,
-    invitationType: InvitationType,
+    target: InviteTarget,
     invitedUserId: string,
-    projectIdOrOrganizationId: string,
-    organizationRole?: string
+    inviterId: unknown
 ) => {
-    return admin
-        .firestore()
-        .collection(invitationType)
-        .doc(projectIdOrOrganizationId)
-        .update(formatUpdate(invitationType, invitedUserId, organizationRole))
-        .then(() => {
-            return admin
-                .firestore()
-                .collection('invites')
-                .doc(invitationId)
-                .update({
-                    updatedAt: serverTimestamp(),
-                    status: 'completed',
-                })
+    const targetUpdate = formatUpdate(target.type, invitedUserId, target.role)
+    const db = admin.firestore()
+    const targetRef = db.collection(target.type).doc(target.id)
+    const inviteRef = db.collection('invites').doc(invitationId)
+
+    try {
+        // One transaction: a user is never added by an invite cancelled
+        // meanwhile.
+        const isApplied = await db.runTransaction(async (transaction) => {
+            const targetDoc = await transaction.get(targetRef)
+            if (!canInvite(target.type, targetDoc.data(), inviterId)) {
+                return false
+            }
+            transaction.update(targetRef, targetUpdate)
+            transaction.update(inviteRef, {
+                updatedAt: serverTimestamp(),
+                status: 'completed',
+            })
+            return true
         })
-        .catch((error) => {
-            console.log(error)
-            return markInviteAsErrored(invitationId, JSON.stringify(error))
-        })
+        if (!isApplied) {
+            await markInviteAsErrored(invitationId, INVITER_ERROR)
+        }
+    } catch (error) {
+        console.log(error)
+        await markInviteAsErrored(invitationId, JSON.stringify(error))
+    }
+}
+
+/** Same people as the create rule of `invites` in config/firestore.rules. */
+const canInvite = (
+    invitationType: InvitationType,
+    target: FirebaseFirestore.DocumentData | undefined,
+    inviterId: unknown
+): boolean => {
+    if (!target || typeof inviterId !== 'string') {
+        return false
+    }
+    return invitationType === InvitationType.ProjectInvitationType
+        ? target.owner === inviterId || !!target.members?.includes(inviterId)
+        : !!target.adminUserIds?.includes(inviterId)
 }
 
 export const markInviteAsErrored = (invitationId: string, error: string) =>

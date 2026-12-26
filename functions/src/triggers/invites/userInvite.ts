@@ -116,17 +116,17 @@ export const checkPendingInviteAndProcessThem = async (
         .where('status', '==', 'emailSent')
         .get()
 
-    const promises: Promise<FirebaseFirestore.WriteResult>[] = []
+    const promises: Promise<unknown>[] = []
     querySnapshot.forEach((snapshot) => {
-        const target = getInviteTarget(snapshot.data())
+        const invite = snapshot.data()
+        const target = getInviteTarget(invite)
         promises.push(
             target
                 ? applyInvites(
                       snapshot.id,
-                      target.type,
+                      target,
                       user.uid,
-                      target.id,
-                      target.role
+                      invite.originUserId
                   )
                 : markInviteAsErrored(snapshot.id, INVALID_TARGET_ERROR)
         )

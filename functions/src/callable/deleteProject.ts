@@ -2,6 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https'
 // @ts-expect-error: no type declaration for firebase tools
 import firebaseTools from 'firebase-tools'
 import { assertUserAuthenticated } from '../helpers/assertUserAuthenticated'
+import { deleteInvites } from '../helpers/deleteInvites'
 import { getProject } from '../helpers/getProject'
 import type { Project } from '../types/Project'
 import { getOrganization } from '../helpers/getOrganization'
@@ -45,6 +46,8 @@ export const deleteProject = onCall(
         // points to the files anymore).
         await deleteProjectStorage(project.id)
         await deleteProjectFirestore(project.id)
+        // Last: no invite can be added once the event is gone.
+        await deleteProjectInvites(project.id)
         return 'Delete successful'
     }
 )
@@ -73,6 +76,16 @@ const deleteProjectFirestore = async (projectId: string) => {
         .then(() => {
             console.log(`Firestore deleted for project ${projectId}`)
         })
+}
+
+// The event is already gone, so the deletion cannot be retried: a failed
+// cleanup is logged, the deletion still succeeded.
+const deleteProjectInvites = async (projectId: string) => {
+    try {
+        await deleteInvites('projectId', projectId)
+    } catch (error) {
+        console.error(`Invites not deleted for project ${projectId}`, error)
+    }
 }
 
 const assertProjectDeletionGranted = async (project: Project, uid: string) => {

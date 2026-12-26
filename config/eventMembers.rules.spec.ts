@@ -9,6 +9,7 @@ import {
 import {
     arrayRemove,
     arrayUnion,
+    deleteDoc,
     deleteField,
     doc,
     setDoc,
@@ -184,6 +185,57 @@ describe('Event owner and members rules', () => {
             await assertSucceeds(
                 updateDoc(doc(as('alice'), 'projects/legacy'), { name: 'Old' })
             )
+        })
+    })
+
+    describe('delete', () => {
+        const remove = (uid: string, token?: TokenOptions, id = 'event') =>
+            deleteDoc(doc(as(uid, token), `projects/${id}`))
+
+        beforeEach(async () => {
+            await testEnv.withSecurityRulesDisabled(async (context) => {
+                const db = context.firestore()
+                await setDoc(doc(db, 'organizations/org'), {
+                    ownerUserId: 'orgOwner',
+                    adminUserIds: ['orgOwner', 'orgAdmin'],
+                    editorUserIds: ['orgOwner', 'orgAdmin', 'orgEditor'],
+                    viewerUserIds: ['orgOwner', 'orgAdmin', 'orgEditor'],
+                })
+                const members = ['alice', 'member']
+                await setDoc(
+                    doc(db, 'projects/event'),
+                    newEvent({ members, organizationId: 'org' })
+                )
+                await setDoc(
+                    doc(db, 'projects/personal'),
+                    newEvent({ members })
+                )
+            })
+        })
+
+        test.each(['alice', 'orgOwner', 'orgAdmin'])(
+            '%s can delete the event',
+            async (uid) => {
+                await assertSucceeds(remove(uid))
+            }
+        )
+
+        test.each(['member', 'orgEditor', 'stranger'])(
+            '%s cannot delete the event',
+            async (uid) => {
+                await assertFails(remove(uid))
+            }
+        )
+
+        test('only its owner can delete an event without organization', async () => {
+            await assertFails(remove('member', undefined, 'personal'))
+            await assertFails(remove('orgAdmin', undefined, 'personal'))
+            await assertSucceeds(remove('alice', undefined, 'personal'))
+        })
+
+        test('the owner needs a verified email or a phone', async () => {
+            await assertFails(remove('alice', emailToken(false)))
+            await assertSucceeds(remove('alice', phoneToken))
         })
     })
 })
