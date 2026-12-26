@@ -90,14 +90,28 @@ export class VotingForm {
             .find('button[aria-label="drag to reorder"]')
     }
 
+    getNewItemButton() {
+        return cy.get('button[aria-label="new vote item"]')
+    }
+
     // dnd-kit only listens to real keyboard events
     pressKeyOnHandle(position, code) {
         this.getHandle(position).trigger('keydown', {
             eventConstructor: 'KeyboardEvent',
+            key: code === 'Space' ? ' ' : code,
             code,
             // The copy of the item covers the handle
             force: true,
             scrollBehavior: false,
+        })
+    }
+
+    // Picks an item up with the mouse, without moving it
+    pickUpVoteItem(position) {
+        this.getHandle(position).trigger('pointerdown', {
+            eventConstructor: 'PointerEvent',
+            isPrimary: true,
+            button: 0,
         })
     }
 

@@ -21,12 +21,48 @@ export interface VotingFormState {
     voteItems: VoteItem[]
     ongoingSave: boolean
     shouldConfirmSave: boolean
+    /**
+     * The items when the ongoing save started, or as loaded since then: what
+     * differs from them at the end of the save is an edit to keep.
+     */
+    voteItemsBeforeEdits: VoteItem[]
 }
 
 const initState: VotingFormState = {
     voteItems: [],
     ongoingSave: false,
     shouldConfirmSave: false,
+    voteItemsBeforeEdits: [],
+}
+
+/**
+ * The items of the form once a save is done: the saved ones, except what was
+ * edited, added or deleted since the save started. An edit always makes a new
+ * object, so an item that is still the same object did not change.
+ */
+const mergeSavedVoteItems = (
+    { voteItems, voteItemsBeforeEdits }: VotingFormState,
+    savedVoteItems: VoteItem[]
+): VoteItem[] => {
+    if (voteItems === voteItemsBeforeEdits) {
+        return savedVoteItems
+    }
+
+    const savedById = new Map(savedVoteItems.map((item) => [item.id, item]))
+    const unchangedItems = new Set(voteItemsBeforeEdits)
+    const idsBeforeEdits = new Set(voteItemsBeforeEdits.map(({ id }) => id))
+
+    return [
+        ...voteItems.flatMap((item) => {
+            if (!unchangedItems.has(item)) {
+                return [item]
+            }
+            // Not saved: it had no name
+            return savedById.get(item.id) ?? []
+        }),
+        // Saved, but missing from the items loaded since then
+        ...savedVoteItems.filter(({ id }) => !idsBeforeEdits.has(id)),
+    ]
 }
 
 export const votingFormReducer = (
@@ -37,11 +73,14 @@ export const votingFormReducer = (
         case SELECT_PROJECT:
             // called on project switch
             return initState
-        case GET_VOTEITEMS_SUCCESS:
+        case GET_VOTEITEMS_SUCCESS: {
+            const voteItems = action.payload || []
             return {
                 ...state,
-                voteItems: action.payload || [],
+                voteItems,
+                voteItemsBeforeEdits: voteItems,
             }
+        }
         case EDIT_VOTEITEM: {
             const { payload } = action
             let shouldConfirm = state.shouldConfirmSave
@@ -133,10 +172,14 @@ export const votingFormReducer = (
                 shouldConfirmSave: false,
             }
         case SAVE_VOTEITEMS_SUCCESS:
+            if (!state.ongoingSave) {
+                // The save of the previous project: another one was selected
+                return state
+            }
             return {
                 ...state,
                 ongoingSave: false,
-                voteItems: action.payload,
+                voteItems: mergeSavedVoteItems(state, action.payload),
             }
         case SAVE_VOTEITEMS_ERROR:
             return {
@@ -147,6 +190,7 @@ export const votingFormReducer = (
             return {
                 ...state,
                 ongoingSave: true,
+                voteItemsBeforeEdits: state.voteItems,
             }
         default:
             return state

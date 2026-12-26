@@ -151,6 +151,122 @@ describe('Test voting form edition', function () {
         app.votingForm.assertVoteItem(9, data.voteItem1, VOTE_ITEM_TYPES.chip)
     })
 
+    it('Enter skips the separators, and adds an item after the last one', function () {
+        app.create(data.projectName)
+        app.votingForm.open()
+
+        app.votingForm.assertVoteItemLength(9)
+        app.votingForm.changeVoteItemType(
+            7,
+            VOTE_ITEM_TYPES.chip,
+            VOTE_ITEM_TYPES.separator
+        )
+        app.votingForm.getInput(6).type('{enter}')
+        app.votingForm.getInput(8).should('have.focus')
+
+        app.votingForm.changeVoteItemType(
+            8,
+            VOTE_ITEM_TYPES.text,
+            VOTE_ITEM_TYPES.separator
+        )
+        app.votingForm.getInput(6).type('{enter}')
+        app.votingForm.assertVoteItemLength(10)
+        app.votingForm.getInput(9).should('have.focus').type(data.voteItem1)
+        app.votingForm.assertVoteItem(9, data.voteItem1, VOTE_ITEM_TYPES.chip)
+    })
+
+    it('Changed to a separator and back, an item has no name left', function () {
+        app.create(data.projectName)
+        app.votingForm.open()
+
+        app.votingForm.assertVoteItemLength(9)
+        app.votingForm.addVoteItem(data.voteItem1)
+        app.votingForm.changeVoteItemType(
+            9,
+            VOTE_ITEM_TYPES.chip,
+            VOTE_ITEM_TYPES.separator
+        )
+        app.votingForm.assertVoteItem(9, '', VOTE_ITEM_TYPES.separator)
+        app.votingForm.changeVoteItemType(
+            9,
+            VOTE_ITEM_TYPES.separator,
+            VOTE_ITEM_TYPES.chip
+        )
+        // Saving drops the items without a name: it must not look named
+        app.votingForm.assertVoteItem(9, '', VOTE_ITEM_TYPES.chip)
+
+        app.votingForm.getInput(9).type(data.voteItem1)
+        app.votingForm.save()
+        app.votingForm.assertVoteItemLength(10)
+        app.votingForm.assertVoteItem(9, data.voteItem1, VOTE_ITEM_TYPES.chip)
+    })
+
+    it('Keep an item added while the form is saving', function () {
+        app.create(data.projectName)
+        app.votingForm.open()
+
+        app.votingForm.assertVoteItemLength(9)
+        app.votingForm.getNewItemButton().then(($newItem) => {
+            // Both in the same task: the save can't end before the second click
+            cy.contains('button', 'Save').then(($save) => {
+                $save[0].click()
+                $newItem[0].click()
+            })
+        })
+        cy.get('.MuiSnackbarContent-message').should(
+            'contain',
+            'Voting form saved'
+        )
+        app.votingForm.assertVoteItemLength(10)
+        app.votingForm.getInput(9).should('have.focus')
+    })
+
+    it('Escape cancels a drag without closing the organization', function () {
+        app.organization.newOrganization(
+            `votingformOrganization ${stringGenerator()}`
+        )
+        app.organization.openVotingForm()
+
+        app.votingForm.assertVoteItemLength(9)
+        app.votingForm.addVoteItem(data.voteItem1)
+        app.votingForm.assertVoteItemLength(10)
+
+        const assertDragCanceled = () => {
+            // The copy of the dragged item is gone
+            app.votingForm.assertVoteItemLength(10)
+            app.votingForm.assertVoteItem(
+                9,
+                data.voteItem1,
+                VOTE_ITEM_TYPES.chip
+            )
+        }
+
+        app.votingForm.getHandle(9).focus()
+        app.votingForm.pressKeyOnHandle(9, 'Space')
+        app.votingForm.assertVoteItemLength(11)
+        app.votingForm.pressKeyOnHandle(9, 'ArrowUp')
+        app.votingForm.pressKeyOnHandle(9, 'Escape')
+        assertDragCanceled()
+
+        // Safari does not give the focus to a pressed button: the key goes to
+        // the window
+        app.votingForm.pickUpVoteItem(9)
+        app.votingForm.assertVoteItemLength(11)
+        app.organization.getWindow().trigger('keydown', {
+            eventConstructor: 'KeyboardEvent',
+            key: 'Escape',
+            code: 'Escape',
+            force: true,
+            scrollBehavior: false,
+        })
+        assertDragCanceled()
+
+        // Without a drag, Escape still closes it
+        app.votingForm.pressKeyOnHandle(9, 'Escape')
+        app.organization.getWindow().should('not.exist')
+        cy.location('pathname').should('not.contain', '/org/')
+    })
+
     it('Reset voting form to default', function () {
         app.create(data.projectName)
         app.openTalks()

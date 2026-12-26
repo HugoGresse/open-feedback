@@ -155,7 +155,8 @@ export const VoteItem = ({
         >
             <Grid size={{ xs: 12, sm: 6 }} sx={{ paddingRight: '12px' }}>
                 <OFInput
-                    value={item.name}
+                    // null for a separator: React would keep the previous text
+                    value={item.name ?? ''}
                     inputRef={inputRef}
                     disabled={isSeparator}
                     autoFocus={autoFocus}
