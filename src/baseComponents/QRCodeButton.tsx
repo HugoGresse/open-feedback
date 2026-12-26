@@ -1,14 +1,14 @@
-import { useState, type FC } from 'react'
-import { IconButton, Tooltip, useTheme } from '@mui/material'
-import QrCode2Icon from '@mui/icons-material/QrCode'
+import { useEffect, useState, type FC } from 'react'
 import { QRCodeDialog } from './QRCodeDialog'
-import { darken, lighten } from '@mui/material/styles'
+import { classNames } from '../utils/classNames'
+import { IconButton } from './ui/Button.tsx'
+import { QrCodeIcon } from './ui/Icon.tsx'
+import styles from './QRCodeButton.module.css'
 
 interface QRCodeButtonProps {
     url: string
     title?: string
     tooltipTitle?: string
-    size?: 'small' | 'medium' | 'large'
     fileName?: string
     logo?: string
     eventColor?: string
@@ -18,36 +18,46 @@ export const QRCodeButton: FC<QRCodeButtonProps> = ({
     url,
     title = 'QR Code',
     tooltipTitle = 'Show QR Code',
-    size = 'medium',
     fileName = 'qr-code',
     logo,
     eventColor,
 }) => {
     const [dialogOpen, setDialogOpen] = useState(false)
-    const theme = useTheme()
+    const [isTooltipDismissed, setIsTooltipDismissed] = useState(false)
+    const allowTooltip = () => setIsTooltipDismissed(false)
 
-    const iconColor =
-        theme.palette.mode === 'dark'
-            ? lighten(theme.palette.pageBackground, 0.5)
-            : darken(theme.palette.pageBackground, 0.5)
+    useEffect(() => {
+        const dismissTooltip = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setIsTooltipDismissed(true)
+            }
+        }
+        document.addEventListener('keydown', dismissTooltip)
+        return () => document.removeEventListener('keydown', dismissTooltip)
+    }, [])
 
     return (
         <>
-            <Tooltip title={tooltipTitle}>
+            <span
+                className={classNames(
+                    styles.container,
+                    isTooltipDismissed && styles.dismissed
+                )}
+                onMouseEnter={allowTooltip}
+                onFocus={allowTooltip}
+            >
                 <IconButton
+                    className={styles.button}
                     onClick={() => setDialogOpen(true)}
-                    size={size}
-                    sx={{
-                        color: iconColor,
-                        '&:hover': {
-                            backgroundColor: theme.palette.action.hover,
-                        },
-                    }}
                     aria-label={tooltipTitle}
                 >
-                    <QrCode2Icon />
+                    <QrCodeIcon />
                 </IconButton>
-            </Tooltip>
+                {/* The name of the button already says it */}
+                <span className={styles.tooltip} aria-hidden="true">
+                    {tooltipTitle}
+                </span>
+            </span>
 
             <QRCodeDialog
                 open={dialogOpen}

@@ -1,20 +1,9 @@
-import { SpeakerItem } from './SpeakerItem.tsx'
-import { styled, Typography } from '@mui/material'
-import type { Speaker } from '../../core/models'
-
-interface SpeakerListStyleProps {
-    isSmall: boolean
-}
 import { useTranslation } from 'react-i18next'
-
-const Speakers = styled('div', {
-    shouldForwardProp: (prop) => prop !== 'isSmall',
-})<SpeakerListStyleProps>(({ isSmall }) => ({
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    maxHeight: isSmall ? 58 : 'none',
-}))
+import { SpeakerItem } from './SpeakerItem.tsx'
+import { Text } from '../../baseComponents/ui/Text.tsx'
+import { classNames } from '../../utils/classNames'
+import type { Speaker } from '../../core/models'
+import styles from './SpeakerList.module.css'
 
 const MAX_DISPLAYED_SPEAKERS = 3
 export const SIZE_SMALL = 'small'
@@ -40,15 +29,15 @@ export const SpeakerList = ({
         exceedingSpeakersCount > 1 ? t('speakers') : t('speaker')
 
     return (
-        <Speakers isSmall={isSmall}>
+        <div className={classNames(styles.speakers, isSmall && styles.small)}>
             {displayedSpeakers.map((speaker, key) => (
                 <SpeakerItem key={key} {...speaker} size={size} />
             ))}
             {exceedingSpeakersCount > 0 && (
-                <Typography sx={{ fontSize: '12px' }}>
+                <Text color="inherit" className={styles.exceeding}>
                     + {exceedingSpeakersCount} {exceedingMessage}
-                </Typography>
+                </Text>
             )}
-        </Speakers>
+        </div>
     )
 }

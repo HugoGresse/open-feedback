@@ -1,0 +1,24 @@
+.grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    box-sizing: border-box;
+    min-width: 0;
+}
+.item {
+    --span: var(--columns);
+
+    box-sizing: border-box;
+    width: calc(100% * var(--span) / 12 - (12 - var(--span)) * 16px / 12);
+    min-width: 0;
+}
+@media (min-width: 600px) {
+    .item {
+        --span: var(--tablet-columns);
+    }
+}
+@media (min-width: 900px) {
+    .item {
+        --span: var(--desktop-columns);
+    }
+}

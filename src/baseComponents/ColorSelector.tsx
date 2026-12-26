@@ -1,13 +1,8 @@
-import { useMemo, useRef, type FC, type ChangeEvent } from 'react'
-import {
-    Box,
-    ButtonGroup,
-    Button,
-    Typography,
-    Input,
-    useTheme,
-} from '@mui/material'
+import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from './ui/Button.tsx'
+import { Text } from './ui/Text.tsx'
+import styles from './ColorSelector.module.css'
 
 interface ColorSelectorProps {
     selectedColor: string
@@ -21,94 +16,54 @@ export const ColorSelector: FC<ColorSelectorProps> = ({
     eventColor = '#000000',
 }) => {
     const { t } = useTranslation()
-    const colorInputRef = useRef<HTMLInputElement>(null)
-    const theme = useTheme()
-    const colorOptions: {
-        label: string
-        color: string
-    }[] = useMemo(() => {
-        return [
-            {
-                label: t('qrCode.colorBlack'),
-                color: '#000000',
-            },
-            {
-                label: t('qrCode.colorWhite'),
-                color: '#FFFFFF',
-            },
-            {
-                label: t('qrCode.colorEvent'),
-                color: eventColor,
-            },
-        ]
-    }, [t, eventColor, selectedColor])
-
-    const handleCustomColorChange = (event: ChangeEvent<HTMLInputElement>) => {
-        onColorChange(event.target.value)
-    }
+    const colorOptions = [
+        { label: t('qrCode.colorBlack'), color: '#000000' },
+        { label: t('qrCode.colorWhite'), color: '#FFFFFF' },
+        { label: t('qrCode.colorEvent'), color: eventColor },
+    ]
 
     return (
-        <Box sx={{ display: 'flex', gap: 6, py: 2 }}>
-            <ButtonGroup
-                variant="contained"
-                orientation="vertical"
-                aria-label="QR Code color selection"
+        <div className={styles.selector}>
+            {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> can't be laid out like the group */}
+            <div
+                className={styles.options}
+                role="group"
+                aria-label={t('qrCode.colorSelection')}
             >
-                {colorOptions.map((option) => (
-                    <Button
-                        key={option.color}
-                        onClick={() => {
-                            if (option.color) {
-                                onColorChange(option.color)
-                            }
-                        }}
-                        variant={
-                            selectedColor === option.color
-                                ? 'contained'
-                                : 'text'
-                        }
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 1,
-                            borderColor: theme.palette.divider,
-                        }}
-                    >
-                        <Box
-                            sx={{
-                                width: 16,
-                                height: 16,
-                                borderRadius: '50%',
-                                bgcolor: option.color,
-                                border: 1,
-                                borderColor: 'divider',
-                            }}
-                        />
-                        <Typography
-                            variant="body2"
-                            sx={{
-                                color:
-                                    selectedColor === option.color
-                                        ? option.color
-                                        : theme.palette.text.primary,
-                            }}
+                {colorOptions.map(({ label, color }) => {
+                    const isSelected = selectedColor === color
+                    return (
+                        <Button
+                            key={label}
+                            variant={isSelected ? 'contained' : 'text'}
+                            className={styles.option}
+                            aria-pressed={isSelected}
+                            onClick={() => onColorChange(color)}
                         >
-                            {option.label}
-                        </Typography>
-                    </Button>
-                ))}
-            </ButtonGroup>
-            <Box>
-                <Input
-                    ref={colorInputRef}
+                            <span
+                                className={styles.swatch}
+                                style={{ backgroundColor: color }}
+                            />
+                            <Text
+                                variant="body2"
+                                as="span"
+                                style={isSelected ? { color } : undefined}
+                            >
+                                {label}
+                            </Text>
+                        </Button>
+                    )
+                })}
+            </div>
+            <div>
+                <input
+                    className={styles.customColor}
                     type="color"
+                    aria-label={t('qrCode.colorCustom')}
                     value={selectedColor}
-                    onChange={handleCustomColorChange}
-                    sx={{
-                        minWidth: 50,
-                    }}
+                    onChange={(event) => onColorChange(event.target.value)}
                 />
-            </Box>
-        </Box>
+            </div>
+        </div>
     )
 }

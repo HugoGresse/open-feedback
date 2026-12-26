@@ -1,0 +1,7 @@
+.votes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 8px;
+    border: 1px solid var(--of-paper-border);
+    background-color: var(--of-page);
+}

@@ -1,0 +1,27 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background-color: var(--of-page);
+}
+.content {
+    flex: 1;
+}
+.main {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+@media (min-width: 900px) {
+    .main {
+        width: 900px;
+        margin-right: auto;
+        margin-left: auto;
+    }
+}
+@media (max-width: 1199.95px) {
+    .main {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+}

@@ -1,0 +1,79 @@
+.light,
+.dark {
+    --of-primary: rgb(255 86 49);
+    --of-primary-dark: #a95543;
+    --of-primary-contrast: rgb(255 255 255 / 87%);
+    --of-secondary: #3673ff;
+    --of-secondary-dark: #2550b2;
+}
+
+.light {
+    --of-text-primary: #212121;
+    --of-text-secondary: #757575;
+    --of-text-dimmed: #757575;
+
+    --of-page: #fff;
+    --of-header-shadow: #b3b3b3;
+    --of-header-hover: #ccc;
+    --of-search-bar: #f5f5f5;
+    --of-placeholder-opacity: 0.42;
+    --of-input-line: rgb(0 0 0 / 42%);
+
+    --of-paper: #ededed;
+    --of-paper-border: #e0e0e0;
+    --of-paper-overlay: none;
+    --of-dialog-overlay: none;
+    --of-divider: rgb(0 0 0 / 12%);
+
+    --of-card: #fafafa;
+    --of-card-hover: #ededed;
+    --of-avatar: #bdbdbd;
+    --of-avatar-text: #fafafa;
+
+    --of-vote-border: #e0e0e0;
+    --of-vote-hover: #dcdcdc;
+    --of-vote-title: #212121;
+    --of-vote-title-shadow: #fafafa;
+
+    --of-icon-button: #7f7f7f;
+    --of-action-hover: rgb(0 0 0 / 4%);
+    --of-hover-opacity: 4%;
+    --of-snackbar: #313131;
+    --of-snackbar-text: #fff;
+}
+
+.dark {
+    --of-text-primary: #fafafa;
+    --of-text-secondary: rgb(255 255 255 / 70%);
+    --of-text-dimmed: #bdbdbd;
+
+    --of-page: #303030;
+    --of-header-shadow: #000;
+    --of-header-hover: #262626;
+    --of-search-bar: #595959;
+    --of-placeholder-opacity: 0.5;
+    --of-input-line: rgb(255 255 255 / 70%);
+
+    --of-paper: #595959;
+    --of-paper-border: #757575;
+    /* Surfaces get lighter as they get closer. */
+    --of-paper-overlay: linear-gradient(rgb(255 255 255 / 5.1%) 0 100%);
+    --of-dialog-overlay: linear-gradient(rgb(255 255 255 / 5.1%) 0 100%);
+    --of-divider: rgb(255 255 255 / 12%);
+
+    --of-card: #303030;
+    --of-card-hover: #595959;
+    --of-avatar: #757575;
+    --of-avatar-text: #303030;
+
+    --of-vote-border: #bdbdbd;
+    --of-vote-hover: #646464;
+    --of-vote-title: #bdbdbd;
+    --of-vote-title-shadow: #424242;
+
+    --of-icon-button: #979797;
+    --of-action-hover: rgb(255 255 255 / 8%);
+    --of-hover-opacity: 8%;
+    --of-snackbar: #fbfbfb;
+    --of-snackbar-text: rgb(0 0 0 / 87%);
+}

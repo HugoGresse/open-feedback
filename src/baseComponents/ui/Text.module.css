@@ -1,0 +1,89 @@
+:where(.text) {
+    margin: 0;
+    font-family: Roboto, Helvetica, Arial, sans-serif;
+    font-weight: 400;
+}
+
+:where(.primary) {
+    color: var(--of-text-primary, #212121);
+}
+:where(.secondary) {
+    color: var(--of-text-secondary, #757575);
+}
+:where(.inherit) {
+    color: inherit;
+}
+
+:where(.h1) {
+    font-size: 1.25rem;
+    line-height: 1.167;
+    letter-spacing: -0.01562em;
+}
+:where(.h2) {
+    font-size: 1.25rem;
+    line-height: 1.2;
+    letter-spacing: -0.00833em;
+}
+:where(.h3) {
+    font-size: 1.125rem;
+    line-height: 1.167;
+    letter-spacing: 0;
+}
+:where(.h4) {
+    font-size: 1.5625rem;
+    line-height: 1.235;
+    letter-spacing: 0.00735em;
+}
+:where(.h6) {
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.6;
+    letter-spacing: 0.0075em;
+}
+:where(.body1) {
+    font-size: 1rem;
+    line-height: 1.5;
+    letter-spacing: 0.00938em;
+}
+:where(.body2) {
+    font-size: 0.875rem;
+    line-height: 1.43;
+    letter-spacing: 0.01071em;
+}
+
+@media (min-width: 600px) {
+    :where(.h1) {
+        font-size: 1.2853rem;
+    }
+    :where(.h2) {
+        font-size: 1.4583rem;
+    }
+    :where(.h3) {
+        font-size: 1.2853rem;
+    }
+    :where(.h4) {
+        font-size: 1.8219rem;
+    }
+    :where(.h6) {
+        font-size: 1.25rem;
+    }
+}
+@media (min-width: 900px) {
+    :where(.h1) {
+        font-size: 1.4996rem;
+    }
+    :where(.h4) {
+        font-size: 2.0243rem;
+    }
+}
+@media (min-width: 1200px) {
+    :where(.h1, .h2) {
+        font-size: 1.5rem;
+    }
+    :where(.h3) {
+        font-size: 1.25rem;
+    }
+    :where(.h4) {
+        font-size: 2.125rem;
+    }
+}

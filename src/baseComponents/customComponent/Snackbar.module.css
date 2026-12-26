@@ -1,0 +1,71 @@
+.position {
+    position: fixed;
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    z-index: 1400;
+    display: flex;
+    align-items: center;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+}
+.snackbar {
+    display: flex;
+    flex-grow: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 6px 16px;
+    border-radius: 4px;
+    background-color: var(--of-snackbar, #313131);
+    box-shadow:
+        0 3px 5px -1px rgb(0 0 0 / 20%),
+        0 6px 10px 0 rgb(0 0 0 / 14%),
+        0 1px 18px 0 rgb(0 0 0 / 12%);
+    color: var(--of-snackbar-text, #fff);
+    animation: snackbar-appear 225ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.message {
+    padding: 8px 0;
+}
+.actions {
+    display: flex;
+    align-items: center;
+    margin-right: -8px;
+    margin-left: auto;
+    padding-left: 16px;
+}
+.action {
+    padding: 4px 5px;
+    font-size: 0.8125rem;
+}
+
+@media (min-width: 600px) {
+    .position {
+        right: auto;
+        bottom: 24px;
+        left: 24px;
+    }
+    .snackbar {
+        flex-grow: 0;
+        min-width: 320px;
+        box-sizing: border-box;
+    }
+}
+
+@keyframes snackbar-appear {
+    from {
+        opacity: 0;
+        transform: scale(0.75, 0.5625);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .snackbar {
+        animation: none;
+    }
+}

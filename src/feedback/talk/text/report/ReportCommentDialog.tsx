@@ -1,11 +1,8 @@
 import { useId, useState } from 'react'
-import Button from '@mui/material/Button'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogContentText from '@mui/material/DialogContentText'
-import DialogTitle from '@mui/material/DialogTitle'
 import { useTranslation } from 'react-i18next'
+import { Button } from '../../../../baseComponents/ui/Button.tsx'
+import { Dialog } from '../../../../baseComponents/ui/Dialog.tsx'
+import { Text } from '../../../../baseComponents/ui/Text.tsx'
 import {
     type CommentIds,
     type ReportOutcome,
@@ -47,7 +44,7 @@ export const ReportCommentDialog = ({
     text,
 }: ReportCommentDialogProps) => {
     const { t } = useTranslation()
-    const id = useId()
+    const messageId = useId()
     // By comment, and kept while closed: the user finds the result of a report
     // they left, even after they opened another comment
     const [steps, setSteps] = useState<Partial<Record<string, ReportStep>>>({})
@@ -73,43 +70,40 @@ export const ReportCommentDialog = ({
         <Dialog
             open={open}
             onClose={onClose}
-            aria-labelledby={`${id}-title`}
-            aria-describedby={`${id}-message`}
-            maxWidth="xs"
-            slotProps={{ transition: { onExited: forgetFailure } }}
-        >
-            <DialogTitle id={`${id}-title`}>{t('comment.report')}</DialogTitle>
-            <DialogContent>
-                <DialogContentText
-                    id={`${id}-message`}
-                    aria-live="polite"
-                    color="textPrimary"
-                >
-                    {t(MESSAGE_KEYS[step])}
-                </DialogContentText>
-            </DialogContent>
-            <DialogActions>
-                <Button color="inherit" onClick={onClose}>
-                    {/* A report being sent can't be cancelled */}
-                    {t(
-                        canSend ? 'comment.reportCancel' : 'comment.reportClose'
-                    )}
-                </Button>
-                {(canSend || step === 'sending') && (
-                    <Button
-                        variant="contained"
-                        color="secondary"
-                        loading={step === 'sending'}
-                        onClick={sendReport}
-                    >
+            onClosed={forgetFailure}
+            size="small"
+            title={t('comment.report')}
+            describedBy={messageId}
+            actions={
+                <>
+                    <Button color="inherit" onClick={onClose}>
+                        {/* A report being sent can't be cancelled */}
                         {t(
-                            step === 'failed'
-                                ? 'comment.reportRetry'
-                                : 'comment.reportConfirm'
+                            canSend
+                                ? 'comment.reportCancel'
+                                : 'comment.reportClose'
                         )}
                     </Button>
-                )}
-            </DialogActions>
+                    {(canSend || step === 'sending') && (
+                        <Button
+                            variant="contained"
+                            color="secondary"
+                            loading={step === 'sending'}
+                            onClick={sendReport}
+                        >
+                            {t(
+                                step === 'failed'
+                                    ? 'comment.reportRetry'
+                                    : 'comment.reportConfirm'
+                            )}
+                        </Button>
+                    )}
+                </>
+            }
+        >
+            <Text id={messageId} aria-live="polite">
+                {t(MESSAGE_KEYS[step])}
+            </Text>
         </Dialog>
     )
 }

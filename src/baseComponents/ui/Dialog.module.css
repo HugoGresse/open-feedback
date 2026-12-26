@@ -1,0 +1,109 @@
+.dialog {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1300;
+    box-sizing: border-box;
+    width: calc(100% - 64px);
+    max-width: 600px;
+    height: fit-content;
+    max-height: calc(100% - 64px);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 4px;
+    background-color: var(--of-paper, #ededed);
+    background-image: var(--of-dialog-overlay, none);
+    box-shadow:
+        0 11px 15px -7px rgb(0 0 0 / 20%),
+        0 24px 38px 3px rgb(0 0 0 / 14%),
+        0 9px 46px 8px rgb(0 0 0 / 12%);
+    /* The border of the dialog in the high contrast modes */
+    outline: 1px solid transparent;
+    color: var(--of-text-primary, #212121);
+    text-align: start;
+}
+.small {
+    width: fit-content;
+    max-width: min(444px, calc(100% - 64px));
+}
+.dialog:not([open]) {
+    display: none;
+}
+.dialog[open] {
+    display: flex;
+    animation: dialog-appear 225ms cubic-bezier(0, 0, 0.2, 1);
+}
+.dialog::backdrop {
+    background-color: rgb(0 0 0 / 50%);
+}
+.dialog[open]::backdrop {
+    animation: backdrop-appear 225ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* The way out: `display` and `overlay` (the top layer) change at the end. A
+   browser without discrete transitions hides the dialog at once. */
+.dialog,
+.dialog::backdrop {
+    transition-duration: 195ms;
+    transition-property: opacity, transform, display, overlay;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+    transition-behavior: allow-discrete;
+}
+.dialog:not([open]),
+.dialog:not([open])::backdrop {
+    opacity: 0;
+    pointer-events: none;
+}
+.dialog:not([open]) {
+    transform: scale(0.96);
+}
+
+.paper {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    outline: 0;
+}
+.title {
+    flex: 0 0 auto;
+    padding: 16px 24px;
+}
+.content {
+    flex: 1 1 auto;
+    padding: 0 24px 20px;
+    overflow-y: auto;
+}
+.actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 8px;
+}
+
+@keyframes dialog-appear {
+    from {
+        opacity: 0;
+        transform: translateY(24px) scale(0.96);
+    }
+}
+@keyframes backdrop-appear {
+    from {
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dialog,
+    .dialog[open],
+    .dialog::backdrop,
+    .dialog[open]::backdrop {
+        animation: none;
+        transition: none;
+    }
+}

@@ -101,6 +101,28 @@
                     }
                 }
             }
+        },
+        {
+            // The app of the voters stays light: no Material UI. The build
+            // checks what they load too (config/feedbackWithoutMui.ts).
+            "includes": ["src/feedback/**", "src/baseComponents/ui/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "patterns": [
+                                    {
+                                        "group": ["@mui/**", "@emotion/**"],
+                                        "message": "The feedback app has no Material UI: use src/baseComponents/ui."
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
         }
     ]
 }

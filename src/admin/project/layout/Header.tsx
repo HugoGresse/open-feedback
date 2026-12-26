@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from 'react'
 import { COLORS } from '../../../constants/colors'
 import { useAppDispatch, useAppSelector } from '../../../store'
-import { createTheme, Grid } from '@mui/material'
+import { createTheme, Grid, useTheme } from '@mui/material'
 import {
     ThemeProvider,
     StyledEngineProvider,
@@ -36,6 +36,7 @@ import { getProjects } from '../core/actions/getProjects'
 import { getOrganizations } from '../../organization/core/actions/getOrganizations'
 import { getSelectedOrganizationSelector } from '../../organization/core/organizationSelectors'
 import { QRCodeDialog } from '../../../baseComponents/QRCodeDialog'
+import { plainThemeVariables } from '../../baseComponents/plainThemeVariables'
 import QrCodeIcon from '@mui/icons-material/QrCode'
 import type { DrawerToggleHandler } from './ProjectLayout.tsx'
 
@@ -131,6 +132,7 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
     }
 
     // Was <Hidden mdUp>: the drawer toggle only shows below md
+    const theme = useTheme()
     const isMdUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), {
         noSsr: true,
     })
@@ -292,6 +294,7 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                 <QRCodeDialog
                     open={qrCodeDialogOpen}
                     onClose={() => setQRCodeDialogOpen(false)}
+                    style={plainThemeVariables(theme)}
                     title={selectedProject.name}
                     value={`${window.location.origin}/${selectedProjectId}`}
                     fileName={

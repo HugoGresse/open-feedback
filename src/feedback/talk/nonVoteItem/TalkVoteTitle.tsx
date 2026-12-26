@@ -1,5 +1,5 @@
-import Grid from '@mui/material/Grid'
-import Typography from '@mui/material/Typography'
+import { GridItem } from '../../layout/Grid.tsx'
+import { Text } from '../../../baseComponents/ui/Text.tsx'
 import type { VoteItem } from '../../../core/models'
 
 interface TalkVoteTitleProps {
@@ -8,10 +8,10 @@ interface TalkVoteTitleProps {
 
 export const TalkVoteTitle = ({ voteItem }: TalkVoteTitleProps) => {
     return (
-        <Grid size={12} data-testid="VoteItem">
-            <Typography variant="h4" color="textPrimary" component="h3">
+        <GridItem data-testid="VoteItem">
+            <Text variant="h4" as="h3">
                 {voteItem.name}
-            </Typography>
-        </Grid>
+            </Text>
+        </GridItem>
     )
 }

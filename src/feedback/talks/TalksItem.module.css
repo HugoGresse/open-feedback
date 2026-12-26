@@ -1,0 +1,32 @@
+.item {
+    margin: -1px;
+}
+.card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    height: 150px;
+    padding: 16px;
+    border: 1px solid #e0e0e0;
+    background-color: var(--of-card);
+    background-image: var(--of-paper-overlay);
+    color: var(--of-text-secondary);
+    font-size: 17px;
+    text-align: center;
+    transition: all 200ms ease-out;
+}
+.card:hover {
+    background-color: var(--of-card-hover);
+}
+.voted {
+    opacity: 0.5;
+}
+.title {
+    display: -webkit-box;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: break-word;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}

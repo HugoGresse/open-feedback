@@ -1,14 +1,16 @@
-import { lazy, Suspense, type FC } from 'react'
-import Dialog from '@mui/material/Dialog'
-import DialogContent from '@mui/material/DialogContent'
-import DialogActions from '@mui/material/DialogActions'
-import DialogTitle from '@mui/material/DialogTitle'
-import { CircularProgress, Box, Button } from '@mui/material'
+import { type CSSProperties, lazy, Suspense, type FC } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from './ui/Button.tsx'
+import { Dialog } from './ui/Dialog.tsx'
+import { Spinner } from './ui/Loader.tsx'
+import styles from './QRCodeDialog.module.css'
 
 const QRCode = lazy(() =>
     import('./QRCode').then((module) => ({ default: module.QRCode }))
 )
+
+const withHash = (color: string) =>
+    color.startsWith('#') ? color : `#${color}`
 
 interface QRCodeDialogProps {
     open: boolean
@@ -19,6 +21,8 @@ interface QRCodeDialogProps {
     size?: number
     fileName?: string
     logo?: string
+    /** Where to set the `--of-*` variables, outside of the feedback app. */
+    style?: CSSProperties
 }
 
 export const QRCodeDialog: FC<QRCodeDialogProps> = ({
@@ -30,6 +34,7 @@ export const QRCodeDialog: FC<QRCodeDialogProps> = ({
     fileName = 'qr-code',
     size = 300,
     logo,
+    style,
 }) => {
     const { t } = useTranslation()
 
@@ -37,71 +42,28 @@ export const QRCodeDialog: FC<QRCodeDialogProps> = ({
         <Dialog
             open={open}
             onClose={onClose}
-            aria-labelledby="qr-code-dialog-title"
-            maxWidth="sm"
-            fullWidth
-        >
-            <DialogTitle
-                id="qr-code-dialog-title"
-                sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                }}
-            >
-                {title}
-            </DialogTitle>
-            <DialogContent>
-                <Box
-                    sx={{
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        minHeight: size,
-                        borderRadius: 1,
-                        padding: 2,
-                    }}
-                >
-                    {open && (
-                        <Suspense
-                            fallback={
-                                <Box
-                                    sx={{
-                                        display: 'flex',
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                        width: size,
-                                        height: size,
-                                    }}
-                                >
-                                    <CircularProgress />
-                                </Box>
-                            }
-                        >
-                            <QRCode
-                                data={value}
-                                size={size}
-                                eventColor={
-                                    eventColor
-                                        ? eventColor.startsWith('#')
-                                            ? eventColor
-                                            : `#${eventColor}`
-                                        : undefined
-                                }
-                                className="qr-code-dialog-qr"
-                                showDownload
-                                downloadFileName={fileName}
-                                logo={logo}
-                            />
-                        </Suspense>
-                    )}
-                </Box>
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={onClose} variant="text" color="primary">
+            title={title}
+            style={style}
+            actions={
+                <Button color="inherit" onClick={onClose}>
                     {t('qrCode.close')}
                 </Button>
-            </DialogActions>
+            }
+        >
+            <div className={styles.content} style={{ minHeight: size }}>
+                <Suspense fallback={<Spinner label={t('common.loading')} />}>
+                    <QRCode
+                        data={value}
+                        size={size}
+                        eventColor={
+                            eventColor ? withHash(eventColor) : undefined
+                        }
+                        showDownload
+                        downloadFileName={fileName}
+                        logo={logo}
+                    />
+                </Suspense>
+            </div>
         </Dialog>
     )
 }

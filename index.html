@@ -47,10 +47,10 @@
     <link rel="dns-prefetch" href="https://securetoken.googleapis.com">
     <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com">
 
-    <!-- The base style of every page, and the loader of #root (below): MUI's
-         CircularProgress in plain CSS. The bundled stylesheet only holds the
-         Roboto @font-face rules: it does not block the first paint
-         (vite.config.ts). -->
+    <!-- The base style of every page, and the loader of #root (below). The
+         build adds the style of the feedback app inline as well, and the
+         Roboto @font-face rules in a stylesheet that does not block the first
+         paint (config/feedbackStylesheet.ts). -->
     <style>
         body {
             margin: 0;
@@ -105,8 +105,8 @@
                 stroke-dashoffset: -15px;
             }
             100% {
-                stroke-dasharray: 100px, 200px;
-                stroke-dashoffset: -125px;
+                stroke-dasharray: 1px, 200px;
+                stroke-dashoffset: -126px;
             }
         }
     </style>

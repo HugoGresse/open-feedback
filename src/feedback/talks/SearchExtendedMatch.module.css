@@ -1,0 +1,10 @@
+.match {
+    margin-top: 32px;
+    padding: 16px;
+    border-radius: 4px;
+    background-color: var(--of-search-bar);
+}
+.talks {
+    transform: scale(0.9);
+    transform-origin: calc(50% - 8px) calc(50% - 8px);
+}

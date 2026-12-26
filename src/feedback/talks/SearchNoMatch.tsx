@@ -1,5 +1,5 @@
 import { useAppSelector } from '../../store'
-import Typography from '@mui/material/Typography'
+import { Text } from '../../baseComponents/ui/Text.tsx'
 import { useTranslation } from 'react-i18next'
 import {
     formatEventDateTime,
@@ -35,9 +35,9 @@ export const SearchNoMatch = ({ otherMatch }: SearchNoMatchProps) => {
             : ''
 
     return (
-        <Typography color="textPrimary">
+        <Text>
             {t(otherMatch ? 'searchNoMatch' : 'searchNoMatchAtAll')}{' '}
             {day && `${day}.`}
-        </Typography>
+        </Text>
     )
 }

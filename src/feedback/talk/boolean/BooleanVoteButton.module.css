@@ -1,0 +1,13 @@
+.title,
+.result {
+    z-index: 2;
+    text-shadow: 0 0 6px var(--of-vote-title-shadow);
+}
+.title {
+    color: var(--of-vote-title);
+}
+.result {
+    position: absolute;
+    bottom: 5px;
+    font-size: 14px;
+}

@@ -1,0 +1,11 @@
+/* :where() has no specificity: the class of a caller always wins, whatever
+   the order of the stylesheets. Same in every module of this folder. */
+:where(.icon) {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    font-size: 1.5rem;
+    fill: currentcolor;
+    user-select: none;
+}

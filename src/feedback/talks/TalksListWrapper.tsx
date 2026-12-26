@@ -12,7 +12,7 @@ import {
     getTalksAsArraySelector,
 } from '../../core/talks/talksSelectors'
 import { Error } from '../../baseComponents/customComponent/Error.tsx'
-import { LoaderMatchParent } from '../../baseComponents/customComponent/LoaderMatchParent.tsx'
+import { Loader } from '../../baseComponents/ui/Loader.tsx'
 import { TalksDateMenu } from './TalksDateMenu.tsx'
 import { TalksList } from './TalksList.tsx'
 import { getSpeakers } from '../../core/speakers/speakerActions'
@@ -79,7 +79,7 @@ export const TalksListWrapper = () => {
         talkIsLoading &&
         (!currentTalksByTrack || currentTalksByTrack.length < 1)
     )
-        return <LoaderMatchParent />
+        return <Loader />
 
     const noMatch = !talkIsLoading && currentTalksByTrack.length === 0
 
@@ -94,9 +94,14 @@ export const TalksListWrapper = () => {
                 />
             )}
 
-            {noMatch && (
-                <SearchNoMatch otherMatch={extendedSearchTalks.length > 0} />
-            )}
+            {/* Always there: screen readers only announce what changes in it */}
+            <div role="status">
+                {noMatch && (
+                    <SearchNoMatch
+                        otherMatch={extendedSearchTalks.length > 0}
+                    />
+                )}
+            </div>
 
             {filter && (
                 <SearchExtendedMatch

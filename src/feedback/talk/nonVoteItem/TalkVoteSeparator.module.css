@@ -1,0 +1,5 @@
+.separator {
+    margin-top: 16px;
+    margin-bottom: 16px;
+    border-color: var(--of-divider);
+}

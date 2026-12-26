@@ -1,0 +1,28 @@
+/* Outside of every theme: the blue of the Material UI default one. */
+.error {
+    --of-primary: #1976d2;
+
+    margin: 32px;
+}
+.reload {
+    background-color: #1976d2;
+    color: #fff;
+}
+.reload:active {
+    background-color: #1565c0;
+}
+.reload:focus-visible {
+    outline-color: #1565c0;
+}
+.report {
+    border: 1px solid rgb(25 118 210 / 50%);
+    color: rgb(0 0 0 / 87%);
+}
+@media (hover: hover) {
+    .reload:hover {
+        background-color: #1565c0;
+    }
+    .report:hover {
+        background-color: #d0e0f2;
+    }
+}

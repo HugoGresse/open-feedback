@@ -7,8 +7,8 @@
     "scripts": {
         "start": "vite",
         "start:prod": "vite --mode production",
-        "start:local": "firebase emulators:start --import=./cypress/fixtures/firebase-emulators-data --only firestore,auth,functions,storage & npm run start",
-        "start:local:back": "firebase emulators:start --import=./cypress/fixtures/firebase-emulators-data --only firestore,auth,functions,storage",
+        "start:local": "npm run start:local:back & npm run start",
+        "start:local:back": "firebase emulators:start --project \"${VITE_PROJECT_ID:-open-feedback-42}\" --import=./cypress/fixtures/firebase-emulators-data --only firestore,auth,functions,storage",
         "build": "vite build",
         "build:dev": "vite build --mode development",
         "size": "vite build --manifest --outDir build/size --emptyOutDir && node .github/scripts/bundleSize.ts build/size",

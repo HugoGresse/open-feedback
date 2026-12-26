@@ -1,0 +1,54 @@
+.container {
+    position: relative;
+    display: flex;
+}
+.button {
+    color: var(--of-icon-button);
+}
+.tooltip {
+    position: absolute;
+    top: calc(100% + 14px);
+    right: 50%;
+    z-index: 2;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background-color: rgb(97 97 97 / 92%);
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: normal;
+    white-space: nowrap;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(50%);
+    transition: opacity 200ms 100ms;
+}
+/* The way from the button to the tooltip */
+.tooltip::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 14px;
+    content: '';
+}
+.button:focus-visible + .tooltip {
+    visibility: visible;
+    opacity: 1;
+}
+@media (hover: hover) {
+    .container:hover .tooltip {
+        visibility: visible;
+        opacity: 1;
+    }
+}
+.container.dismissed .tooltip {
+    visibility: hidden;
+}
+/* The button is too close to the edge of the screen for a centered one */
+@media (max-width: 960px) {
+    .tooltip {
+        right: -14px;
+        transform: none;
+    }
+}

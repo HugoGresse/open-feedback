@@ -1,0 +1,54 @@
+.loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.appearDelayed {
+    opacity: 0;
+    animation: appear-delayed 1s 500ms forwards;
+}
+
+/* The loader of index.html. */
+.spinner {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    color: var(--of-primary, rgb(255 86 49));
+    animation: spinner-rotate 1.4s linear infinite;
+}
+.spinner svg {
+    display: block;
+}
+.spinner circle {
+    stroke: currentcolor;
+    stroke-dasharray: 80px, 200px;
+    animation: spinner-dash 1.4s ease-in-out infinite;
+}
+
+@keyframes appear-delayed {
+    to {
+        opacity: 1;
+    }
+}
+@keyframes spinner-rotate {
+    100% {
+        transform: rotate(360deg);
+    }
+}
+@keyframes spinner-dash {
+    0% {
+        stroke-dasharray: 1px, 200px;
+        stroke-dashoffset: 0;
+    }
+    50% {
+        stroke-dasharray: 100px, 200px;
+        stroke-dashoffset: -15px;
+    }
+    100% {
+        stroke-dasharray: 1px, 200px;
+        stroke-dashoffset: -126px;
+    }
+}

@@ -4,13 +4,11 @@ import { AppLayout } from './AppLayout.tsx'
 import { TalksListWrapper } from './talks/TalksListWrapper.tsx'
 import { I18nextProvider } from 'react-i18next'
 import { i18n } from './translations/i18n'
-import { useMediaQuery } from '@mui/material'
-import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles'
 import { ErrorBoundary } from '../baseComponents/customComponent/ErrorBoundary.tsx'
 import { ALERT_REACT_CATCHED_ERROR_FEEDBACK } from '../utils/alerting/alerts'
-import { useQuery } from '../utils/useQuery'
-import { feedbackThemes } from './feedbackTheme'
-import { LoaderMatchParent } from '../baseComponents/customComponent/LoaderMatchParent.tsx'
+import { FeedbackTheme } from './FeedbackTheme.tsx'
+import { useColorScheme } from './useColorScheme'
+import { Loader } from '../baseComponents/ui/Loader.tsx'
 import { loadOnce } from '../utils/loadOnce'
 import { useAppSelector } from '../store'
 import { getProjectSelector } from './project/projectSelectors'
@@ -26,17 +24,7 @@ const Talk = lazy(() =>
 )
 
 export const FeedbackApp = () => {
-    const forceColorScheme = useQuery().get('forceColorScheme')
-    let prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)')
-    if (forceColorScheme) {
-        if (forceColorScheme === 'light') {
-            prefersDarkMode = false
-        } else if (forceColorScheme === 'dark') {
-            prefersDarkMode = true
-        }
-    }
-
-    const theme = feedbackThemes[prefersDarkMode ? 'dark' : 'light']
+    const colorScheme = useColorScheme()
 
     // Fetch the talk page before it renders: right away for a talk opened
     // directly (AppLayout renders it only once the project is loaded), else
@@ -54,29 +42,27 @@ export const FeedbackApp = () => {
     return (
         <ErrorBoundary errorToReport={ALERT_REACT_CATCHED_ERROR_FEEDBACK}>
             <I18nextProvider i18n={i18n}>
-                <StyledEngineProvider injectFirst>
-                    <ThemeProvider theme={theme}>
-                        <Switch>
-                            <Route path="/:projectId/">
-                                <AppLayout>
-                                    <TalksListWrapper />
-                                </AppLayout>
-                            </Route>
-                            <Route path="/:projectId/:date">
-                                <AppLayout>
-                                    <TalksListWrapper />
-                                </AppLayout>
-                            </Route>
-                            <Route path="/:projectId/:date/:talkId">
-                                <AppLayout>
-                                    <Suspense fallback={<LoaderMatchParent />}>
-                                        <Talk />
-                                    </Suspense>
-                                </AppLayout>
-                            </Route>
-                        </Switch>
-                    </ThemeProvider>
-                </StyledEngineProvider>
+                <FeedbackTheme colorScheme={colorScheme}>
+                    <Switch>
+                        <Route path="/:projectId/">
+                            <AppLayout>
+                                <TalksListWrapper />
+                            </AppLayout>
+                        </Route>
+                        <Route path="/:projectId/:date">
+                            <AppLayout>
+                                <TalksListWrapper />
+                            </AppLayout>
+                        </Route>
+                        <Route path="/:projectId/:date/:talkId">
+                            <AppLayout>
+                                <Suspense fallback={<Loader />}>
+                                    <Talk />
+                                </Suspense>
+                            </AppLayout>
+                        </Route>
+                    </Switch>
+                </FeedbackTheme>
             </I18nextProvider>
         </ErrorBoundary>
     )

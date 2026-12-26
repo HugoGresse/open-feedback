@@ -1,6 +1,7 @@
-import FlagIcon from '@mui/icons-material/OutlinedFlag'
-import IconButton from '@mui/material/IconButton'
 import { useTranslation } from 'react-i18next'
+import { IconButton } from '../../../../baseComponents/ui/Button.tsx'
+import { FlagIcon } from '../../../../baseComponents/ui/Icon.tsx'
+import styles from './ReportCommentButton.module.css'
 
 interface ReportCommentButtonProps {
     onClick: () => void
@@ -16,15 +17,14 @@ export const ReportCommentButton = ({
 
     return (
         <IconButton
-            size="small"
+            className={styles.button}
             aria-label={t('comment.report')}
             title={t('comment.report')}
             aria-describedby={describedBy}
             aria-haspopup="dialog"
             onClick={onClick}
-            sx={{ color: 'textDimmed' }}
         >
-            <FlagIcon fontSize="small" />
+            <FlagIcon />
         </IconButton>
     )
 }

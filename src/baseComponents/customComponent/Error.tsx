@@ -1,8 +1,8 @@
-import ErrorIcon from '@mui/icons-material/Error'
-import { Button } from '@mui/material'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
+import { Button } from '../ui/Button.tsx'
+import { ErrorIcon } from '../ui/Icon.tsx'
+import { Text } from '../ui/Text.tsx'
+import styles from './Error.module.css'
 
 interface ErrorProps {
     error?: ReactNode
@@ -17,40 +17,29 @@ export const Error = ({ error, errorDetail }: ErrorProps) => {
     )}`
 
     return (
-        <Box
-            sx={{
-                maxWidth: '100%',
-                textAlign: 'center',
-                display: 'flex',
-                alignItems: 'center',
-                height: '100vh',
-                justifyContent: 'center',
-                flexDirection: 'column',
-            }}
-        >
+        <div className={styles.error}>
             <ErrorIcon />
             <p>
                 <b>{error}</b>
             </p>
             <p>Error:</p>
-            <Typography sx={{ fontFamily: 'monospace' }}>
+            <Text color="inherit" className={styles.detail}>
                 {errorDetail}
-            </Typography>
+            </Text>
             <Button
                 variant="contained"
-                color="primary"
-                sx={{ marginTop: '30px' }}
+                className={styles.button}
                 onClick={() => window.location.reload()}
             >
                 Reload the page
             </Button>
             <Button
                 variant="contained"
-                sx={{ marginTop: '30px' }}
+                className={styles.button}
                 href={reportString}
             >
                 Report
             </Button>
-        </Box>
+        </div>
     )
 }

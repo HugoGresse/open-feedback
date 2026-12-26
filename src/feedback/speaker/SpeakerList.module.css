@@ -1,0 +1,11 @@
+.speakers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.small {
+    max-height: 58px;
+}
+.exceeding {
+    font-size: 12px;
+}

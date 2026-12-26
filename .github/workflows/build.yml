@@ -79,7 +79,7 @@ jobs:
               shell: bash
               run: |
                   npx vite build --manifest --outDir build/size --emptyOutDir > /dev/null
-                  node .github/scripts/bundleSize.ts --budget=feedback:315 '--budget=feedback talk:365' build/size | tee -a "$GITHUB_STEP_SUMMARY"
+                  node .github/scripts/bundleSize.ts --budget=feedback:255 '--budget=feedback talk:268' build/size | tee -a "$GITHUB_STEP_SUMMARY"
             # scripts/ is never deployed, but Dependabot bumps its packages.
             - name: scripts npm install (ci)
               working-directory: ./scripts

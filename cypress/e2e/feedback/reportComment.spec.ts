@@ -31,14 +31,14 @@ const stubReport = (statusCode: number, body: object, delay = 0) =>
 const unavailable = { error: { status: 'UNAVAILABLE', message: 'Down' } }
 
 const inDialog = (selector: string, text: string) =>
-    cy.contains(`[role=dialog] ${selector}`, text)
+    cy.contains(`dialog[open] ${selector}`, text)
 
 const clickReport = (comment: string) =>
     cy.contains('.comments li', comment).find(reportButton).click()
 
 const closeDialog = (button: 'Cancel' | 'Close') => {
     inDialog('button', button).click()
-    cy.get('[role=dialog]').should('not.exist')
+    cy.get('dialog[open]').should('not.exist')
 }
 
 describe('Report a comment', () => {
@@ -75,7 +75,7 @@ describe('Report a comment', () => {
     it('sends the ids of the comment once confirmed', () => {
         stubReport(200, { result: { status: 'sent' } })
         // Its texts are transparent while it opens
-        cy.get('.MuiDialog-container').should('have.css', 'opacity', '1')
+        cy.get('dialog[open]').should('have.css', 'opacity', '1')
         cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
         inDialog('button', 'Report').click()
 
@@ -120,7 +120,7 @@ describe('Report a comment', () => {
             stubReport(200, { result: { status } })
             inDialog('button', 'Report').click()
             inDialog('p', message)
-            cy.contains('[role=dialog] button', 'Try again').should('not.exist')
+            cy.contains('dialog[open] button', 'Try again').should('not.exist')
         })
     }
 

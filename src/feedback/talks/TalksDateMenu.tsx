@@ -5,18 +5,11 @@ import {
     getProjectSelectedDateSelector,
     isFullDatesDisplayedSelector,
 } from '../project/projectSelectors'
-import { styled } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { TALK_NO_DATE } from '../../core/talks/talksUtils'
 import { TalkDateMenuItem, TalkDateMenuItemBlank } from './TalkDateMenuItem.tsx'
-import usePagination from '@mui/material/usePagination'
-
-const Menu = styled('ul')({
-    display: 'flex',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    marginBottom: 16,
-})
+import { getDateMenuItems } from './dateMenuItems'
+import styles from './TalksDateMenu.module.css'
 
 export const TalksDateMenu = () => {
     const { t } = useTranslation()
@@ -24,51 +17,30 @@ export const TalksDateMenu = () => {
     const selectedDate = useAppSelector(getProjectSelectedDateSelector)
     const currentProjectId = useAppSelector(getProjectIdSelector)
     const displayFullDates = useAppSelector(isFullDatesDisplayedSelector)
-    const { items } = usePagination({
-        count: talksDates.length,
-        page: talksDates.indexOf(selectedDate) + 1,
-        boundaryCount: 2,
-        hideNextButton: true,
-        hidePrevButton: true,
-    })
 
     if (talksDates.length === 1 && talksDates.includes(TALK_NO_DATE)) {
         return ''
     }
 
     return (
-        <>
-            <Menu>
-                {items.map(({ page, type, selected }, index) => {
-                    let children = null
-                    // page is null on ellipsis items, coerced to 0 as before typing
-                    const pageFixed = (page ?? 0) - 1
-
-                    if (type === 'start-ellipsis' || type === 'end-ellipsis') {
-                        children = (
-                            <TalkDateMenuItemBlank key="...">
-                                …
-                            </TalkDateMenuItemBlank>
-                        )
-                    } else if (type === 'page') {
-                        const date = talksDates[pageFixed]
-                        children = (
-                            <TalkDateMenuItem
-                                key={date}
-                                date={date}
-                                url={`/${currentProjectId}/${
-                                    date === TALK_NO_DATE ? '' : date
-                                }`}
-                                noDateLabel={t('talks.menuNoDate')}
-                                isSelected={selected}
-                                displayFullDates={displayFullDates}
-                            />
-                        )
-                    }
-
-                    return <li key={index}>{children}</li>
-                })}
-            </Menu>
-        </>
+        <ul className={styles.menu}>
+            {getDateMenuItems(talksDates, selectedDate).map((date, index) => (
+                <li key={index}>
+                    {date === null ? (
+                        <TalkDateMenuItemBlank>…</TalkDateMenuItemBlank>
+                    ) : (
+                        <TalkDateMenuItem
+                            date={date}
+                            url={`/${currentProjectId}/${
+                                date === TALK_NO_DATE ? '' : date
+                            }`}
+                            noDateLabel={t('talks.menuNoDate')}
+                            isSelected={date === selectedDate}
+                            displayFullDates={displayFullDates}
+                        />
+                    )}
+                </li>
+            ))}
+        </ul>
     )
 }

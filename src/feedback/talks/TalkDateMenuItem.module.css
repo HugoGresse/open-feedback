@@ -1,0 +1,22 @@
+.date {
+    border-bottom: 2px solid var(--of-page);
+    color: var(--of-text-secondary);
+    transition: all 120ms ease-in-out;
+}
+.selected {
+    border-bottom-color: var(--of-primary);
+    color: var(--of-text-primary);
+}
+.date:hover {
+    color: var(--of-primary);
+}
+.link {
+    display: block;
+    padding: 10px;
+    color: inherit;
+}
+.blank {
+    padding: 10px;
+    font-size: 25px;
+    line-height: 0.6em;
+}

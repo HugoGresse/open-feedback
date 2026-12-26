@@ -10,7 +10,7 @@ import {
     isProjectNotFoundSelector,
 } from './project/projectSelectors'
 import { Error } from '../baseComponents/customComponent/Error.tsx'
-import { LoaderMatchParent } from '../baseComponents/customComponent/LoaderMatchParent.tsx'
+import { Loader } from '../baseComponents/ui/Loader.tsx'
 import { getLoginErrorSelector, isLoggedSelector } from './auth/authSelectors'
 import { Footer } from './layout/Footer.tsx'
 import { getTalksDatesSelector } from '../core/talks/talksSelectors'
@@ -21,31 +21,13 @@ import { getVotes } from './vote/voteActions'
 import { useTranslation } from 'react-i18next'
 import { TALK_NO_DATE } from '../core/talks/talksUtils'
 import { Header } from './layout/Header.tsx'
-import { styled, useTheme } from '@mui/material'
-import Box from '@mui/material/Box'
-
-const Layout = styled('main')(({ theme }) => ({
-    marginLeft: 0,
-    marginRight: 0,
-    width: '100%',
-    boxSizing: 'border-box',
-    [theme.breakpoints.up(900)]: {
-        width: 900,
-        marginLeft: 'auto',
-        marginRight: 'auto',
-    },
-    [theme.breakpoints.down('lg')]: {
-        paddingLeft: theme.spacing(2),
-        paddingRight: theme.spacing(2),
-    },
-}))
+import styles from './AppLayout.module.css'
 
 interface AppLayoutProps {
     children?: ReactNode
 }
 
 export const AppLayout = ({ children }: AppLayoutProps) => {
-    const theme = useTheme()
     const dispatch = useAppDispatch()
     const navigate = useNavigate()
     const routerParams = useParams()
@@ -124,26 +106,19 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         )
     } else {
         return (
-            <Box
-                sx={{
-                    bgcolor: theme.palette.pageBackground,
-                    minHeight: '100vh',
-                    display: 'flex',
-                    flexDirection: 'column',
-                }}
-            >
+            <div className={styles.page}>
                 {project ? (
-                    <Box sx={{ flex: 1 }}>
+                    <div className={styles.content}>
                         <Header project={project} />
 
-                        <Layout> {children}</Layout>
-                    </Box>
+                        <main className={styles.main}>{children}</main>
+                    </div>
                 ) : (
                     // Where index.html shows its loader, until the project loads
-                    <LoaderMatchParent height="90vh" appearDelayed={false} />
+                    <Loader height="90vh" appearDelayed={false} />
                 )}
                 <Footer />
-            </Box>
+            </div>
         )
     }
 }
