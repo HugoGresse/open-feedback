@@ -97,6 +97,29 @@ describe('incrementVoteAggregate', () => {
         )
         expect(firestoreDb.collection).not.toHaveBeenCalled()
     })
+    it('logs a malformed vote instead of failing', async () => {
+        const error = vi.spyOn(console, 'error').mockReturnValue(undefined)
+        vi.mocked(writeTalkComments).mockImplementationOnce(() => {
+            throw new Error('not a valid path')
+        })
+        const vote = new Vote('1', {
+            projectId: 'p1',
+            talkId: 's1',
+            voteItemId: 'vi1',
+            userId: 'u1',
+            voteType: VOTE_TYPE_TEXT_PLUS,
+            voteId: 'a//b',
+            status: VOTE_STATUS_ACTIVE,
+            createdAt: {},
+            updatedAt: {},
+        })
+
+        await expect(
+            incrementVoteAggregate(getMockedFirestore(), vote)
+        ).resolves.toEqual(new Error('not a valid path'))
+        expect(error).toHaveBeenCalledOnce()
+        error.mockRestore()
+    })
     it('successfully add text to vote aggregate for a new voteItemId & talk', () => {
         const input: VoteData = {
             projectId: 'p1',

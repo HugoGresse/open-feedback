@@ -44,6 +44,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         const project = () => db.collection('projects').doc('event')
         const setPrivate = (privateComments: boolean) =>
             project().set({ privateComments }, { merge: true })
+        const removeSetting = () => project().set({ name: 'no setting' })
         const read = async (collection: string, talkId = 'talk') =>
             (await project().collection(collection).doc(talkId).get()).data()
         const readPublic = (talkId?: string) => read('sessionVotes', talkId)
@@ -87,16 +88,74 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         })
 
         describe('aggregation', () => {
-            it('writes the comments with the counts when they are public', async () => {
-                await setPrivate(false)
-                await castVote('c1', { text: 'hello' })
-                await castVote('b1', { voteItemId: 'bool' })
-
-                expect(await readPublic()).toEqual({
-                    text: { c1: comment('hello') },
-                    bool: 1,
+            describe.each([
+                { name: 'never set', setPublic: removeSetting },
+                { name: 'off', setPublic: () => setPrivate(false) },
+            ])('with the setting $name', ({ setPublic }) => {
+                beforeEach(async () => {
+                    await setPublic()
                 })
-                expect(await readPrivate()).toBeUndefined()
+
+                it('writes the comments with the counts', async () => {
+                    await castVote('c1', { text: 'hello' })
+                    await castVote('b1', { voteItemId: 'bool' })
+                    await castVote('b2', { voteItemId: 'bool' })
+                    await aggregate('b2', {
+                        voteItemId: 'bool',
+                        status: VOTE_STATUS_DELETED,
+                    })
+                    await upVote('c1')
+                    await castVote('c1', { text: 'edited' })
+                    await castVote('c2', { text: 'bye' })
+                    await castVote('c2', {
+                        text: 'bye',
+                        status: VOTE_STATUS_DELETED,
+                    })
+
+                    expect(await readPublic()).toEqual({
+                        text: { c1: comment('edited', 2), c2: {} },
+                        bool: 1,
+                    })
+                    expect(await readPrivate()).toBeUndefined()
+                })
+
+                it('follows the current comment when the events come late', async () => {
+                    await castVote('c1', { text: 'edited' })
+                    await aggregate('c1', { text: 'first version' })
+                    expect((await readPublic())?.text).toEqual({
+                        c1: comment('edited'),
+                    })
+
+                    await castVote('c1', {
+                        text: 'edited',
+                        status: VOTE_STATUS_DELETED,
+                    })
+                    await aggregate('c1', { text: 'edited' })
+                    expect((await readPublic())?.text).toEqual({ c1: {} })
+                })
+
+                it('ignores an up-vote of a comment being deleted', async () => {
+                    await castVote('c1', { text: 'hello' })
+                    await saveVote('c1', {
+                        text: 'hello',
+                        status: VOTE_STATUS_DELETED,
+                    })
+                    await upVote('c1')
+
+                    expect((await readPublic())?.text).toEqual({
+                        c1: comment('hello'),
+                    })
+                })
+
+                it('writes nothing for the votes of a reset event', async () => {
+                    await aggregate('c1', { text: 'late' })
+                    await aggregate('up-c1', {
+                        voteType: VOTE_TYPE_TEXT_PLUS,
+                        voteId: 'c1',
+                    })
+
+                    expect(await readPublic()).toBeUndefined()
+                })
             })
 
             it('keeps the comments out of the public document when they are private', async () => {
@@ -117,7 +176,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 })
             })
 
-            it('reads the private votes only once the event had the setting', async () => {
+            it('saves the read of the private votes when the setting was never set', async () => {
                 const get = vi.spyOn(DocumentReference.prototype, 'get')
                 const readCollections = async (id: string) => {
                     get.mockClear()
@@ -127,18 +186,19 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                     )
                 }
 
-                await project().set({ name: 'never private' })
-                expect(await readCollections('c1')).toEqual(['sessionVotes'])
+                await removeSetting()
+                expect(await readCollections('c1')).toEqual([
+                    'sessionVotes',
+                    'privateSessionVotes',
+                    'sessionVotes',
+                ])
+                expect(await readCollections('c2')).toEqual(['sessionVotes'])
                 await setPrivate(false)
-                expect(await readCollections('c2')).toEqual([
+                expect(await readCollections('c3')).toEqual([
                     'privateSessionVotes',
                     'sessionVotes',
                 ])
                 get.mockRestore()
-
-                expect(await readPublic()).toEqual({
-                    text: { c1: comment('hello'), c2: comment('hello') },
-                })
             })
 
             it('does not write the comments of a deleted event', async () => {
@@ -146,47 +206,6 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
 
                 expect(await readPublic()).toBeUndefined()
                 expect(await readPrivate()).toBeUndefined()
-            })
-
-            it('follows the current comment when the events come late', async () => {
-                await setPrivate(false)
-                await castVote('c1', { text: 'edited' })
-                await aggregate('c1', { text: 'first version' })
-                expect((await readPublic())?.text).toEqual({
-                    c1: comment('edited'),
-                })
-
-                await castVote('c1', {
-                    text: 'edited',
-                    status: VOTE_STATUS_DELETED,
-                })
-                await aggregate('c1', { text: 'edited' })
-                expect((await readPublic())?.text).toEqual({ c1: {} })
-            })
-
-            it('ignores an up-vote of a comment being deleted', async () => {
-                await setPrivate(false)
-                await castVote('c1', { text: 'hello' })
-                await saveVote('c1', {
-                    text: 'hello',
-                    status: VOTE_STATUS_DELETED,
-                })
-                await upVote('c1')
-
-                expect((await readPublic())?.text).toEqual({
-                    c1: comment('hello'),
-                })
-            })
-
-            it('writes nothing for the votes of a reset event', async () => {
-                await setPrivate(false)
-                await aggregate('c1', { text: 'late' })
-                await aggregate('up-c1', {
-                    voteType: VOTE_TYPE_TEXT_PLUS,
-                    voteId: 'c1',
-                })
-
-                expect(await readPublic()).toBeUndefined()
             })
         })
 
@@ -233,15 +252,44 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 expect(await readPrivate()).toBeUndefined()
             })
 
-            it('brings back the comments when the setting is deleted by hand', async () => {
-                await setPrivate(true)
-                await moveProjectComments(db, 'event')
-                await project().set({ name: 'without the setting' })
-                await moveProjectComments(db, 'event')
+            it.each([
+                { name: 'no vote', vote: undefined, c1: comments.text.c1 },
+                {
+                    name: 'the comment deleted',
+                    vote: () =>
+                        castVote('c1', {
+                            text: 'hello',
+                            status: VOTE_STATUS_DELETED,
+                        }),
+                    c1: {},
+                },
+                {
+                    name: 'the comment edited',
+                    vote: () => castVote('c1', { text: 'edited' }),
+                    c1: comment('edited', 4),
+                },
+                {
+                    name: 'an up-vote',
+                    vote: () => upVote('c1'),
+                    c1: comment('hello', 5),
+                },
+            ])(
+                'brings back the comments when the setting is removed by hand, with $name before the move',
+                async ({ vote, c1 }) => {
+                    await setPrivate(true)
+                    await moveProjectComments(db, 'event')
+                    await removeSetting()
+                    await vote?.()
+                    await moveProjectComments(db, 'event')
 
-                expect(await readPublic()).toEqual({ bool: 3, ...comments })
-                expect(await readPrivate()).toBeUndefined()
-            })
+                    expect(await readPublic()).toEqual({
+                        bool: 3,
+                        ...comments,
+                        text: { ...comments.text, c1 },
+                    })
+                    expect(await readPrivate()).toBeUndefined()
+                }
+            )
 
             it('moves the comments of more talks than one batch', async () => {
                 const ids = Array.from({ length: 45 }, (_, i) => `talk-${i}`)

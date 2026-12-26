@@ -28,7 +28,7 @@ export const SimpleDialog = ({
     confirmLoading,
 }: SimpleDialogProps) => {
     return (
-        <Dialog onClose={onClose} open={open} aria-labelledby={title}>
+        <Dialog onClose={onClose} open={open}>
             <DialogTitle>{title}</DialogTitle>
             <DialogContent>{children}</DialogContent>
             <DialogActions>

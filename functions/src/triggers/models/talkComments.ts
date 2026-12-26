@@ -37,6 +37,10 @@ export const getComments = (
         })
     )
 
+export const hasComments = (
+    aggregatedVote: AggregatedVote | undefined
+): boolean => Object.keys(getComments(aggregatedVote)).length > 0
+
 export const mergeComments = (
     aggregatedVote: AggregatedVote | undefined,
     comments: CommentsByVoteItem

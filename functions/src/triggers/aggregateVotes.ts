@@ -74,7 +74,7 @@ export const getVoteUpdates = (before: Vote, after: Vote): Vote[] => {
     return []
 }
 
-export const incrementVoteAggregate = (
+export const incrementVoteAggregate = async (
     firestoreDb: FirebaseFirestore.Firestore,
     vote: Vote
 ) => {
@@ -84,26 +84,23 @@ export const incrementVoteAggregate = (
     }
 
     const { projectId, talkId } = vote.voteData
-    if (vote.isTextVoteItem()) {
-        return writeTalkComments(
-            firestoreDb,
-            projectId,
-            String(talkId),
-            vote
-        ).catch((err) => {
-            console.error('Error aggregating a comment', err)
-            return err
-        })
+    try {
+        if (vote.isTextVoteItem()) {
+            return await writeTalkComments(
+                firestoreDb,
+                projectId,
+                String(talkId),
+                vote
+            )
+        }
+        return await firestoreDb
+            .collection('projects')
+            .doc(projectId)
+            .collection(PUBLIC_VOTES_COLLECTION)
+            .doc(String(talkId))
+            .set(vote.getVoteItemIncrementAggregation(), { merge: true })
+    } catch (err) {
+        console.error('Error aggregating a vote', err)
+        return err
     }
-
-    return firestoreDb
-        .collection('projects')
-        .doc(projectId)
-        .collection(PUBLIC_VOTES_COLLECTION)
-        .doc(String(talkId))
-        .set(vote.getVoteItemIncrementAggregation(), { merge: true })
-        .catch((err) => {
-            console.error('Error aggregating a vote', err)
-            return err
-        })
 }

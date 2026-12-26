@@ -3,8 +3,6 @@ import {
     GET_TALK_VOTES_ERROR,
     GET_TALK_VOTES_SUCCESS,
 } from './dashboardActionTypes'
-import { fireStoreMainInstance } from '../../../firebase.ts'
-import { collection, getDocs } from 'firebase/firestore'
 import { getSelectedProjectIdSelector } from '../core/projectSelectors'
 import type { AppThunk } from '../../../store'
 import { fetchProjectTalkVotes } from '../votes/talkVotes'

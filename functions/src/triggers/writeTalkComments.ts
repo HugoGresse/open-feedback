@@ -3,6 +3,7 @@ import type { AggregatedVote } from './models/AggregatedVote'
 import {
     getComments,
     getTextVoteItemIds,
+    hasComments,
     mergeComments,
     PRIVATE_VOTES_COLLECTION,
     PUBLIC_VOTES_COLLECTION,
@@ -56,12 +57,17 @@ export const writeTalkComments = (
             ? [privateRef, publicRef]
             : [publicRef, privateRef]
 
-        // The source first: once it has no comments, they are all in the target.
-        // Votes skip it on an event which never had the setting: a read less.
+        // The comments of a talk are never in both documents: without the
+        // setting, one comment in the target saves votes the read of the source
         const isNeverSwitched = privateComments === undefined
-        const sourceVotes =
-            vote && isNeverSwitched ? undefined : (await source.get()).data()
-        let targetVotes: AggregatedVote | undefined
+        let targetVotes: AggregatedVote | undefined =
+            vote && isNeverSwitched ? (await target.get()).data() : undefined
+        const isTargetUpToDate = hasComments(targetVotes)
+
+        // The source first: once it has no comments, they are all in the target
+        const sourceVotes = isTargetUpToDate
+            ? undefined
+            : (await source.get()).data()
         if (getTextVoteItemIds(sourceVotes).length > 0) {
             const [targetDoc, sourceDoc] = await transaction.getAll(
                 target,
@@ -69,7 +75,7 @@ export const writeTalkComments = (
             )
             const comments = getComments(sourceDoc.data())
             targetVotes = mergeComments(targetDoc.data(), comments)
-            if (Object.keys(comments).length > 0) {
+            if (hasComments(comments)) {
                 transaction.set(target, comments, { merge: true })
             }
             const movedItemIds = getTextVoteItemIds(sourceDoc.data())
@@ -84,7 +90,7 @@ export const writeTalkComments = (
                     { merge: true }
                 )
             }
-        } else if (vote) {
+        } else if (vote && !isTargetUpToDate) {
             targetVotes = (await target.get()).data()
         }
 

@@ -28,6 +28,21 @@ const getTalkVotesCollections = async (projectId: string): Promise<string[]> =>
         ? [PUBLIC_VOTES]
         : [PRIVATE_VOTES, PUBLIC_VOTES]
 
+/** In one batch: the comments may be moving from one to the other. */
+const deleteTalkVotes = (
+    projectId: string,
+    talkId: string,
+    collections: string[]
+): Promise<void> => {
+    const batch = writeBatch(fireStoreMainInstance)
+    for (const name of collections) {
+        batch.delete(
+            doc(fireStoreMainInstance, `projects/${projectId}/${name}`, talkId)
+        )
+    }
+    return batch.commit()
+}
+
 export const resetProjectVotes =
     (
         projectId: string,
@@ -82,20 +97,18 @@ export const resetProjectVotes =
         // Read again: the setting may have been switched in the meantime
         const talkVotesCollections = await getTalkVotesCollections(projectId)
         for (const id of talkIds) {
-            // Together: the comments may be moving from one to the other
-            const batch = writeBatch(fireStoreMainInstance)
-            for (const name of talkVotesCollections) {
-                batch.delete(
-                    doc(
-                        fireStoreMainInstance,
-                        `projects/${projectId}/${name}`,
-                        id
-                    )
-                )
-            }
-            await batch.commit()
+            await deleteTalkVotes(projectId, id, talkVotesCollections)
             deleteCount += 1
             progressUpdates(totalCount, deleteCount)
+        }
+
+        // The setting may have been used for the first time during that loop,
+        // which did not delete the private votes
+        const lastCollections = await getTalkVotesCollections(projectId)
+        if (lastCollections.length > talkVotesCollections.length) {
+            for (const id of talkIds) {
+                await deleteTalkVotes(projectId, id, lastCollections)
+            }
         }
 
         // Again: it may have been computed from the votes not deleted yet.

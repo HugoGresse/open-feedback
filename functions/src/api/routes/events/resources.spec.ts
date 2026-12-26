@@ -62,7 +62,7 @@ describe.each(['talks', 'speakers'] as const)('%s API', (kind) => {
         db = new FakeFirestore(
             { projects: [structuredClone(project)] },
             // @ts-expect-error: the typings omit the supported mutable option.
-            { mutable: true }
+            { mutable: true, simulateQueryFilters: true }
         )
         const { OrganizationDao } = await import('../../dao/OrganizationDao')
         const { ProjectDao } = await import('../../dao/ProjectDao')

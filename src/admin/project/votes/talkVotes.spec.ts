@@ -27,7 +27,10 @@ vi.mock('firebase/firestore', () => {
                     id: docPath.split('/').pop(),
                     data: () => data,
                 }))
-            return read(collectionPath, { docs })
+            return read(collectionPath, {
+                docs,
+                metadata: { fromCache: false },
+            })
         },
     }
 })
@@ -59,6 +62,11 @@ describe('mergeTalkVotes', () => {
             bool: 2,
             ...comments,
         })
+    })
+
+    it('keeps the comments of a vote item which also has a count', () => {
+        expect(mergeTalkVotes({ text: 2 }, comments)).toEqual(comments)
+        expect(mergeTalkVotes(comments, { text: 2 })).toEqual(comments)
     })
 
     it('counts once a comment read in both documents during a switch', () => {
@@ -110,6 +118,37 @@ describe('fetching the votes', () => {
             ...comments,
         })
     })
+
+    it.each([
+        { before: undefined, after: true, from: PUBLIC, to: PRIVATE },
+        { before: false, after: true, from: PUBLIC, to: PRIVATE },
+        { before: true, after: false, from: PRIVATE, to: PUBLIC },
+    ])(
+        'finds the comments of an event switched from $before to $after after its setting is read',
+        async ({ before, after, from, to }) => {
+            const startSwitch = () => {
+                store.docs = {
+                    [PROJECT]: { privateComments: before },
+                    [`${from}/t1`]: comments,
+                }
+                store.reads = []
+                // Moved before the read of the collection it leaves
+                store.afterRead = () => {
+                    if (store.reads.length === (before === undefined ? 1 : 2)) {
+                        store.docs = {
+                            [PROJECT]: { privateComments: after },
+                            [`${to}/t1`]: comments,
+                        }
+                    }
+                }
+            }
+
+            startSwitch()
+            expect(await fetchProjectTalkVotes('p1')).toEqual({ t1: comments })
+            startSwitch()
+            expect(await fetchTalkVotes('p1', 't1')).toEqual(comments)
+        }
+    )
 
     it.each([
         { privateComments: true, from: PUBLIC, to: PRIVATE },

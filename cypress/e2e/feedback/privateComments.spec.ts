@@ -19,6 +19,9 @@ const notice = 'Only the event organizers will read your comment.'
 
 const setPrivateComments = (privateComments: boolean) =>
     updateTestProject({ privateComments: { booleanValue: privateComments } })
+// As the event of the fixtures, and most events
+const removePrivateComments = () =>
+    updateTestProject({ privateComments: undefined })
 
 const waitForPrivateComments = (
     description: string,
@@ -39,7 +42,7 @@ describe('Private comments', () => {
     const feedback = new FeedbackApp()
 
     after(() => {
-        setPrivateComments(false)
+        removePrivateComments()
         waitForSettledTalkVotes(talkId, [booleanVoteItemId], [textVoteItemId])
     })
 
@@ -48,7 +51,7 @@ describe('Private comments', () => {
         const editedComment = `${comment} edited`
         const privateComment = `private ${stringGenerator()}`
 
-        setPrivateComments(false)
+        removePrivateComments()
         waitForSettledTalkVotes(talkId, [booleanVoteItemId], [textVoteItemId])
         feedback.open(talkUrl, { clearUserSession: true })
         cy.contains(notice).should('not.exist')

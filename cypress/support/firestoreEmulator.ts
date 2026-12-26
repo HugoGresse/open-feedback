@@ -285,10 +285,12 @@ const toFieldPath = (field: string) =>
         : `\`${field.replaceAll('\\', '\\\\').replaceAll('`', '\\`')}\``
 
 /**
- * Changes fields of the test project document. Fails if it doesn't exist,
+ * Changes fields of the test project document, `undefined` removes one. Fails if it doesn't exist,
  * for instance on the wrong Firebase project, instead of creating it.
  */
-export const updateTestProject = (fields: Record<string, FirestoreValue>) =>
+export const updateTestProject = (
+    fields: Record<string, FirestoreValue | undefined>
+) =>
     cy.request({
         method: 'PATCH',
         url: `${testProjectUrl()}?${[

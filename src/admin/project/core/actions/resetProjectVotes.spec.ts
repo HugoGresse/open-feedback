@@ -120,6 +120,35 @@ describe('resetProjectVotes', () => {
             ])
         })
 
+        it.each([
+            { name: 'private', isPrivateAtTheEnd: true, to: PRIVATE },
+            {
+                name: 'private, then public',
+                isPrivateAtTheEnd: false,
+                to: PUBLIC,
+            },
+        ])(
+            'deletes the comments made $name for the first time while the talks are deleted',
+            async ({ isPrivateAtTheEnd, to }) => {
+                store.docs[`${PUBLIC}/t2`] = { text: {} }
+                store.onDelete = ([path]) => {
+                    if (path === `${PUBLIC}/t2`) {
+                        store.docs[PROJECT] = {
+                            privateComments: isPrivateAtTheEnd,
+                        }
+                        store.docs[`${to}/t2`] = { text: {} }
+                    }
+                }
+
+                await reset()
+
+                expect(Object.keys(store.docs)).toEqual([
+                    PROJECT,
+                    `${PROJECT}/talks/t1`,
+                ])
+            }
+        )
+
         it('deletes the comments made public', async () => {
             store.docs[PROJECT] = { privateComments: true }
             store.docs[`${PRIVATE}/t2`] = { text: {} }

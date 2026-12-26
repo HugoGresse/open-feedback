@@ -492,6 +492,7 @@
         "hideDialogDescription": "Hiding the vote will prevent everyone except the OpenFeedback member to see the vote. The user will still be able to update it but it will not be visible again until you decide to.",
         "unhideDialogTitle": "Unhidding a vote",
         "unhideDialogDescription": "Unhiding the vote so it will be visible publicly.",
+        "unhideDialogDescriptionPrivate": "Unhide the vote so that the event organizers read it with the other comments. The comments of this event are private.",
         "unhideDialogConfirm": "Unhide the vote",
         "hideVoteFail": "Failed to hide the vote, ",
         "unhideVoteFail": "Failed to unhide the vote, ",
