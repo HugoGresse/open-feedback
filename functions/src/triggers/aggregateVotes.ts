@@ -96,24 +96,14 @@ export const incrementVoteAggregate = (
         })
     }
 
-    const talkVoteDb = firestoreDb
+    return firestoreDb
         .collection('projects')
         .doc(projectId)
         .collection(PUBLIC_VOTES_COLLECTION)
         .doc(String(talkId))
-
-    return talkVoteDb
-        .get()
-        .then((snapshot) => {
-            const aggregatedVote = snapshot.data()
-
-            return talkVoteDb.set(
-                vote.getVoteItemIncrementAggregation(aggregatedVote),
-                { merge: true }
-            )
-        })
+        .set(vote.getVoteItemIncrementAggregation(), { merge: true })
         .catch((err) => {
-            console.log('Error getting documents talk', err)
+            console.error('Error aggregating a vote', err)
             return err
         })
 }

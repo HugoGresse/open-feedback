@@ -50,13 +50,17 @@ export const writeTalkComments = (
         if (!project.exists) {
             return
         }
-        const isPrivate = Boolean(project.data()?.privateComments)
+        const { privateComments } = project.data() ?? {}
+        const isPrivate = Boolean(privateComments)
         const [target, source] = isPrivate
             ? [privateRef, publicRef]
             : [publicRef, privateRef]
 
-        // The source first: once it has no comments, they are all in the target
-        const sourceVotes = (await source.get()).data()
+        // The source first: once it has no comments, they are all in the target.
+        // Votes skip it on an event which never had the setting: a read less.
+        const isNeverSwitched = privateComments === undefined
+        const sourceVotes =
+            vote && isNeverSwitched ? undefined : (await source.get()).data()
         let targetVotes: AggregatedVote | undefined
         if (getTextVoteItemIds(sourceVotes).length > 0) {
             const [targetDoc, sourceDoc] = await transaction.getAll(

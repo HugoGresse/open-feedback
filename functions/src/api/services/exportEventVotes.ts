@@ -95,20 +95,29 @@ export const buildEventVotesExport = async (
         (project.voteItems || []).map((item) => [item.id, item])
     )
 
+    const event = db.collection('projects').doc(project.id)
+    // Read after the download above, during which it may have been switched. An
+    // event which never had the setting has no private votes to read.
+    const hasPrivateVotes =
+        (await event.get()).data()?.privateComments !== undefined
+
     // Fetch every session's votes concurrently; sequential awaits would be slow
     // and risk route timeouts on events with many sessions. Promise.all keeps
     // the original session order.
     return Promise.all(
         sessions.map(async (session) => {
-            const event = db.collection('projects').doc(project.id)
-            // One read: the comments may be moving from one to the other
+            const collections = hasPrivateVotes
+                ? [PUBLIC_VOTES_COLLECTION, PRIVATE_VOTES_COLLECTION]
+                : [PUBLIC_VOTES_COLLECTION]
+            // Read together: the comments may be moving from one to the other
             const [publicVotes, privateVotes] = await db.getAll(
-                event.collection(PUBLIC_VOTES_COLLECTION).doc(session.id),
-                event.collection(PRIVATE_VOTES_COLLECTION).doc(session.id)
+                ...collections.map((name) =>
+                    event.collection(name).doc(session.id)
+                )
             )
             const sessionVotes = mergeComments(
                 publicVotes.data(),
-                getComments(privateVotes.data())
+                getComments(privateVotes?.data())
             )
 
             const speakersName = (session.speakers || [])

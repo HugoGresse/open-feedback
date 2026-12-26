@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mockFirebaseAdminApp } from '../../../testUtils/firestoreMock'
-import { mockWhere } from 'firestore-vitest/mocks/firestore'
+import { mockGetAll, mockWhere } from 'firestore-vitest/mocks/firestore'
 
 // Event (project) doc as stored in Firestore, with the public-data URL and the
 // vote items + a seeded sessionVotes subcollection.
@@ -148,6 +148,8 @@ describe('/events/:projectId/votes', () => {
         // Count-type votes serialize as JSON numbers, not strings.
         expect(typeof body.sessions[0].Score).toBe('number')
         expect(typeof body.sessions[0].Quality).toBe('string')
+        // No second read per talk on an event which never had private comments
+        expect(mockGetAll.mock.calls).toEqual([[expect.anything()]])
     })
 
     it.each([
@@ -163,6 +165,23 @@ describe('/events/:projectId/votes', () => {
         })
 
         expect(response.statusCode).toBe(200)
+        expect(JSON.parse(response.body).sessions[0]).toEqual(expectedRow)
+        expect(mockGetAll.mock.calls).toEqual([
+            [expect.anything(), expect.anything()],
+        ])
+    })
+
+    it('exports the comments made private while the event data downloads', async () => {
+        // The key resolves to the event as it was before the switch
+        const { privateComments: _omit, ...beforeSwitch } = privateProject
+        mockKeyResolves('projects', beforeSwitch)
+
+        const response = await fastify.inject({
+            method: 'GET',
+            url: '/events/proj_private/votes',
+            headers: { 'x-api-key': 'ofproj_test-key' },
+        })
+
         expect(JSON.parse(response.body).sessions[0]).toEqual(expectedRow)
     })
 

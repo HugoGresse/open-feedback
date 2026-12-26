@@ -1,5 +1,9 @@
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
-import { getFirestore, Timestamp } from 'firebase-admin/firestore'
+import {
+    DocumentReference,
+    getFirestore,
+    Timestamp,
+} from 'firebase-admin/firestore'
 import {
     afterAll,
     beforeAll,
@@ -113,6 +117,30 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 })
             })
 
+            it('reads the private votes only once the event had the setting', async () => {
+                const get = vi.spyOn(DocumentReference.prototype, 'get')
+                const readCollections = async (id: string) => {
+                    get.mockClear()
+                    await castVote(id, { text: 'hello' })
+                    return get.mock.contexts.map(
+                        (ref) => (ref as DocumentReference).parent.id
+                    )
+                }
+
+                await project().set({ name: 'never private' })
+                expect(await readCollections('c1')).toEqual(['sessionVotes'])
+                await setPrivate(false)
+                expect(await readCollections('c2')).toEqual([
+                    'privateSessionVotes',
+                    'sessionVotes',
+                ])
+                get.mockRestore()
+
+                expect(await readPublic()).toEqual({
+                    text: { c1: comment('hello'), c2: comment('hello') },
+                })
+            })
+
             it('does not write the comments of a deleted event', async () => {
                 await castVote('c1', { text: 'late' })
 
@@ -199,6 +227,16 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
 
                 await setPrivate(false)
                 await moveProjectComments(db, 'event')
+                await moveProjectComments(db, 'event')
+
+                expect(await readPublic()).toEqual({ bool: 3, ...comments })
+                expect(await readPrivate()).toBeUndefined()
+            })
+
+            it('brings back the comments when the setting is deleted by hand', async () => {
+                await setPrivate(true)
+                await moveProjectComments(db, 'event')
+                await project().set({ name: 'without the setting' })
                 await moveProjectComments(db, 'event')
 
                 expect(await readPublic()).toEqual({ bool: 3, ...comments })

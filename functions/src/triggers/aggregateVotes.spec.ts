@@ -19,17 +19,13 @@ vi.mock('./writeTalkComments', () => ({
     writeTalkComments: vi.fn(() => Promise.resolve()),
 }))
 
-const getMockedFirestore = (docData: Record<string, unknown>) =>
+// Without get: counting a vote needs no read
+const getMockedFirestore = () =>
     ({
         collection: vi.fn(() => ({
             doc: vi.fn(() => ({
                 collection: vi.fn(() => ({
                     doc: vi.fn(() => ({
-                        get: () =>
-                            Promise.resolve({
-                                data: () => docData,
-                                exists: true,
-                            }),
                         set: (data: Record<string, unknown>) => {
                             return Promise.resolve(data)
                         },
@@ -41,7 +37,7 @@ const getMockedFirestore = (docData: Record<string, unknown>) =>
 
 describe('incrementVoteAggregate', () => {
     // Boolean vote
-    it('successfully increment by one a never voted voteItemId & talk', async () => {
+    it('counts a vote', async () => {
         const input: VoteData = {
             projectId: 'p1',
             talkId: 's1',
@@ -52,12 +48,12 @@ describe('incrementVoteAggregate', () => {
             updatedAt: {},
         }
         const result = await incrementVoteAggregate(
-            getMockedFirestore({}),
+            getMockedFirestore(),
             new Vote('1', input)
         )
         expect(result).toEqual({ [input.voteItemId]: FieldValue.increment(1) })
     })
-    it('successfully decrement by one a never voted voteItemId & talk', async () => {
+    it('removes a deleted vote from the count', async () => {
         const input: VoteData = {
             projectId: 'p1',
             talkId: 's1',
@@ -68,43 +64,7 @@ describe('incrementVoteAggregate', () => {
             updatedAt: {},
         }
         const result = await incrementVoteAggregate(
-            getMockedFirestore({}),
-            new Vote('1', input)
-        )
-        expect(result).toEqual({ [input.voteItemId]: FieldValue.increment(-1) })
-    })
-    it('successfully increment by one an already voted talk & voteItemId', async () => {
-        const input: VoteData = {
-            projectId: 'p1',
-            talkId: 's1',
-            voteItemId: 'vi1',
-            userId: 'u1',
-            status: VOTE_STATUS_ACTIVE,
-            createdAt: {},
-            updatedAt: {},
-        }
-        const result = await incrementVoteAggregate(
-            getMockedFirestore({
-                [input.voteItemId]: 3,
-            }),
-            new Vote('1', input)
-        )
-        expect(result).toEqual({ [input.voteItemId]: FieldValue.increment(1) })
-    })
-    it('successfully decrement by one an already voted talk & voteItemId', async () => {
-        const input: VoteData = {
-            projectId: 'p1',
-            talkId: 's1',
-            voteItemId: 'vi1',
-            userId: 'u1',
-            status: VOTE_STATUS_DELETED,
-            createdAt: {},
-            updatedAt: {},
-        }
-        const result = await incrementVoteAggregate(
-            getMockedFirestore({
-                [input.voteItemId]: 3,
-            }),
+            getMockedFirestore(),
             new Vote('1', input)
         )
         expect(result).toEqual({ [input.voteItemId]: FieldValue.increment(-1) })
@@ -116,7 +76,7 @@ describe('incrementVoteAggregate', () => {
         ['a deleted comment', { text: 'toto1', status: VOTE_STATUS_DELETED }],
         ['an up-vote', { voteType: VOTE_TYPE_TEXT_PLUS, voteId: 't1' }],
     ])('leaves %s to writeTalkComments', async (_, data) => {
-        const firestoreDb = getMockedFirestore({})
+        const firestoreDb = getMockedFirestore()
         const vote = new Vote('1', {
             projectId: 'p1',
             talkId: 's1',
@@ -216,34 +176,6 @@ describe('incrementVoteAggregate', () => {
         })
     })
 
-    it('successfully add vote (plus) on a text vote item', async () => {
-        const input: VoteData = {
-            projectId: 'p1',
-            talkId: 's1',
-            voteItemId: 'vi1',
-            userId: 'u1',
-            status: VOTE_STATUS_ACTIVE,
-            createdAt: {},
-            updatedAt: {},
-        }
-
-        const result = await incrementVoteAggregate(
-            getMockedFirestore({
-                [input.voteItemId]: {
-                    1: {
-                        createdAt: {},
-                        text: 'toto1',
-                        plus: 1,
-                        updatedAt: {},
-                        userId: 'u1',
-                    },
-                },
-            }),
-            new Vote('1', input)
-        )
-
-        expect(result).toEqual({ [input.voteItemId]: FieldValue.increment(1) })
-    })
     it('successfully add a text vote on a text vote item where the user already upVoted another text', () => {
         const input: VoteData = {
             projectId: 'p1',
