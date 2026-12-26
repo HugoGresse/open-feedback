@@ -1,21 +1,16 @@
 import type { Timestamp } from 'firebase-admin/firestore'
-import {
-    type AggregatedVote,
-    getAggregatedTextVotes,
-    type UpVoteCount,
-} from './models/AggregatedVote'
-import { normalizeVoteTimestamps, Vote } from './models/vote'
+import { normalizeVoteTimestamps, Vote, type VoteData } from './models/vote'
 
 /**
- * The up-votes stored for a comment, with the vote of its author. An up-vote
- * written before `plusCountedAt` is in the count, even when its event is
- * handled after it.
+ * The up-votes stored for a comment, with the vote of its author. The query
+ * locks them: one written after `plusCountedAt` is not in the count, and its
+ * event is handled after it.
  */
 export const countUpVotes = async (
     transaction: FirebaseFirestore.Transaction,
     projectRef: FirebaseFirestore.DocumentReference,
     comment: Vote
-): Promise<UpVoteCount> => {
+): Promise<{ plus: number; plusCountedAt: Timestamp }> => {
     const { talkId, voteItemId } = comment.voteData
     // Only one filter: no composite index is needed
     const { docs, readTime } = await transaction.get(
@@ -34,17 +29,13 @@ export const countUpVotes = async (
     return { plus: 1 + upVotes.length, plusCountedAt: readTime }
 }
 
-/** Whether the last count of the up-votes has this one, or its withdrawal. */
+/** Whether the last count for the comment has this up-vote, or its withdrawal. */
 export const isUpVoteCounted = (
     vote: Vote,
-    votes: AggregatedVote | undefined,
+    comment: VoteData | undefined,
     writtenAt: Timestamp | undefined
-): boolean => {
-    const { voteItemId, voteId } = vote.voteData
-    if (!vote.isTextPlusVote() || !voteId || !writtenAt) {
-        return false
-    }
-    const countedAt = getAggregatedTextVotes(votes, voteItemId)?.[voteId]
-        ?.plusCountedAt
-    return !!countedAt && writtenAt.valueOf() <= countedAt.valueOf()
-}
+): boolean =>
+    vote.isTextPlusVote() &&
+    !!comment?.plusCountedAt &&
+    !!writtenAt &&
+    writtenAt.valueOf() <= comment.plusCountedAt.valueOf()

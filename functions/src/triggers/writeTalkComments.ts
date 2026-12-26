@@ -25,7 +25,7 @@ export const TRANSACTION_OPTIONS = { maxAttempts: 8 }
 /** What the event of a vote tells about it. */
 export interface VoteChange {
     writtenAt?: Timestamp
-    /** A hidden comment is back: its up-votes left the results with it. */
+    /** The organizers show the comment: its up-votes left the results with it. */
     isShownAgain?: boolean
 }
 
@@ -38,6 +38,9 @@ export interface VoteChange {
  * setting nor the comment can change before the write, so a switch always sees
  * the comment, and one just deleted or hidden does not come back. The talk
  * documents are only locked for a move, to keep votes on a busy talk cheap.
+ *
+ * A comment shown again gets the count of its stored up-votes. Dating the count
+ * in the comment puts the other changes of this comment before or after it.
  */
 export const writeTalkComments = (
     firestoreDb: FirebaseFirestore.Firestore,
@@ -64,12 +67,10 @@ export const writeTalkComments = (
         if (!project.exists) {
             return
         }
-        const latestVote =
-            vote &&
-            getLatestTextVote(
-                vote,
-                comment?.exists ? normalizeVoteTimestamps(comment) : undefined
-            )
+        const commentData = comment?.exists
+            ? normalizeVoteTimestamps(comment)
+            : undefined
+        const latestVote = vote && getLatestTextVote(vote, commentData)
         const upVoteCount =
             isShownAgain && latestVote?.isActive()
                 ? await countUpVotes(transaction, projectRef, latestVote)
@@ -124,15 +125,20 @@ export const writeTalkComments = (
                 vote,
                 getVoteItemTypes(projectData),
                 targetVotes,
-                !!comment?.data()?.hiddenAt
+                !!commentData?.hiddenAt
             ) &&
-            !isUpVoteCounted(vote, targetVotes, writtenAt) &&
+            !isUpVoteCounted(vote, commentData, writtenAt) &&
             latestVote?.getVoteItemIncrementAggregation(
                 targetVotes,
-                upVoteCount
+                upVoteCount?.plus
             )
         if (change && Object.keys(change).length > 0) {
             transaction.set(target, change, { merge: true })
+            if (comment && upVoteCount) {
+                transaction.update(comment.ref, {
+                    plusCountedAt: upVoteCount.plusCountedAt,
+                })
+            }
         }
     }, TRANSACTION_OPTIONS)
 }

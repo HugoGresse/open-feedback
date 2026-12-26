@@ -1,10 +1,7 @@
+import { isDeepStrictEqual } from 'node:util'
 import { Timestamp } from 'firebase-admin/firestore'
 import { firestoreIncrement } from '../../helpers/firebaseInit'
-import {
-    type AggregatedVote,
-    getAggregatedTextVotes,
-    type UpVoteCount,
-} from './AggregatedVote'
+import { type AggregatedVote, getAggregatedTextVotes } from './AggregatedVote'
 import type { VoteItemAggregationChange } from './VoteItemAggregationChange'
 
 export const VOTE_STATUS_ACTIVE = 'active'
@@ -32,6 +29,8 @@ export interface VoteData {
     // Written by the moderation only, the rules refuse them to the voters
     hiddenAt?: unknown
     unhiddenAt?: unknown
+    // Written with the count of the up-votes of a comment, see countUpVotes
+    plusCountedAt?: Timestamp
 }
 
 export class Vote {
@@ -94,6 +93,16 @@ export class Vote {
         return isShownSince ? VOTE_STATUS_ACTIVE : VOTE_STATUS_HIDDEN
     }
 
+    /** Whether the organizers showed this comment since its state `before`. */
+    public isShownAgain(before: Vote): boolean {
+        const { unhiddenAt } = this.voteData
+        return (
+            this.isComment() &&
+            unhiddenAt !== undefined &&
+            !isDeepStrictEqual(unhiddenAt, before.voteData.unhiddenAt)
+        )
+    }
+
     /** The id of the text vote written, or up-voted, by this text vote. */
     public getCommentId(): string | undefined {
         return this.isTextPlusVote() ? this.voteData.voteId : this.id
@@ -105,17 +114,17 @@ export class Vote {
 
     public getVoteItemIncrementAggregation(
         aggregatedVote?: AggregatedVote,
-        upVoteCount?: UpVoteCount
+        plus?: number
     ): VoteItemAggregationChange {
         if (this.isTextVoteItem()) {
-            return this.getTextVoteItemAggregation(aggregatedVote, upVoteCount)
+            return this.getTextVoteItemAggregation(aggregatedVote, plus)
         }
         return this.getBooleanVoteItemAggregation()
     }
 
     private getTextVoteItemAggregation(
         aggregatedVote?: AggregatedVote,
-        upVoteCount?: UpVoteCount
+        plus?: number
     ): VoteItemAggregationChange {
         if (this.isTextPlusVote()) {
             if (
@@ -134,7 +143,8 @@ export class Vote {
         }
 
         // The merge write only changes this text vote, so the other text
-        // votes and the up-vote count keep their concurrent increments.
+        // votes keep their concurrent increments, and so does the up-vote
+        // count, unless `plus` replaces it.
         if (!this.isActive()) {
             return {
                 [this.voteData.voteItemId]: {
@@ -156,11 +166,12 @@ export class Vote {
             this.voteData.voteItemId
         )?.[this.id]
         const hasPlus = !!current?.text && current.plus !== undefined
+        const newPlus = plus ?? (hasPlus ? undefined : 1)
         return {
             [this.voteData.voteItemId]: {
                 [this.id]: {
                     ...voteText,
-                    ...(upVoteCount ?? (hasPlus ? {} : { plus: 1 })),
+                    ...(newPlus !== undefined && { plus: newPlus }),
                 },
             },
         }

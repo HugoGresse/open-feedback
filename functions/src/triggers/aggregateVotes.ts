@@ -4,7 +4,6 @@ import {
     normalizeVoteTimestamps,
     Vote,
     VOTE_STATUS_DELETED,
-    VOTE_STATUS_HIDDEN,
 } from './models/vote'
 import { keepModeratedStatus } from './keepModeratedStatus'
 import {
@@ -54,10 +53,7 @@ export const aggregateVotesUpdate = onDocumentUpdated(
         )
         const voteChange: VoteChange = {
             writtenAt: change.after.updateTime,
-            isShownAgain:
-                after.isComment() &&
-                before.isComment() &&
-                before.getStatus() === VOTE_STATUS_HIDDEN,
+            isShownAgain: after.isShownAgain(before),
         }
         // Applied one after the other, both may change the same talk
         for (const vote of getVoteUpdates(before, after)) {

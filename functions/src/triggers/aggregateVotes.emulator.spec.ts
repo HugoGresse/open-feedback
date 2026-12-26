@@ -1,6 +1,16 @@
 import * as admin from 'firebase-admin'
-import { Timestamp } from 'firebase-admin/firestore'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { setTimeout } from 'node:timers/promises'
+import { DocumentReference, Timestamp } from 'firebase-admin/firestore'
+import {
+    afterAll,
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest'
 import { aggregateVotesCreate, aggregateVotesUpdate } from './aggregateVotes'
 import {
     VOTE_STATUS_ACTIVE,
@@ -56,19 +66,28 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
             return voteRef(id).get()
         }
 
-        const create = async (id: string, data: Partial<VoteData>) =>
-            aggregateVotesCreate.run({
+        // Writes the vote, and returns the handling of its event
+        const saveNew = async (id: string, data: Partial<VoteData>) => {
+            const event = {
                 params: { ...params, voteId: id },
                 data: await save(id, data),
-            } as never)
-        const update = async (id: string, data: Partial<VoteData>) =>
-            aggregateVotesUpdate.run({
+            }
+            return () => aggregateVotesCreate.run(event as never)
+        }
+        const saveChange = async (id: string, data: Partial<VoteData>) => {
+            const event = {
                 params: { ...params, voteId: id },
                 data: {
                     before: await voteRef(id).get(),
                     after: await save(id, data),
                 },
-            } as never)
+            }
+            return () => aggregateVotesUpdate.run(event as never)
+        }
+        const create = async (id: string, data: Partial<VoteData>) =>
+            (await saveNew(id, data))()
+        const update = async (id: string, data: Partial<VoteData>) =>
+            (await saveChange(id, data))()
 
         const results = async (projectId: string) =>
             (
@@ -329,12 +348,12 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                     await create('u2', upVote)
                     await update('c1', { ...hidden, hiddenAt: at(3) })
                 })
-                const showAgain = () =>
-                    update('c1', {
-                        ...shown,
-                        hiddenAt: at(3),
-                        unhiddenAt: at(4),
-                    })
+                const shownAgain: Partial<VoteData> = {
+                    ...shown,
+                    hiddenAt: at(3),
+                    unhiddenAt: at(4),
+                }
+                const showAgain = () => update('c1', shownAgain)
 
                 it('keeps its up-votes', async () => {
                     await showAgain()
@@ -360,18 +379,11 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 })
 
                 it('does not count twice an up-vote handled late', async () => {
-                    const added = await save('u3', upVote)
-                    const before = await voteRef('u1').get()
-                    const after = await save('u1', withdrawn)
+                    const handleUpVote = await saveNew('u3', upVote)
+                    const handleWithdrawal = await saveChange('u1', withdrawn)
                     await showAgain()
-                    await aggregateVotesCreate.run({
-                        params: { ...params, voteId: 'u3' },
-                        data: added,
-                    } as never)
-                    await aggregateVotesUpdate.run({
-                        params: { ...params, voteId: 'u1' },
-                        data: { before, after },
-                    } as never)
+                    await handleUpVote()
+                    await handleWithdrawal()
                     expect(await plus()).toBe(3)
                 })
 
@@ -397,25 +409,102 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
 
                 it('keeps its up-votes once edited', async () => {
                     await showAgain()
-                    await update('c1', {
-                        ...shown,
-                        hiddenAt: at(3),
-                        unhiddenAt: at(4),
-                        text: 'Edited',
-                    })
+                    await update('c1', { ...shownAgain, text: 'Edited' })
                     expect(await results('event')).toMatchObject({
                         comment: { c1: { text: 'Edited', plus: 3 } },
                     })
                 })
 
                 it('starts over when its author deleted it, then wrote another one', async () => {
+                    await showAgain()
                     await update('c1', {
-                        ...hidden,
+                        ...shownAgain,
                         status: VOTE_STATUS_DELETED,
                     })
-                    await update('c1', { ...shown, text: 'Another' })
+                    await update('c1', { ...shownAgain, text: 'Another' })
                     expect(await results('event')).toMatchObject({
                         comment: { c1: { text: 'Another', plus: 1 } },
+                    })
+                })
+
+                it('keeps its up-votes when its author had deleted it', async () => {
+                    await update('c1', {
+                        ...hidden,
+                        hiddenAt: at(3),
+                        status: VOTE_STATUS_DELETED,
+                    })
+                    await showAgain()
+                    expect(await plus()).toBe(3)
+                })
+
+                it('does not publish the date of the count', async () => {
+                    await showAgain()
+                    expect(
+                        Object.keys((await results('event'))?.comment.c1).sort()
+                    ).toEqual([
+                        'createdAt',
+                        'plus',
+                        'text',
+                        'updatedAt',
+                        'userId',
+                    ])
+                    expect(
+                        (await voteRef('c1').get()).data()?.plusCountedAt
+                    ).toBeInstanceOf(Timestamp)
+                })
+
+                describe('while another change of it is being handled', {
+                    timeout: 20_000,
+                }, () => {
+                    // The emulator takes a few seconds to try a blocked write again
+                    // That change has read the results, but not written yet
+                    const showDuring = async (handle: () => unknown) => {
+                        const handleShow = await saveChange('c1', shownAgain)
+                        const { get } = DocumentReference.prototype
+                        let release = () => {}
+                        const released = new Promise<void>((resolve) => {
+                            release = resolve
+                        })
+                        let handled: unknown
+                        await new Promise<void>((hasRead) => {
+                            vi.spyOn(
+                                DocumentReference.prototype,
+                                'get'
+                            ).mockImplementationOnce(async function (
+                                this: DocumentReference
+                            ) {
+                                const snapshot = await get.call(this)
+                                hasRead()
+                                await released
+                                return snapshot
+                            })
+                            handled = handle()
+                        })
+                        const show = handleShow()
+                        await Promise.race([show, setTimeout(300)])
+                        release()
+                        await Promise.all([handled, show])
+                    }
+                    afterEach(() => vi.restoreAllMocks())
+
+                    it('keeps its up-votes when its author saves it', async () => {
+                        await seedResults({
+                            comment: { c1: {}, c2: { text: 'Other', plus: 1 } },
+                        })
+                        await save('c1', shownAgain)
+                        const handleEdit = await saveChange('c1', shownAgain)
+                        await save('c1', { ...hidden, hiddenAt: at(3) })
+                        await showDuring(handleEdit)
+                        expect(await plus()).toBe(3)
+                    })
+
+                    it('counts once an up-vote, the comment still in the results', async () => {
+                        await seedResults({
+                            comment: { c1: { text: 'Hello', plus: 3 } },
+                        })
+                        const handleUpVote = await saveNew('u3', upVote)
+                        await showDuring(handleUpVote)
+                        expect(await plus()).toBe(4)
                     })
                 })
 
