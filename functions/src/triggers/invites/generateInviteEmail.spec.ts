@@ -53,6 +53,9 @@ describe('generateInviteEmail', () => {
             'href="https://app.test/admin/?inviteId=i1"'
         )
         expect(email.html).toContain('View the event</a>')
+        expect(email.html).toContain(
+            '<meta itemprop="name" content="Accept invitation"'
+        )
     })
 
     it('escapes user values in the HTML but keeps the template markup', () => {

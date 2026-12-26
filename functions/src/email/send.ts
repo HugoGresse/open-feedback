@@ -6,7 +6,12 @@ export interface EmailData {
     replyTo?: string
     subject: string
     html: string
+    /** Keeps the addresses out of the logs. */
+    hideRecipientsInLogs?: boolean
 }
+
+// Less than the 60 seconds a function runs, so that it can handle the failure
+const SEND_TIMEOUT_MS = 20_000
 
 const send = async (config: MailgunEnv, data: EmailData): Promise<Response> => {
     if (!config?.key || !config.api || !config.domain) {
@@ -44,12 +49,16 @@ const send = async (config: MailgunEnv, data: EmailData): Promise<Response> => {
     if (replyTo) form.append('h:Reply-To', replyTo)
     for (const address of to) form.append('to', address)
 
-    console.info('Send email', { subject, to })
+    console.info(
+        'Send email',
+        data.hideRecipientsInLogs ? { subject } : { subject, to }
+    )
 
     return fetch(`${api}`, {
         headers: { Authorization: `Basic ${token}` },
         method: 'POST',
         body: form,
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     })
 }
 

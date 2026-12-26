@@ -1,7 +1,9 @@
+import { useId } from 'react'
 import { styled } from '@mui/material/styles'
 import { formatRelativeTime } from '../../../core/dates/relativeTime'
 import Typography from '@mui/material/Typography'
 import { VoteButton } from '../components/VoteButton.tsx'
+import { ReportCommentButton } from './report/ReportCommentButton.tsx'
 import { useTranslation } from 'react-i18next'
 import type { TextVoteResult } from '../core/getVoteResultSelectorSelector'
 
@@ -22,10 +24,17 @@ const Right = styled('div')({
     flex: 1,
 })
 
+const Header = styled('div')({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 30,
+})
+
 const DateText = styled('p')(({ theme }) => ({
     color: theme.palette.textDimmed,
     fontSize: 14,
-    marginBottom: 0,
+    margin: 0,
 }))
 
 interface VoteTextResultItemProps {
@@ -34,6 +43,7 @@ interface VoteTextResultItemProps {
     isSelected: boolean
     chipColors?: string[]
     onVoteChange: () => void
+    onReport: () => void
     currentUserId: string
 }
 
@@ -43,9 +53,11 @@ export const VoteTextResultItem = ({
     isSelected,
     chipColors,
     onVoteChange,
+    onReport,
     currentUserId,
 }: VoteTextResultItemProps) => {
     const { t } = useTranslation()
+    const textId = useId()
     const isVoteFromUser = vote.userId === currentUserId
     const voteCount = vote.plus === undefined ? 1 : vote.plus // vote.plus can be undefined for old projects
 
@@ -60,14 +72,24 @@ export const VoteTextResultItem = ({
                 {voteCount} {voteCount > 1 ? 'votes' : 'vote'}
             </ResultVoteButton>
             <Right>
-                <DateText>
-                    {/* A second back: "1 second ago", never "in 0 seconds" */}
-                    {formatRelativeTime(
-                        new Date(vote.updatedAt.getTime() - 1000)
+                <Header>
+                    <DateText>
+                        {/* A second back: "1 second ago", never "in 0 seconds" */}
+                        {formatRelativeTime(
+                            new Date(vote.updatedAt.getTime() - 1000)
+                        )}
+                        {isVoteFromUser ? ', ' + t('vote.yourVote') : ''}
+                    </DateText>
+                    {/* No user id until the voter is signed in */}
+                    {currentUserId && !isVoteFromUser && (
+                        <ReportCommentButton
+                            onClick={onReport}
+                            describedBy={textId}
+                        />
                     )}
-                    {isVoteFromUser ? ', ' + t('vote.yourVote') : ''}
-                </DateText>
+                </Header>
                 <Typography
+                    id={textId}
                     sx={(theme) => ({
                         borderBottom: isLast
                             ? undefined
