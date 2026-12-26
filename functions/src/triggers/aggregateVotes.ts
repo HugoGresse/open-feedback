@@ -21,6 +21,7 @@ export const aggregateVotesCreate = onDocumentCreated(
         }
         return incrementVoteAggregate(
             admin.firestore(),
+            event.params.projectId,
             new Vote(snapshot.id, normalizeVoteTimestamps(snapshot))
         )
     }
@@ -34,13 +35,16 @@ export const aggregateVotesUpdate = onDocumentUpdated(
             return
         }
         const firestoreDb = admin.firestore()
+        const { projectId } = event.params
         // Applied one after the other, both may change the same talk
         return getVoteUpdates(
             new Vote(change.before.id, normalizeVoteTimestamps(change.before)),
             new Vote(change.after.id, normalizeVoteTimestamps(change.after))
         ).reduce<Promise<unknown>>(
             (previous, vote) =>
-                previous.then(() => incrementVoteAggregate(firestoreDb, vote)),
+                previous.then(() =>
+                    incrementVoteAggregate(firestoreDb, projectId, vote)
+                ),
             Promise.resolve()
         )
     }
@@ -74,8 +78,10 @@ export const getVoteUpdates = (before: Vote, after: Vote): Vote[] => {
     return []
 }
 
+/** `projectId` is the event the vote is stored in, not the one it names. */
 export const incrementVoteAggregate = async (
     firestoreDb: FirebaseFirestore.Firestore,
+    projectId: string,
     vote: Vote
 ) => {
     if (!vote?.isValid()) {
@@ -83,7 +89,7 @@ export const incrementVoteAggregate = async (
         return
     }
 
-    const { projectId, talkId } = vote.voteData
+    const { talkId } = vote.voteData
     try {
         if (vote.isTextVoteItem()) {
             return await writeTalkComments(

@@ -37,9 +37,20 @@ service cloud.firestore {
         match /projects/{projectId} {
             allow get: if true;
             allow list: if authenticated() && (isSuperAdmin(request.auth.uid) || isAdmin(resource.data) || isAnOrgViewer(getOrganization(resource.data.organizationId)) );
-            allow create: if authenticated() && (!("organizationId" in request.resource.data) || isAnOrgEditor(getOrganization(request.resource.data.organizationId)));
-            allow update: if authenticated() && (isAdmin(resource.data) || isAnOrgEditor(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
+            // An unverified email can create its event, as it can sign up: only
+            // editing it needs the verification.
+            allow create: if authenticated() && !isAnonymous() && isOnlyMember(request.resource.data) && (!("organizationId" in request.resource.data) || isAnOrgEditor(getOrganization(request.resource.data.organizationId)));
+            allow update: if authenticated() && (isAdmin(resource.data) || isAnOrgEditor(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount()) && addsNoMember();
             allow delete: if authenticated() && (isAdmin(resource.data) || isAnOrgAdmin(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
+
+            function isOnlyMember(data) { return data.owner == request.auth.uid && data.members == [request.auth.uid]; }
+            // Members are added by the functions, when an invite is accepted.
+            // The member screen writes the whole list, always with the owner.
+            function addsNoMember() {
+                return request.resource.data.get('owner', null) == resource.data.get('owner', null)
+                    && (request.resource.data.get('members', null) == resource.data.get('members', null)
+                        || resource.data.get('members', []).concat([resource.data.owner]).hasAll(request.resource.data.members));
+            }
 
             // Deprecated
             match /voteItems/{voteItemsId} {
@@ -71,9 +82,30 @@ service cloud.firestore {
 
             match /userVotes/{ref} {
                 allow read: if authenticated() && isSuperAdmin(request.auth.uid) || resource.data.userId == request.auth.uid || isAdmin(projectData(projectId)) || isAnOrgViewer(getOrganization(projectData(projectId).organizationId));
-                allow create: if authenticated() && request.resource.data.userId == request.auth.uid;
-                allow update: if authenticated() && resource.data.userId == request.auth.uid || isAdmin(projectData(projectId));
+                allow create: if authenticated() && isMyVote(request.resource.data) && request.resource.data.keys().hasOnly(voteFields());
+                allow update: if authenticated() && (
+                    (resource.data.userId == request.auth.uid && isMyVote(request.resource.data) && changedFields().hasOnly(voteFields())) ||
+                    (isAdmin(projectData(projectId)) && !changedFields().hasAny(['userId', 'projectId'])));
                 allow delete: if authenticated() && (isAdmin(projectData(projectId)) || isAnOrgAdmin(getOrganization(projectData(projectId).organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
+
+                // The vote window is not checked: a vote cast offline can arrive late.
+                function voteFields() { return ['id', 'projectId', 'talkId', 'voteItemId', 'userId', 'status', 'text', 'voteId', 'voteType', 'createdAt', 'updatedAt']; }
+                function changedFields() { return request.resource.data.diff(resource.data).affectedKeys(); }
+                function isFilledString(value) { return value is string && value.size() > 0; }
+                function isUpVote(vote) { return vote.get('voteType', null) == 'textPlus' && isFilledString(vote.get('voteId', null)); }
+                function isMyVote(vote) {
+                    return vote.userId == request.auth.uid
+                        && vote.projectId == projectId
+                        && vote.get('id', ref) == ref
+                        && isFilledString(vote.talkId)
+                        && isFilledString(vote.voteItemId)
+                        && vote.status in ['active', 'deleted', 'hidden']
+                        && vote.get('text', '') is string
+                        && (isUpVote(vote) || !vote.keys().hasAny(['voteType', 'voteId']))
+                        // Null when the vote was read before the server dated it
+                        && (vote.get('createdAt', null) == null || vote.createdAt is timestamp)
+                        && vote.get('updatedAt', request.time) is timestamp;
+                }
             }
 
             match /speakers/{speakerId} {
