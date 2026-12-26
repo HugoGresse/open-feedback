@@ -112,12 +112,17 @@ describe('Report a comment', () => {
         cy.get('@report.all').should('have.length', 1)
     })
 
-    it('tells when another try is useless', () => {
-        stubReport(200, { result: { status: 'alreadyReported' } })
-        inDialog('button', 'Report').click()
-        inDialog('p', 'You have already reported this comment')
-        cy.contains('[role=dialog] button', 'Try again').should('not.exist')
-    })
+    for (const [status, message] of [
+        ['alreadyReported', 'You have already reported this comment'],
+        ['quotaReached', 'You have reached the maximum number of reports'],
+    ]) {
+        it(`tells when another try is useless: ${status}`, () => {
+            stubReport(200, { result: { status } })
+            inDialog('button', 'Report').click()
+            inDialog('p', message)
+            cy.contains('[role=dialog] button', 'Try again').should('not.exist')
+        })
+    }
 
     it('keeps the result of a report left for another comment', () => {
         stubReport(503, unavailable, 1000)

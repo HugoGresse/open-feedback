@@ -19,6 +19,7 @@
         "reportClose": "Fermer",
         "reportSent": "Merci, le commentaire a été signalé aux organisateurs de l'évènement.",
         "reportAlreadyReported": "Vous avez déjà signalé ce commentaire.",
+        "reportQuotaReached": "Vous avez atteint le nombre maximum de signalements pour 24 heures. Veuillez réessayer plus tard.",
         "reportNotFound": "Ce commentaire n'est plus public.",
         "reportUnreachable": "Les organisateurs de cet évènement ne sont pas joignables par email.",
         "reportFailed": "Le commentaire n'a pas pu être signalé. Veuillez réessayer plus tard."

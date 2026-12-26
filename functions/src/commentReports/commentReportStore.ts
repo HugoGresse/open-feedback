@@ -45,22 +45,24 @@ const getCommentKey = ({ voteId, text }: CommentReport) =>
         .digest('hex')
 
 // No security rule matches these collections, so no client can read or write
-// them. The ones under the event are deleted with it.
+// them. The ones under the event are deleted with it, the limits of the users
+// stay: they hold for all the events.
 const getReportRefs = (report: CommentReport) => {
     const firestore = admin.firestore()
     const event = firestore.collection('projects').doc(report.projectId)
     const comment = event
         .collection('commentReports')
         .doc(getCommentKey(report))
-    const eventLimits = event.collection('commentReportLimits')
     const memberLimits = firestore.collection('commentReportMemberLimits')
     return {
         comment,
         reporter: comment.collection('reporters').doc(report.reporterId),
         limits: [
             comment,
-            eventLimits.doc(`reporter-${report.reporterId}`),
-            eventLimits.doc('event'),
+            firestore
+                .collection('commentReportReporterLimits')
+                .doc(report.reporterId),
+            event.collection('commentReportLimits').doc('event'),
             ...report.memberIds.map((uid) => memberLimits.doc(uid)),
         ],
     }

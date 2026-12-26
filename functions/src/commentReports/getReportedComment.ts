@@ -9,8 +9,9 @@ import type { Project } from '../types/Project'
 const PROJECT_TYPE_OPENFEEDBACK = 'openfeedbackv1'
 const VOTE_ITEM_TYPE_TEXT = 'text'
 
-type ReportedProject = Project & {
+export type ReportedProject = Project & {
     setupType?: string
+    config?: { jsonUrl?: string; projectId?: string }
 }
 
 export interface ReportedComment {
@@ -18,8 +19,6 @@ export interface ReportedComment {
     text: string
     authorId?: string
     talkId: string
-    talkTitle: string
-    talkStartTime?: string
 }
 
 // doc() accepts a path: "X/private/Y" would read another doc.
@@ -67,13 +66,10 @@ export const getReportedComment = async (
         throw new HttpsError('not-found', 'Comment has not been found.')
     }
 
-    const { title, startTime } = talk.data() ?? {}
     return {
         voteId,
         text: String(comment.text),
         authorId: comment.userId,
         talkId,
-        talkTitle: typeof title === 'string' && title ? title : talkId,
-        talkStartTime: typeof startTime === 'string' ? startTime : undefined,
     }
 }

@@ -14,7 +14,7 @@ describe('reportComment', () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined)
     })
 
-    it.each(['sent', 'alreadyReported'])(
+    it.each(['sent', 'alreadyReported', 'quotaReached'])(
         'sends the ids only and returns the status %s',
         async (status) => {
             callable.mockResolvedValue({ data: { status } })

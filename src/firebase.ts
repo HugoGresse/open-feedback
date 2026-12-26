@@ -159,7 +159,7 @@ export const functions = {
     ),
     reportComment: callable<
         { projectId: string; talkId: string; voteId: string },
-        { status: 'sent' | 'alreadyReported' }
+        { status: 'sent' | 'alreadyReported' | 'quotaReached' }
     >('reportComment'),
     refreshVoteSummary: callable<{ projectId: string }, DatedVoteSummary>(
         'refreshVoteSummary',

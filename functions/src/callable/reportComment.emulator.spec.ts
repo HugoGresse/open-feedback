@@ -17,14 +17,17 @@ import {
     MAX_NOTIFICATIONS_PER_REPORTER,
     REPORT_WINDOW_MS,
 } from '../commentReports/reportLimits'
+import { generateCommentReportEmail } from '../commentReports/generateCommentReportEmail'
 import { reportComment } from './reportComment'
+
+vi.mock('../commentReports/generateCommentReportEmail', { spy: true })
 
 // The limits rely on real transactions: runs on the Firestore emulator, as the
 // root `npm test` does. A Firebase project of its own, as other specs clear
 // theirs while this runs.
 const isEmulatorRunning = !!process.env.FIRESTORE_EMULATOR_HOST
 
-// The uids of an event hold its id: the limits of the members are global
+// The uids of an event hold its id: the limits of the users are global
 const getUsers = async (identifiers: { uid: string }[]) => ({
     users: identifiers
         .filter(({ uid }) => /^(owner|member)-/.test(uid))
@@ -47,7 +50,13 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         admin
             .firestore()
             .collection('commentReportMemberLimits')
-            .doc(`${name}-${projectId}`)
+            .doc(uidOf(name))
+
+    const reporterLimit = () =>
+        admin
+            .firestore()
+            .collection('commentReportReporterLimits')
+            .doc(uidOf('reporter'))
 
     /** As aggregated for the voters, an empty object once hidden or deleted. */
     const setComment = (
@@ -65,13 +74,15 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         await setComment('c1', { text: 'Hi' }, { voteItemId })
     }
 
+    const uidOf = (name: string) => `${name}-${projectId}`
+
     const report = (
-        uid: string | null = 'reporter',
+        name: string | null = 'reporter',
         data: unknown = { projectId, talkId: 'talk1', voteId: 'c1' }
     ) =>
         reportComment.run({
             data,
-            auth: uid ? { uid, token: {} } : undefined,
+            auth: name ? { uid: uidOf(name), token: {} } : undefined,
         } as never)
 
     const sentHtml = (): string[] =>
@@ -119,8 +130,19 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
                 { id: 'comments', type: 'text' },
             ],
         })
-        await event().collection('talks').doc('talk1').set({ title: 'Talk 1' })
-        await setComment('c1', { text: 'Rude <b>words</b>', userId: 'author' })
+        await event()
+            .collection('talks')
+            .doc('talk1')
+            .set({ title: 'Talk 1', speakers: ['ada', 'deleted', 'a/b/c'] })
+        await event().collection('speakers').doc('ada').set({ name: 'Ada' })
+        await event()
+            .collection('speakers')
+            .doc('a/b/c')
+            .set({ name: 'From another document' })
+        await setComment('c1', {
+            text: 'Rude <b>words</b>',
+            userId: uidOf('author'),
+        })
     })
 
     it('sends each member an email of their own with the stored comment', async () => {
@@ -140,7 +162,7 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         }
         for (const html of sentHtml()) {
             expect(html).toContain('Rude &lt;b&gt;words&lt;/b&gt;')
-            expect(html).toContain('Talk 1')
+            expect(html).toContain('<b>Talk 1</b></a> by Ada:')
             expect(html).not.toContain('From the client')
         }
         expect(recipients().sort()).toEqual([
@@ -231,7 +253,7 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
             report('reporter', { projectId, talkId, voteId: 'c1' })
         ).rejects.toMatchObject({ code: 'not-found' })
         expect(mailgun).not.toHaveBeenCalled()
-        expect(await event().listCollections()).toHaveLength(2)
+        expect(await event().listCollections()).toHaveLength(3)
     })
 
     it.each([
@@ -266,20 +288,63 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         await event()
             .collection('userVotes')
             .doc('c1')
-            .set({ text: 'Great talk', userId: 'reporter', projectId: 'other' })
+            .set({
+                text: 'Great talk',
+                userId: uidOf('reporter'),
+                projectId: 'other',
+            })
 
         await expect(report()).resolves.toEqual({ status: 'sent' })
         expect(sentHtml()[0]).toContain('Rude')
     })
 
-    it('names the talk by its id when the event keeps its talks elsewhere', async () => {
-        await event().update({ setupType: 'jsonurl' })
-        await setComment('c2', { text: 'Hi' }, { talkId: '42' })
+    describe('when the event keeps its talks elsewhere', () => {
+        const jsonUrl = 'https://devfest.test/data.json'
+        const getData = vi.fn()
 
-        await expect(
+        beforeEach(async () => {
+            getData.mockReset()
+            vi.stubGlobal('fetch', (url: string, init: unknown) =>
+                url === jsonUrl ? getData() : mailgun(url, init)
+            )
+            await event().update({ setupType: 'jsonurl', config: { jsonUrl } })
+            await setComment('c2', { text: 'Hi' }, { talkId: '42' })
+        })
+
+        const reportThere = () =>
             report('reporter', { projectId, talkId: '42', voteId: 'c2' })
-        ).resolves.toEqual({ status: 'sent' })
-        expect(sentHtml()[0]).toContain('<b>42</b>')
+
+        it('names the talk and its speakers', async () => {
+            getData.mockResolvedValue(
+                Response.json({
+                    sessions: {
+                        42: { id: 42, title: 'Far talk', speakers: ['1'] },
+                    },
+                    speakers: { 1: { id: 1, name: 'Grace' } },
+                })
+            )
+
+            await expect(reportThere()).resolves.toEqual({ status: 'sent' })
+            expect(sentHtml()[0]).toContain('<b>Far talk</b></a> by Grace:')
+        })
+
+        it('still sends the comment when they cannot be read', async () => {
+            getData.mockRejectedValue(new Error('down'))
+
+            await expect(reportThere()).resolves.toEqual({ status: 'sent' })
+            expect(sentHtml()[0]).toContain('<b>42</b></a>:')
+        })
+
+        it('leaves the server of the organizer alone past the limits', async () => {
+            await eventLimit().set({
+                notifiedAt: Array(MAX_NOTIFICATIONS_PER_EVENT).fill(Date.now()),
+            })
+
+            await expect(reportThere()).rejects.toMatchObject({
+                code: 'resource-exhausted',
+            })
+            expect(getData).not.toHaveBeenCalled()
+        })
     })
 
     it('refuses the report of the author', async () => {
@@ -360,7 +425,10 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
 
     it('takes an edited comment for a new one', async () => {
         await report()
-        await setComment('c1', { text: 'Even worse', userId: 'author' })
+        await setComment('c1', {
+            text: 'Even worse',
+            userId: uidOf('author'),
+        })
 
         await expect(report()).resolves.toEqual({ status: 'sent' })
         expect(sentHtml().at(-1)).toContain('Even worse')
@@ -382,9 +450,27 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         }
 
         const [last] = comments.slice(-1)
-        await expect(report('reporter', last)).rejects.toMatchObject({
-            code: 'resource-exhausted',
+        await expect(report('reporter', last)).resolves.toEqual({
+            status: 'quotaReached',
         })
+        // On another event too, and without any email
+        const otherEvent = event().parent.doc(`${projectId}-other`)
+        await otherEvent.set((await event().get()).data() ?? {})
+        for (const name of ['talks', 'sessionVotes']) {
+            const { docs } = await event().collection(name).get()
+            for (const { id, ref } of docs) {
+                await otherEvent
+                    .collection(name)
+                    .doc(id)
+                    .set((await ref.get()).data() ?? {})
+            }
+        }
+        await expect(
+            report('reporter', { ...last, projectId: otherEvent.id })
+        ).resolves.toEqual({ status: 'quotaReached' })
+        expect(mailgun).toHaveBeenCalledTimes(
+            MAX_NOTIFICATIONS_PER_REPORTER * 2
+        )
         await expect(report('someone', last)).resolves.toEqual({
             status: 'sent',
         })
@@ -435,9 +521,23 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         mailgun.mockImplementation(async () => new Response('ok'))
         await expect(report()).resolves.toEqual({ status: 'sent' })
         // The failed attempt does not count
-        for (const limit of [eventLimit(), memberLimit('owner')]) {
+        for (const limit of [
+            eventLimit(),
+            memberLimit('owner'),
+            reporterLimit(),
+        ]) {
             expect((await limit.get()).data()?.notifiedAt).toHaveLength(1)
         }
+    })
+
+    it('does not count a report whose email could not be made', async () => {
+        vi.mocked(generateCommentReportEmail).mockImplementationOnce(() => {
+            throw new Error('unexpected value')
+        })
+        await expect(report()).rejects.toMatchObject({ code: 'unavailable' })
+        expect((await reporterLimit().get()).data()?.notifiedAt).toEqual([])
+
+        await expect(report()).resolves.toEqual({ status: 'sent' })
     })
 
     it('keeps a sent report for good, not one interrupted before its emails', async () => {
@@ -446,7 +546,7 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         const [comment] = await event()
             .collection('commentReports')
             .listDocuments()
-        const reporter = comment.collection('reporters').doc('reporter')
+        const reporter = comment.collection('reporters').doc(uidOf('reporter'))
 
         await reporter.update({ reportedAt: fiveMinutesAgo })
         await expect(report()).resolves.toEqual({ status: 'alreadyReported' })
@@ -478,7 +578,7 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
             await expect(report()).rejects.toMatchObject({
                 code: 'failed-precondition',
             })
-            expect(await event().listCollections()).toHaveLength(2)
+            expect(await event().listCollections()).toHaveLength(3)
         }
     )
 

@@ -9,6 +9,7 @@ export interface CommentIds {
 export type ReportOutcome =
     | 'sent'
     | 'alreadyReported'
+    | 'quotaReached'
     | 'notFound'
     | 'unreachable'
     | 'failed'

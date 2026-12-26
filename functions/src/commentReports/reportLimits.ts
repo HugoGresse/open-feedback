@@ -1,7 +1,7 @@
 /** The limits below are for this duration. */
 export const REPORT_WINDOW_MS = 24 * 60 * 60 * 1000
 export const MAX_NOTIFICATIONS_PER_COMMENT = 3
-/** On an event, so that one account can't use the whole limit of the event. */
+/** The quota of one user, over all the events. */
 export const MAX_NOTIFICATIONS_PER_REPORTER = 5
 export const MAX_NOTIFICATIONS_PER_EVENT = 20
 /** Of all the events: anyone can create one and list any user as member. */
@@ -15,6 +15,9 @@ export type ReportDecision =
     | 'alreadyReported'
     /** By other users, enough times for this comment. */
     | 'membersAlreadyNotified'
+    /** The user has used up their own quota. */
+    | 'quotaReached'
+    /** One that the user can't do anything about. */
     | 'limitReached'
 
 export const keepRecent = (
@@ -46,11 +49,10 @@ export const decideReport = ({
     if (commentTimes.length >= MAX_NOTIFICATIONS_PER_COMMENT) {
         return isCommentSent ? 'membersAlreadyNotified' : 'limitReached'
     }
-    if (
-        reporterTimes.length >= MAX_NOTIFICATIONS_PER_REPORTER ||
-        eventTimes.length >= MAX_NOTIFICATIONS_PER_EVENT ||
-        !canNotifyMembers
-    ) {
+    if (reporterTimes.length >= MAX_NOTIFICATIONS_PER_REPORTER) {
+        return 'quotaReached'
+    }
+    if (eventTimes.length >= MAX_NOTIFICATIONS_PER_EVENT || !canNotifyMembers) {
         return 'limitReached'
     }
     return 'notify'

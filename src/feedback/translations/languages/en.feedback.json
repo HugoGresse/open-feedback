@@ -19,6 +19,7 @@
         "reportClose": "Close",
         "reportSent": "Thank you, the comment was reported to the organizers of the event.",
         "reportAlreadyReported": "You have already reported this comment.",
+        "reportQuotaReached": "You have reached the maximum number of reports for 24 hours. Please try again later.",
         "reportNotFound": "This comment is no longer public.",
         "reportUnreachable": "The organizers of this event cannot be reached by email.",
         "reportFailed": "The comment could not be reported. Please try again later."

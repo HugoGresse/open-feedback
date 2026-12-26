@@ -27,12 +27,18 @@ const MESSAGE_KEYS = {
     sending: 'comment.reportDescription',
     sent: 'comment.reportSent',
     alreadyReported: 'comment.reportAlreadyReported',
+    quotaReached: 'comment.reportQuotaReached',
     notFound: 'comment.reportNotFound',
     unreachable: 'comment.reportUnreachable',
     failed: 'comment.reportFailed',
 } as const satisfies Record<ReportStep, string>
 
-const FAILURES: ReportStep[] = ['notFound', 'unreachable', 'failed']
+const FAILURES: ReportStep[] = [
+    'quotaReached',
+    'notFound',
+    'unreachable',
+    'failed',
+]
 
 export const ReportCommentDialog = ({
     open,
@@ -56,7 +62,7 @@ export const ReportCommentDialog = ({
         setStep(await reportComment(comment))
     }
 
-    // Not for good: a hidden comment can be public again
+    // Not for good: a hidden comment can be public again, the quota renews
     const forgetFailure = () => {
         if (FAILURES.includes(step)) {
             setStep('confirm')

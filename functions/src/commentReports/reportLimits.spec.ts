@@ -44,11 +44,17 @@ describe('decideReport', () => {
         expect(decideReport({ ...report, eventTimes })).toBe('limitReached')
     })
 
+    it('tells a user who used up their quota, whatever the event limit', () => {
+        expect(
+            decideReport({
+                ...report,
+                reporterTimes: times(MAX_NOTIFICATIONS_PER_REPORTER),
+                eventTimes: times(MAX_NOTIFICATIONS_PER_EVENT),
+            })
+        ).toBe('quotaReached')
+    })
+
     it.each([
-        [
-            'the user reported too much',
-            { reporterTimes: times(MAX_NOTIFICATIONS_PER_REPORTER) },
-        ],
         ['every member got too many emails', { canNotifyMembers: false }],
         [
             'no email went out for the other reports of the comment',

@@ -8,6 +8,7 @@ import {
 } from '../commentReports/commentReportStore'
 import { generateCommentReportEmail } from '../commentReports/generateCommentReportEmail'
 import { getReportedComment } from '../commentReports/getReportedComment'
+import { getReportedTalk } from '../commentReports/getReportedTalk'
 import { getReportRecipients } from '../commentReports/getReportRecipients'
 import send, { type EmailData } from '../email/send'
 import { assertUserAuthenticated } from '../helpers/assertUserAuthenticated'
@@ -16,7 +17,7 @@ import { getProject } from '../helpers/getProject'
 import type { MailgunEnv } from '../types/MailgunEnv'
 
 export interface ReportCommentResult {
-    status: 'sent' | 'alreadyReported'
+    status: 'sent' | 'alreadyReported' | 'quotaReached'
 }
 
 /**
@@ -24,6 +25,8 @@ export interface ReportCommentResult {
  * account can call it: it takes ids only, and limits the emails.
  */
 export const reportComment = onCall(
+    // The file of an organizer can be large once parsed
+    { memory: '512MiB', concurrency: 10 },
     async (request): Promise<ReportCommentResult> => {
         const reporterId = assertUserAuthenticated(request)
         const project = await getProject(request.data?.projectId)
@@ -40,7 +43,6 @@ export const reportComment = onCall(
         }
 
         const { mailgunEnv, appUrl } = getEmailEnv()
-        const message = generateCommentReportEmail(project, comment, appUrl)
         const recipients = await getReportRecipients(admin.auth(), project)
         if (recipients.length === 0) {
             console.warn('> reportComment nobody to notify', project.id)
@@ -61,7 +63,8 @@ export const reportComment = onCall(
         const { decision, memberIds } = await reserveReport(report)
         switch (decision) {
             case 'alreadyReported':
-                return { status: 'alreadyReported' }
+            case 'quotaReached':
+                return { status: decision }
             case 'membersAlreadyNotified':
                 return { status: 'sent' }
             case 'limitReached':
@@ -71,13 +74,27 @@ export const reportComment = onCall(
                     'Too many reports, try again later.'
                 )
             case 'notify': {
-                const sentCount = await sendToEach(
-                    mailgunEnv,
-                    message,
-                    recipients
-                        .filter(({ uid }) => memberIds.includes(uid))
-                        .map(({ email }) => email)
-                )
+                const addresses = recipients
+                    .filter(({ uid }) => memberIds.includes(uid))
+                    .map(({ email }) => email)
+                // Not before the limits: it may call a server of the organizer
+                const sentCount = await getReportedTalk(project, comment.talkId)
+                    .then((talk) =>
+                        sendToEach(
+                            mailgunEnv,
+                            generateCommentReportEmail(
+                                project,
+                                comment,
+                                talk,
+                                appUrl
+                            ),
+                            addresses
+                        )
+                    )
+                    .catch((error) => {
+                        console.error('> reportComment email not made', error)
+                        return 0
+                    })
                 if (sentCount === 0) {
                     await releaseReport({ ...report, memberIds })
                     throw new HttpsError(
