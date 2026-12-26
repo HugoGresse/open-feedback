@@ -104,6 +104,8 @@ export const projectReducer = (
             return {
                 ...state,
                 selectedProjectId: action.payload,
+                // The project API is still the previous project's one
+                projectApiInit: false,
             }
         case EDIT_PROJECT_SUCCESS: {
             const projects = state.data.projects.map((project) => {

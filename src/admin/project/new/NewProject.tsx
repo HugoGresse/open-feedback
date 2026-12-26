@@ -19,7 +19,8 @@ import {
     getVoteItems,
     saveVoteItems,
 } from '../settings/votingForm/votingFormActions.tsx'
-import { redirectToProject } from '../utils/redirectToProject'
+import { getProjectPageUrl } from '../utils/redirectToProject'
+import { RoutingMap } from '../../RoutingMap'
 import Dialog from '@mui/material/Dialog'
 import DialogTitle from '@mui/material/DialogTitle'
 import { DialogContent } from '@mui/material'
@@ -109,11 +110,11 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
                     // The votes were saved in db but the query to retrieve does not return them if queried directly after (sometimes)
                     await sleep(1000)
                 }
-                await dispatch(getProject())
+                await dispatch(getProject(projectId, true))
                 await dispatch(getVoteItems())
 
                 setCreatingEvent(false)
-                redirectToProject(null, projectId, navigate)
+                navigate(getProjectPageUrl(projectId, RoutingMap.talks))
             })
             .catch(() => {
                 setCreatingEvent(false)

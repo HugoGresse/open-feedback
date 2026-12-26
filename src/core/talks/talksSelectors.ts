@@ -106,19 +106,6 @@ export const getFilteredTalksSelector = createAppSelector(
     }
 )
 
-export const getFilteredTalksAsMapSelector = createAppSelector(
-    getFilteredTalksSelector,
-    (talks) => {
-        const data: TalksMap = {}
-
-        talks.forEach((talk) => {
-            data[talk.id] = talk
-        })
-
-        return data
-    }
-)
-
 export const getCurrentTalksGroupByTrackSelector = createAppSelector(
     getFilteredTalksSelector,
     getProjectSelectedDateSelector,

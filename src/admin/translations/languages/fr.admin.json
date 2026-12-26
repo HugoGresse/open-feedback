@@ -73,6 +73,16 @@
         "uploadImage": "Charger l'image",
         "imageHelp": "L'image doit être au format png, jpeg ou svg et faire moins de 20 Mo"
     },
+    "blankState": {
+        "loadErrorHint": "Vérifiez votre connexion et, si les données viennent d'un autre service, qu'il répond toujours.",
+        "retry": "Réessayer",
+        "noMatch": "Aucun résultat pour « {{filter}} »",
+        "readOnly": {
+            "jsonurl": "Les présentations et orateurs de cet évènement viennent d'une URL d'API JSON. Ajoutez-les là-bas, puis rechargez cette page.",
+            "hoverboardv2": "Les présentations et orateurs de cet évènement viennent d'une base de données Firestore Hoverboard v2. Ajoutez-les là-bas, avec les présentations dans le planning, puis rechargez cette page."
+        },
+        "openSetup": "Voir les paramètres de l'évènement"
+    },
     "common": {
         "back": "Retour",
         "cancel": "Annuler",
@@ -431,7 +441,10 @@
         "submitContinue": "Ajouter un·e orateur·rice et en ajouter un·e autre",
         "removeConfirmTitle": "Orateur·rice lié à des présentations",
         "removeConfirmDesc": "Cet·te  orateur·rice est lié·e à au moins une présentation, êtes vous sûr de vouloir l'ôter ?",
-        "removeConfirmButton": "Ôter l'orateur·rice"
+        "removeConfirmButton": "Ôter l'orateur·rice",
+        "loadError": "Les orateurs n'ont pas pu être chargés",
+        "blankTitle": "Aucun orateur·rice pour le moment",
+        "blankDescription": "Ajoutez ici les orateurs de votre évènement, puis choisissez-les dans leurs présentations."
     },
     "talks": {
         "addTalks": "Ajouter des présentations",
@@ -453,7 +466,10 @@
         "removeConfirmDesc_one": "« {{title}} » a {{count}} vote. Supprimer la présentation rendra ce vote inaccessible. Êtes-vous sûr·e ?",
         "removeConfirmDesc_other": "« {{title}} » a {{count}} votes. Supprimer la présentation rendra ces votes inaccessibles. Êtes-vous sûr·e ?",
         "removeConfirmDescUnknown": "Impossible de vérifier si « {{title}} » a des votes. Supprimer la présentation rendra les éventuels votes inaccessibles. Êtes-vous sûr·e ?",
-        "removeConfirmButton": "Supprimer la présentation"
+        "removeConfirmButton": "Supprimer la présentation",
+        "loadError": "Les présentations n'ont pas pu être chargées",
+        "blankTitle": "Aucune présentation pour le moment",
+        "blankDescription": "Ajoutez les présentations de votre évènement pour que les votants les trouvent et donnent leur avis."
     },
     "moderation": {
         "open": "Ouvrir la présentation",
@@ -465,7 +481,12 @@
         "unhideDialogDescription": "Décacher le vote pour qu'il soit visible de tout le monde.",
         "unhideDialogConfirm": "Décacher le vote",
         "hideVoteFail": "Échec du cachage du vote, ",
-        "unhideVoteFail": "Échec du décachage du vote, "
+        "unhideVoteFail": "Échec du décachage du vote, ",
+        "loadError": "Les commentaires n'ont pas pu être chargés",
+        "blankTitle": "Aucun commentaire à modérer",
+        "blankDescription": "Les commentaires laissés par les votants apparaîtront ici, où vous pourrez cacher les indésirables.",
+        "blankNoTalks": "Les votants commentent les présentations, et cet évènement n'en a pas encore.",
+        "blankOpenTalks": "Aller aux présentations"
     },
     "qrCode": {
         "switchToLightMode": "Mode clair qui illumine vos yeux",

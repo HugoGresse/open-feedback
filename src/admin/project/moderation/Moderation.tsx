@@ -1,27 +1,24 @@
-import { useEffect } from 'react'
+import type { AppThunk } from '../../../store'
 import { OFPaper } from '../../baseComponents/OFPaper.tsx'
 import { TalkList } from './TalkList.tsx'
-import { useAppDispatch, useAppSelector } from '../../../store'
 import { getSpeakers } from '../../../core/speakers/speakerActions'
 import { getTalks } from '../../../core/talks/talksActions'
-import { isProjectApiInitSelector } from '../core/projectSelectors'
+import { useProjectDataLoad } from '../utils/useProjectDataLoad'
 import { getTextUserVotes } from './moderationActions'
 
-export const Moderation = () => {
-    const dispatch = useAppDispatch()
-    const isProjectApiInit = useAppSelector(isProjectApiInitSelector)
+const loadModerationPage = (): AppThunk<Promise<unknown>> => (dispatch) =>
+    Promise.all([
+        dispatch(getSpeakers()),
+        dispatch(getTalks()),
+        dispatch(getTextUserVotes()),
+    ])
 
-    useEffect(() => {
-        if (isProjectApiInit) {
-            dispatch(getSpeakers())
-            dispatch(getTalks())
-            dispatch(getTextUserVotes())
-        }
-    }, [dispatch, isProjectApiInit])
+export const Moderation = () => {
+    const dataLoad = useProjectDataLoad(loadModerationPage)
 
     return (
         <OFPaper>
-            <TalkList />
+            <TalkList {...dataLoad} />
         </OFPaper>
     )
 }

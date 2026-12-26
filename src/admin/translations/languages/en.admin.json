@@ -73,6 +73,16 @@
         "uploadImage": "Upload image",
         "imageHelp": "Image must be a jpeg, png or svg image, less than 20MB"
     },
+    "blankState": {
+        "loadErrorHint": "Check your connection and, if the data comes from another service, that it still answers.",
+        "retry": "Try again",
+        "noMatch": "Nothing matches “{{filter}}”",
+        "readOnly": {
+            "jsonurl": "The talks and speakers of this event come from a JSON API URL. Add them there, then reload this page.",
+            "hoverboardv2": "The talks and speakers of this event come from a Hoverboard v2 Firestore database. Add them there, with the talks in the schedule, then reload this page."
+        },
+        "openSetup": "See the event settings"
+    },
     "common": {
         "back": "Back",
         "cancel": "Cancel",
@@ -431,7 +441,10 @@
         "submitContinue": "Add speaker & add another one",
         "removeConfirmTitle": "Speaker linked to existing talk(s)",
         "removeConfirmDesc": "This speaker is linked to at least one talk, are you sure you want to remove him?",
-        "removeConfirmButton": "Remove speaker"
+        "removeConfirmButton": "Remove speaker",
+        "loadError": "The speakers could not be loaded",
+        "blankTitle": "No speakers yet",
+        "blankDescription": "Add the speakers of your event here, then choose them in the talks they give."
     },
     "talks": {
         "addTalks": "Add talks",
@@ -453,7 +466,10 @@
         "removeConfirmDesc_one": "\"{{title}}\" has {{count}} vote attached. Deleting the talk will make this vote inaccessible. Are you sure?",
         "removeConfirmDesc_other": "\"{{title}}\" has {{count}} votes attached. Deleting the talk will make these votes inaccessible. Are you sure?",
         "removeConfirmDescUnknown": "We could not check whether \"{{title}}\" has votes attached. Deleting the talk will make any existing vote inaccessible. Are you sure?",
-        "removeConfirmButton": "Delete talk"
+        "removeConfirmButton": "Delete talk",
+        "loadError": "The talks could not be loaded",
+        "blankTitle": "No talks yet",
+        "blankDescription": "Add the talks of your event, so that voters can find them and give their feedback."
     },
     "moderation": {
         "open": "Open talk",
@@ -465,7 +481,12 @@
         "unhideDialogDescription": "Unhiding the vote so it will be visible publicly.",
         "unhideDialogConfirm": "Unhide the vote",
         "hideVoteFail": "Failed to hide the vote, ",
-        "unhideVoteFail": "Failed to unhide the vote, "
+        "unhideVoteFail": "Failed to unhide the vote, ",
+        "loadError": "The comments could not be loaded",
+        "blankTitle": "No comments to moderate",
+        "blankDescription": "The comments left by voters will show up here, where you can hide the unwanted ones.",
+        "blankNoTalks": "Voters leave comments on talks, and this event has none yet.",
+        "blankOpenTalks": "Go to talks"
     },
     "qrCode": {
         "switchToLightMode": "Switch to Light Mode",
