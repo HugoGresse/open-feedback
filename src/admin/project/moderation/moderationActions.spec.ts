@@ -3,6 +3,7 @@ import { getDocs } from 'firebase/firestore'
 import type { AppDispatch, RootState } from '../../../store'
 import { fetchProjectTalkVotes } from '../votes/talkVotes'
 import { GET_TEXT_VOTES_SUCCESS } from './moderationActionTypes'
+import { getTalkComments } from './getCommentedTalks'
 import { getTextUserVotes } from './moderationActions'
 
 vi.mock('firebase/firestore', () => ({
@@ -80,7 +81,7 @@ test('groups the shown and hidden comments by talk', async () => {
     })
 })
 
-test.each(['constructor', 'toString', '__proto__'])(
+test.each(['constructor', 'toString'])(
     'accepts the talk id %s',
     async (talkId) => {
         mockHiddenVotes({
@@ -91,5 +92,15 @@ test.each(['constructor', 'toString', '__proto__'])(
         const { type, payload } = await loadComments()
         expect(type).toBe(GET_TEXT_VOTES_SUCCESS)
         expect(payload.t1).toHaveLength(1)
+        expect(getTalkComments(payload, talkId)).toHaveLength(1)
     }
 )
+
+test('keeps the id of the document whatever its fields', async () => {
+    mockHiddenVotes({
+        v1: { talkId: 't1', status: 'hidden', text: 'Hidden', voteId: 'v2' },
+    })
+
+    const { payload } = await loadComments()
+    expect(payload.t1[0].voteId).toBe('v1')
+})

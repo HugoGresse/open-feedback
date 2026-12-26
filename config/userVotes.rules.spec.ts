@@ -205,9 +205,10 @@ describe('User votes rules', () => {
         })
 
         test('accepts a comment from before the limit removed or shortened', async () => {
-            await seedVote(comment({ text: tooLongText }))
+            await seedVote(comment({ text: `${tooLongText}!!` }))
             await assertSucceeds(remove())
-            await assertFails(save({ text: `${tooLongText}!` }))
+            await assertFails(save({ text: `${tooLongText}!!!` }))
+            await assertSucceeds(save({ text: tooLongText }))
             await assertSucceeds(save(comment({ text: longestText })))
         })
 

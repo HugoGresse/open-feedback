@@ -3,10 +3,9 @@ import {
     hasSameTarget,
     normalizeVoteTimestamps,
     Vote,
-    VOTE_STATUS_ACTIVE,
     VOTE_STATUS_DELETED,
 } from './models/vote'
-import { keepHidden } from './keepHidden'
+import { keepModeratedStatus } from './keepModeratedStatus'
 import {
     onDocumentCreated,
     onDocumentUpdated,
@@ -55,7 +54,7 @@ export const aggregateVotesUpdate = onDocumentUpdated(
         for (const vote of updates) {
             await incrementVoteAggregate(firestoreDb, projectId, vote)
         }
-        await keepHidden(firestoreDb, change.after.ref, after)
+        await keepModeratedStatus(firestoreDb, change.after.ref, after)
     }
 )
 
@@ -66,19 +65,17 @@ export const aggregateVotesUpdate = onDocumentUpdated(
  */
 export const getVoteUpdates = (before: Vote, after: Vote): Vote[] => {
     if (
-        before.isActive() &&
         after.isActive() &&
-        hasSameTarget(before.voteData, after.voteData)
+        hasSameTarget(before.voteData, after.voteData) &&
+        (before.isActive() || after.isComment())
     ) {
         // Every client write changes the document (updatedAt), only the edit
         // of a comment changes the results
         return after.isComment() ? [after] : []
     }
-    // Removing a comment twice changes nothing, unlike a count. One hidden, then
-    // edited by its author, may still be in the results.
-    const isRemoved =
-        before.isActive() ||
-        (before.isComment() && before.voteData.status === VOTE_STATUS_ACTIVE)
+    // Removing a comment twice changes nothing, unlike a count: always done, in
+    // case a previous removal failed
+    const isRemoved = before.isActive() || before.isComment()
     const removedVote = new Vote(before.id, {
         ...before.voteData,
         status: VOTE_STATUS_DELETED,
@@ -133,7 +130,7 @@ const isCounted = async (
 ): Promise<boolean> => {
     const { voteItemId } = vote.voteData
     const type = await readVoteItemType(projectRef, voteItemId)
-    if (type) {
+    if (type !== undefined) {
         return type === VOTE_ITEM_TYPE_BOOLEAN
     }
     // The event no longer has this vote item: only its count, if any, changes

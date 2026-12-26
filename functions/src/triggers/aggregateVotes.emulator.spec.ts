@@ -32,6 +32,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                     { id: 'fun', type: 'boolean' },
                     { id: 'comment', type: 'text' },
                     { id: 'part', type: 'title' },
+                    { id: 'untyped' },
                 ],
             })
             await db.doc('projects/other').set({ name: 'Other' })
@@ -139,6 +140,24 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
             })
         })
 
+        it('counts the votes on an item without a type', async () => {
+            await create('v1', { voteItemId: 'untyped' })
+            expect(await results('event')).toEqual({ untyped: 1 })
+        })
+
+        it.each([
+            [VOTE_STATUS_DELETED, VOTE_STATUS_HIDDEN],
+            [VOTE_STATUS_HIDDEN, VOTE_STATUS_DELETED],
+        ] as const)(
+            'removes a comment left in the results, from %s to %s',
+            async (before, after) => {
+                await seedResults({ comment: { c1: { text: 'Hello' } } })
+                await save('c1', { ...comment, status: before })
+                await update('c1', { ...comment, status: after })
+                expect(await results('event')).toEqual({ comment: { c1: {} } })
+            }
+        )
+
         describe('a vote of the wrong kind changes nothing', () => {
             it('on a text item', async () => {
                 await create('c1', comment)
@@ -222,6 +241,27 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                     gone: { c1: { text: 'Hello' } },
                 })
             })
+
+            it('shows a comment hidden before the comments were made private', async () => {
+                const hidden: Partial<VoteData> = {
+                    voteItemId: 'gone',
+                    text: 'Hello',
+                    status: VOTE_STATUS_HIDDEN,
+                    hiddenAt: Timestamp.fromMillis(1_700_000_060_000),
+                }
+                await db.doc('projects/event').update({ privateComments: true })
+                await save('c1', hidden)
+                await update('c1', {
+                    ...hidden,
+                    status: VOTE_STATUS_ACTIVE,
+                    unhiddenAt: Timestamp.fromMillis(1_700_000_120_000),
+                })
+
+                const talk = db.doc('projects/event/privateSessionVotes/talk')
+                expect((await talk.get()).data()).toMatchObject({
+                    gone: { c1: { text: 'Hello', plus: 1 } },
+                })
+            })
         })
 
         describe('a comment hidden by the moderation', () => {
@@ -270,6 +310,25 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 }
             )
 
+            it('stays shown when its author edits it as hidden', async () => {
+                const shown: Partial<VoteData> = {
+                    ...hidden,
+                    status: VOTE_STATUS_ACTIVE,
+                    unhiddenAt: at(2),
+                }
+                await update('c1', shown)
+                await update('c1', {
+                    ...shown,
+                    text: 'Edited',
+                    status: VOTE_STATUS_HIDDEN,
+                })
+
+                expect(await results('event')).toMatchObject({
+                    comment: { c1: { text: 'Edited', plus: 1 } },
+                })
+                expect(await status()).toBe(VOTE_STATUS_ACTIVE)
+            })
+
             it('can be hidden a second time', async () => {
                 const hiddenTwice: Partial<VoteData> = {
                     ...hidden,
@@ -289,6 +348,15 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
 
                 expect(await results('event')).toEqual({ comment: { c1: {} } })
                 expect(await status()).toBe(VOTE_STATUS_HIDDEN)
+            })
+
+            it('takes up-votes when it was shown before this rule', async () => {
+                await seedResults({
+                    comment: { c1: { text: 'Hello', plus: 1 } },
+                })
+                await save('c1', { ...hidden, status: VOTE_STATUS_ACTIVE })
+                await create('u1', upVote)
+                expect((await results('event'))?.comment.c1.plus).toBe(2)
             })
 
             it('can be removed when it was shown before this rule', async () => {

@@ -65,28 +65,29 @@ export class Vote {
 
     /** Whether the vote is part of the results. */
     public isActive(): boolean {
-        return (
-            this.voteData.status === VOTE_STATUS_ACTIVE &&
-            !this.isHiddenByModeration()
-        )
+        return this.getStatus() === VOTE_STATUS_ACTIVE
     }
 
     /**
-     * Whether the organizers hid this comment last, whatever its status: the
-     * page of its author, opened before, can still send it as active.
+     * The stored status, except for a comment the organizers hid or showed:
+     * their last decision wins, as the page of its author, opened before, can
+     * still send the previous one. Only a deletion is left to the author.
      */
-    public isHiddenByModeration(): boolean {
-        const { hiddenAt, unhiddenAt } = this.voteData
-        return (
-            this.isComment() &&
-            hiddenAt instanceof Timestamp &&
+    public getStatus(): VoteStatus {
+        const { status, hiddenAt, unhiddenAt } = this.voteData
+        if (
+            !this.isComment() ||
+            status === VOTE_STATUS_DELETED ||
             // Null until the server dates it, see normalizeVoteTimestamps
-            unhiddenAt !== null &&
-            !(
-                unhiddenAt instanceof Timestamp &&
-                unhiddenAt.toMillis() >= hiddenAt.toMillis()
-            )
-        )
+            !(hiddenAt instanceof Timestamp)
+        ) {
+            return status
+        }
+        const isShownSince =
+            unhiddenAt === null ||
+            (unhiddenAt instanceof Timestamp &&
+                unhiddenAt.toMillis() >= hiddenAt.toMillis())
+        return isShownSince ? VOTE_STATUS_ACTIVE : VOTE_STATUS_HIDDEN
     }
 
     /** The id of the text vote written, or up-voted, by this text vote. */
@@ -199,13 +200,15 @@ export const getLatestTextVote = (
     if (!comment) {
         return undefined
     }
-    const isActive = new Vote(vote.id, comment).isActive() && !!comment.text
+    const isActive = new Vote(vote.id, comment).isActive()
     if (vote.isTextPlusVote()) {
-        return isActive ? vote : undefined
+        // The results may still show a comment stored as active, though hidden
+        const isShown = isActive || comment.status === VOTE_STATUS_ACTIVE
+        return isShown && comment.text ? vote : undefined
     }
     return new Vote(
         vote.id,
-        isActive && hasSameTarget(comment, vote.voteData)
+        isActive && comment.text && hasSameTarget(comment, vote.voteData)
             ? comment
             : { ...vote.voteData, status: VOTE_STATUS_DELETED }
     )

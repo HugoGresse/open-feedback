@@ -19,7 +19,7 @@ import {
 import { getVoteItemTypes, VOTE_ITEM_TYPE_TEXT } from './voteItemTypes'
 
 // The attempts wait about 30 s in all: a vote function has 60 s
-const TRANSACTION_OPTIONS = { maxAttempts: 8 }
+export const TRANSACTION_OPTIONS = { maxAttempts: 8 }
 
 /**
  * Applies a text vote to the comments of a talk, first moving them to the
@@ -101,7 +101,12 @@ export const writeTalkComments = (
 
         const change =
             vote &&
-            isCommentChange(vote, getVoteItemTypes(projectData), targetVotes) &&
+            isCommentChange(
+                vote,
+                getVoteItemTypes(projectData),
+                targetVotes,
+                !!comment?.data()?.hiddenAt
+            ) &&
             getLatestTextVote(
                 vote,
                 comment?.exists ? normalizeVoteTimestamps(comment) : undefined
@@ -114,15 +119,18 @@ export const writeTalkComments = (
 
 /**
  * Whether a text vote is about a text item of the event, or else a comment
- * already in the results: one of an item deleted since can still be hidden.
+ * already in the results: one of an item deleted since can still be hidden. A
+ * move leaves the hidden ones out of the results, they can still be shown.
  */
 const isCommentChange = (
     vote: Vote,
     voteItemTypes: Map<string, string>,
-    votes: AggregatedVote | undefined
+    votes: AggregatedVote | undefined,
+    isModerated: boolean
 ): boolean => {
     const { voteItemId } = vote.voteData
-    if (voteItemTypes.get(voteItemId) === VOTE_ITEM_TYPE_TEXT) {
+    const type = voteItemTypes.get(voteItemId)
+    if (type === VOTE_ITEM_TYPE_TEXT || (type === undefined && isModerated)) {
         return true
     }
     const comments = getAggregatedTextVotes(votes, voteItemId) ?? {}

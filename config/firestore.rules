@@ -84,7 +84,7 @@ service cloud.firestore {
                 allow read: if authenticated() && isSuperAdmin(request.auth.uid) || resource.data.userId == request.auth.uid || isAdmin(projectData(projectId)) || isAnOrgViewer(getOrganization(projectData(projectId).organizationId));
                 allow create: if authenticated() && isMyVote(request.resource.data) && isShortText(request.resource.data) && request.resource.data.keys().hasOnly(voteFields());
                 allow update: if authenticated() && (
-                    (resource.data.userId == request.auth.uid && isMyVote(request.resource.data) && hasShortOrSameText() && changedFields().hasOnly(voteFields())) ||
+                    (resource.data.userId == request.auth.uid && isMyVote(request.resource.data) && (isShortText(request.resource.data) || !hasLongerText()) && changedFields().hasOnly(voteFields())) ||
                     (isAdmin(projectData(projectId)) && changedFields().hasOnly(['status', 'updatedAt', 'hiddenAt', 'unhiddenAt'])));
                 allow delete: if authenticated() && (isAdmin(projectData(projectId)) || isAnOrgAdmin(getOrganization(projectData(projectId).organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
 
@@ -94,8 +94,8 @@ service cloud.firestore {
                 function isFilledString(value) { return value is string && value.size() > 0; }
                 // Same limit as COMMENT_MAX_LENGTH in src/core/contants.ts
                 function isShortText(vote) { return vote.get('text', '').size() <= 2000; }
-                // A longer comment, from before the limit, can still be removed
-                function hasShortOrSameText() { return isShortText(request.resource.data) || !changedFields().hasAny(['text']); }
+                // A comment over the limit, from before it, can still be shortened or removed
+                function hasLongerText() { return request.resource.data.get('text', '').size() > resource.data.get('text', '').size(); }
                 function isUpVote(vote) { return vote.get('voteType', null) == 'textPlus' && isFilledString(vote.get('voteId', null)); }
                 function isMyVote(vote) {
                     return vote.userId == request.auth.uid

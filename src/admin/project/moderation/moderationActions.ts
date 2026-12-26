@@ -85,8 +85,8 @@ export const getTextUserVotes =
                             (doc) =>
                                 // Firestore boundary: Vote timestamps are read back as Timestamp
                                 ({
-                                    voteId: doc.id,
                                     ...(doc.data() as Vote),
+                                    voteId: doc.id,
                                 }) as unknown as ModerationTextVote
                         )
 

@@ -18,7 +18,7 @@ export interface ModerationTextVote {
     /** Number of up-votes (active votes only). */
     plus?: number
     createdAt?: Timestamp | null
-    updatedAt: Timestamp
+    updatedAt?: Timestamp | null
 }
 
 /** Text votes keyed by talk id. */

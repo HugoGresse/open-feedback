@@ -36,13 +36,16 @@ export const TextVoteItem = ({
     return (
         <Content>
             <DateText>
-                {DateTime.fromJSDate(vote.updatedAt.toDate()).toLocaleString({
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: 'numeric',
-                })}
+                {vote.updatedAt &&
+                    DateTime.fromJSDate(vote.updatedAt.toDate()).toLocaleString(
+                        {
+                            weekday: 'long',
+                            month: 'long',
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: 'numeric',
+                        }
+                    )}
             </DateText>
             <Typography>
                 {text}

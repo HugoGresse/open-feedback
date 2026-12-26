@@ -16,6 +16,13 @@ describe('getVoteItemTypes', () => {
         ])
     })
 
+    it('takes an item without a known type for a boolean, like the voter page', () => {
+        const types = getVoteItemTypes({
+            voteItems: [{ id: 'old' }, { id: 'other', type: 'stars' }],
+        })
+        expect([...types.values()]).toEqual(['boolean', 'boolean'])
+    })
+
     it.each([undefined, {}, { voteItems: null }])('accepts %j', (project) => {
         expect(getVoteItemTypes(project).size).toBe(0)
     })

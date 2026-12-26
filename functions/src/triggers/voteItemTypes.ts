@@ -1,5 +1,6 @@
 export const VOTE_ITEM_TYPE_BOOLEAN = 'boolean'
 export const VOTE_ITEM_TYPE_TEXT = 'text'
+const OTHER_TYPES = [VOTE_ITEM_TYPE_TEXT, 'title', 'separator']
 
 const CACHE_DURATION_MS = 60_000
 
@@ -10,7 +11,10 @@ const cachedTypes = new Map<
     { types: VoteItemTypes; expiresAt: number }
 >()
 
-/** The types of the vote items of an event, by id. */
+/**
+ * The types of the vote items of an event, by id. The voter page shows an item
+ * without a known type as a boolean one.
+ */
 export const getVoteItemTypes = (
     project: FirebaseFirestore.DocumentData | undefined
 ): VoteItemTypes =>
@@ -18,7 +22,9 @@ export const getVoteItemTypes = (
         Array.isArray(project?.voteItems)
             ? project.voteItems.map((item) => [
                   String(item?.id),
-                  String(item?.type ?? ''),
+                  OTHER_TYPES.includes(item?.type)
+                      ? item.type
+                      : VOTE_ITEM_TYPE_BOOLEAN,
               ])
             : []
     )
@@ -41,9 +47,15 @@ export const readVoteItemType = async (
         }
     }
     const types = getVoteItemTypes((await projectRef.get()).data())
+    const now = Date.now()
+    for (const [path, { expiresAt }] of cachedTypes) {
+        if (expiresAt <= now) {
+            cachedTypes.delete(path)
+        }
+    }
     cachedTypes.set(projectRef.path, {
         types,
-        expiresAt: Date.now() + CACHE_DURATION_MS,
+        expiresAt: now + CACHE_DURATION_MS,
     })
     return types.get(voteItemId)
 }
