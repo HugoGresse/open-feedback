@@ -11,7 +11,6 @@ const VOTE_ITEM_TYPE_TEXT = 'text'
 
 type ReportedProject = Project & {
     setupType?: string
-    voteItems?: { id: string; type: string }[]
 }
 
 export interface ReportedComment {
@@ -34,7 +33,9 @@ const findComment = (
 ) =>
     (project.voteItems ?? [])
         .filter(({ type }) => type === VOTE_ITEM_TYPE_TEXT)
-        .map(({ id }) => getAggregatedTextVotes(talkVotes, id)?.[voteId])
+        .map(
+            ({ id }) => getAggregatedTextVotes(talkVotes, String(id))?.[voteId]
+        )
         // An empty object once deleted or hidden
         .find((comment) => comment?.text)
 

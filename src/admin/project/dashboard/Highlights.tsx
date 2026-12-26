@@ -15,6 +15,8 @@ import { styled } from '@mui/material/styles'
 import { HEX_COLORS } from '../../../constants/colors'
 import { getVoteItems } from '../settings/votingForm/votingFormActions.tsx'
 import { NoData } from './utils/NoData.tsx'
+import { VoteSummaryDate } from './utils/VoteSummaryDate.tsx'
+import { VoteSummaryLoader } from './utils/VoteSummaryLoader.tsx'
 import { useTranslation } from 'react-i18next'
 import { TranslatedTypography } from '../../baseComponents/TranslatedTypography.tsx'
 import { getSelectedProjectIdSelector } from '../core/projectSelectors'
@@ -47,55 +49,58 @@ export const Highlights = () => {
             titleIcon={<WhatshotIcon />}
             rightChildren={<ExportButton />}
         >
-            <NoData
-                datas={[
-                    voterCount,
-                    voteCount,
-                    commentCount,
-                    voteCountByUser,
-                    commentCountByUser,
-                ]}
-            >
-                <Grid container spacing={2}>
-                    <Grid size={12}>
-                        <TranslatedTypography
-                            variant="body1"
-                            i18nKey="dashboard.totalVoters"
-                        />
-                        <Count variant="body1">{voterCount}</Count>
-                    </Grid>
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                        <TranslatedTypography
-                            variant="body1"
-                            i18nKey="dashboard.votes"
-                        />
-                        <Count variant="body1">{voteCount}</Count>
-                    </Grid>
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                        <TranslatedTypography
-                            variant="body1"
-                            i18nKey="dashboard.comments"
-                        />
-                        <Count variant="body1">{commentCount}</Count>
-                    </Grid>
+            <VoteSummaryLoader withRetry>
+                <NoData
+                    datas={[
+                        voterCount,
+                        voteCount,
+                        commentCount,
+                        voteCountByUser,
+                        commentCountByUser,
+                    ]}
+                >
+                    <Grid container spacing={2}>
+                        <Grid size={12}>
+                            <TranslatedTypography
+                                variant="body1"
+                                i18nKey="dashboard.totalVoters"
+                            />
+                            <Count variant="body1">{voterCount}</Count>
+                        </Grid>
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                            <TranslatedTypography
+                                variant="body1"
+                                i18nKey="dashboard.votes"
+                            />
+                            <Count variant="body1">{voteCount}</Count>
+                        </Grid>
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                            <TranslatedTypography
+                                variant="body1"
+                                i18nKey="dashboard.comments"
+                            />
+                            <Count variant="body1">{commentCount}</Count>
+                        </Grid>
 
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                        <TranslatedTypography
-                            variant="body1"
-                            i18nKey="dashboard.votesPerUser"
-                        />
-                        <Count variant="body1">{voteCountByUser}</Count>
-                    </Grid>
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                            <TranslatedTypography
+                                variant="body1"
+                                i18nKey="dashboard.votesPerUser"
+                            />
+                            <Count variant="body1">{voteCountByUser}</Count>
+                        </Grid>
 
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                        <TranslatedTypography
-                            variant="body1"
-                            i18nKey="dashboard.commentsPerUser"
-                        />
-                        <Count variant="body1">{commentCountByUser}</Count>
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                            <TranslatedTypography
+                                variant="body1"
+                                i18nKey="dashboard.commentsPerUser"
+                            />
+                            <Count variant="body1">{commentCountByUser}</Count>
+                        </Grid>
                     </Grid>
-                </Grid>
-            </NoData>
+                </NoData>
+                <VoteSummaryDate />
+            </VoteSummaryLoader>
         </DashboardCard>
     )
 }

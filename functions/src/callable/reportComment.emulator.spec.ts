@@ -250,6 +250,18 @@ describe.runIf(isEmulatorRunning)('reportComment', () => {
         expect(mailgun).not.toHaveBeenCalled()
     })
 
+    it('sends nothing for a private comment, which voters do not see', async () => {
+        await event().update({ privateComments: true })
+        await setComment('c1', {})
+        await event()
+            .collection('privateSessionVotes')
+            .doc('talk1')
+            .set({ comments: { c1: { text: 'Hi', userId: 'author' } } })
+
+        await expect(report()).rejects.toMatchObject({ code: 'not-found' })
+        expect(mailgun).not.toHaveBeenCalled()
+    })
+
     it('reports what the voters see, whatever the author does to the vote', async () => {
         await event()
             .collection('userVotes')

@@ -47,7 +47,9 @@ export const SetupJSONImport = ({
                 <SetupJSONImportForm
                     submitText={submitText}
                     backText={backText}
-                    onSubmit={onSubmit}
+                    onSubmit={(config) => {
+                        onSubmit(config)
+                    }}
                     onBack={onBack}
                     initialValues={initialValues}
                     onFormChange={(values) => onFormChange(values)}

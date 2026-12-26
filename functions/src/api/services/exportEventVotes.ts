@@ -1,6 +1,12 @@
 import type { App as FirebaseApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { BadRequestError } from '../others/Errors'
+import {
+    getComments,
+    mergeComments,
+    PRIVATE_VOTES_COLLECTION,
+    PUBLIC_VOTES_COLLECTION,
+} from '../../triggers/models/talkComments'
 
 interface VoteItem {
     id: string
@@ -13,6 +19,7 @@ export interface ExportableProject {
     id: string
     voteItems?: VoteItem[]
     config?: { jsonUrl?: string }
+    privateComments?: boolean
 }
 
 export interface EventVoteRow {
@@ -89,47 +96,60 @@ export const buildEventVotesExport = async (
         (project.voteItems || []).map((item) => [item.id, item])
     )
 
+    const event = db.collection('projects').doc(project.id)
     // Fetch every session's votes concurrently; sequential awaits would be slow
     // and risk route timeouts on events with many sessions. Promise.all keeps
-    // the original session order.
-    return Promise.all(
-        sessions.map(async (session) => {
-            const sessionVotes = (await db
-                .collection('projects')
-                .doc(project.id)
-                .collection('sessionVotes')
-                .doc(session.id)
-                .get()
-                .then((doc) => doc.data())) as
-                | Record<string, unknown>
-                | undefined
+    // the original session order. The documents of a session are read together:
+    // its comments may be moving from one to the other.
+    const readVotes = (...collections: string[]) =>
+        Promise.all(
+            sessions.map(async ({ id }) => {
+                const [publicVotes, privateVotes] = await db.getAll(
+                    ...collections.map((name) => event.collection(name).doc(id))
+                )
+                return mergeComments(
+                    publicVotes.data(),
+                    getComments(privateVotes?.data())
+                )
+            })
+        )
+    // An event which never had the setting only has public votes. It is read
+    // after them: they may have been made private in the meantime.
+    const publicVotes =
+        project.privateComments === undefined
+            ? await readVotes(PUBLIC_VOTES_COLLECTION)
+            : undefined
+    const votes =
+        publicVotes && (await event.get()).data()?.privateComments === undefined
+            ? publicVotes
+            : await readVotes(PUBLIC_VOTES_COLLECTION, PRIVATE_VOTES_COLLECTION)
 
-            const speakersName = (session.speakers || [])
-                .map((speakerId) => data.speakers?.[speakerId]?.name)
-                .filter((name): name is string => !!name)
-                .join(', ')
+    return sessions.map((session, index) => {
+        const speakersName = (session.speakers || [])
+            .map((speakerId) => data.speakers?.[speakerId]?.name)
+            .filter((name): name is string => !!name)
+            .join(', ')
 
-            const voteColumns = Object.entries(sessionVotes || {}).reduce<
-                Record<string, string | number>
-            >((acc, [key, value]) => {
-                const voteItem = voteItemsById.get(key)
-                if (voteItem?.name) {
-                    acc[voteItem.name] = voteValueToColumn(value)
-                }
-                return acc
-            }, {})
-
-            return {
-                sessionId: session.id,
-                title: session.title,
-                speakers: (session.speakers || []).join(', '),
-                speakersName,
-                tags: (session.tags || []).join(', '),
-                trackTitle: session.trackTitle,
-                ...voteColumns,
+        const voteColumns = Object.entries(votes[index]).reduce<
+            Record<string, string | number>
+        >((acc, [key, value]) => {
+            const voteItem = voteItemsById.get(key)
+            if (voteItem?.name) {
+                acc[voteItem.name] = voteValueToColumn(value)
             }
-        })
-    )
+            return acc
+        }, {})
+
+        return {
+            sessionId: session.id,
+            title: session.title,
+            speakers: (session.speakers || []).join(', '),
+            speakersName,
+            tags: (session.tags || []).join(', '),
+            trackTitle: session.trackTitle,
+            ...voteColumns,
+        }
+    })
 }
 
 // Load the event's public sessions/speakers JSON, turning a bad/expired URL or

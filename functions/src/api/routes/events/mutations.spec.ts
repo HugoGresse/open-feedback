@@ -165,6 +165,7 @@ describe('event mutations', () => {
             config: { jsonUrl: 'https://example.com/event.json' },
             languages: ['de'],
             hideVotesUntilUserVote: false,
+            privateComments: true,
         }
         const response = await fastify.inject({
             method: 'POST',
@@ -256,6 +257,7 @@ describe('event mutations', () => {
                 payload: {
                     name: 'Renamed Event',
                     hideVotesUntilUserVote: false,
+                    privateComments: true,
                 },
             })
             expect(response.statusCode).toBe(200)
@@ -265,6 +267,7 @@ describe('event mutations', () => {
                 config: project.config,
                 organizationId: project.organizationId,
                 hideVotesUntilUserVote: false,
+                privateComments: true,
             })
             for (const key of [
                 'owner',
@@ -282,6 +285,7 @@ describe('event mutations', () => {
                 ...savedFields,
                 name: 'Renamed Event',
                 hideVotesUntilUserVote: false,
+                privateComments: true,
                 updatedAt: expect.anything(),
             })
             expect(create).not.toHaveBeenCalled()

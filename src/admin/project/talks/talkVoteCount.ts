@@ -1,5 +1,4 @@
-import { doc, getDoc } from 'firebase/firestore'
-import { fireStoreMainInstance } from '../../../firebase.ts'
+import { fetchTalkVotes } from '../votes/talkVotes'
 
 // A sessionVotes document maps each vote item id to either a counter
 // (boolean/chip vote items) or a map of text votes keyed by vote id.
@@ -44,15 +43,4 @@ export const shouldConfirmTalkRemoval = (voteCount: number | null): boolean =>
 export const getTalkVoteCount = async (
     projectId: string,
     talkId: string
-): Promise<number> => {
-    const snapshot = await getDoc(
-        doc(
-            fireStoreMainInstance,
-            'projects',
-            projectId,
-            'sessionVotes',
-            talkId
-        )
-    )
-    return countTalkVotes(snapshot.data() as SessionVotes | undefined)
-}
+): Promise<number> => countTalkVotes(await fetchTalkVotes(projectId, talkId))

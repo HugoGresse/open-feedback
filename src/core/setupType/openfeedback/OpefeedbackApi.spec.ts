@@ -22,6 +22,7 @@ vi.mock('firebase/firestore', () => {
         collection: (parent: string, name: string) => `${parent}/${name}`,
         getDocs: (path: string) =>
             read(path).then((docs) => ({
+                metadata: { fromCache: false },
                 forEach: (callback: (doc: unknown) => void) =>
                     docs.forEach((data) =>
                         callback({ id: data.id, data: () => data })

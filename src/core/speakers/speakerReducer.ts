@@ -22,12 +22,16 @@ export interface SpeakersState {
     list: SpeakersMap
     filter: string
     selected: string | null
+    errorSpeakersLoad: string | null
+    loaded: boolean
 }
 
 const initState: SpeakersState = {
     list: {},
     filter: '',
     selected: null,
+    errorSpeakersLoad: null,
+    loaded: false,
 }
 
 export const speakerReducer = (
@@ -47,6 +51,8 @@ export const speakerReducer = (
             return {
                 ...state,
                 list: action.payload,
+                errorSpeakersLoad: null,
+                loaded: true,
             }
         case FILTER_SPEAKER:
             return {
@@ -76,10 +82,16 @@ export const speakerReducer = (
         case EDIT_SPEAKER_ERROR:
         case REMOVE_SPEAKER_ERROR:
         case GET_SPEAKER_ERROR:
-        case GET_SPEAKERS_ERROR:
             // biome-ignore lint/suspicious/noConsole: intentional log
             console.warn(action.payload)
             return state
+        case GET_SPEAKERS_ERROR:
+            // biome-ignore lint/suspicious/noConsole: intentional log
+            console.warn(action.payload)
+            return {
+                ...state,
+                errorSpeakersLoad: String(action.payload),
+            }
         default:
             return state
     }

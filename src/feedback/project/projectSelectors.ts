@@ -35,6 +35,8 @@ export const getProjectChipColorsSelector = (state: RootState) =>
     getProjectSelector(state)!.chipColors
 export const hideVotesUntilUserVoteSelector = (state: RootState) =>
     getProjectSelector(state)!.hideVotesUntilUserVote
+export const arePrivateCommentsSelector = (state: RootState) =>
+    !!getProjectSelector(state)!.privateComments
 export const isLiveUserVotesSelector = (state: RootState) =>
     getProjectSelector(state)!.liveUserVotes
 export const isFullDatesDisplayedSelector = (state: RootState) =>

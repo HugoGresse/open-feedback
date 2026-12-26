@@ -49,8 +49,24 @@ export class AdminApp {
         cy.contains('Create event').click()
     }
 
+    backToEventList() {
+        cy.get('a[href="/admin/"]').click()
+    }
+
     openTalks() {
         cy.contains('Talks').click()
+    }
+
+    // The header has the same button, the blank state's one is below its text
+    openPanelFromBlankState(buttonText, panelTitle) {
+        cy.contains('main h3', /^No /)
+            .parent()
+            .next()
+            .contains('button', buttonText)
+            .click()
+        cy.contains(panelTitle).should('be.visible')
+        cy.get('button[aria-label="Close the side panel"]').click()
+        cy.contains(panelTitle).should('not.exist')
     }
 
     openFeedback() {

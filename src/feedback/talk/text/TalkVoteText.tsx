@@ -12,6 +12,8 @@ import { Trans, useTranslation } from 'react-i18next'
 import { VOTE_STATUS_HIDDEN, VOTE_TYPE_TEXT_PLUS } from '../../../core/contants'
 import { HEX_COLORS } from '../../../constants/colors'
 import Typography from '@mui/material/Typography'
+import { arePrivateCommentsSelector } from '../../project/projectSelectors'
+import { useAppSelector } from '../../../store'
 import type { Vote, VoteItem, VoteStatus } from '../../../core/models'
 import type { OnVoteChange } from '../TalkVote.tsx'
 import type { TextVoteResult } from '../core/getVoteResultSelectorSelector'
@@ -70,6 +72,7 @@ export const TalkVoteText = ({
     chipColors,
 }: TalkVoteTextProps) => {
     const { t } = useTranslation()
+    const arePrivateComments = useAppSelector(arePrivateCommentsSelector)
     const [data, setData] = useState<TextVoteFormState>({
         comment: '',
         status: null,
@@ -155,6 +158,15 @@ export const TalkVoteText = ({
                     value={data.comment}
                 />
             </Paper>
+            {arePrivateComments && (
+                <Typography
+                    variant="body2"
+                    color="textSecondary"
+                    sx={{ marginTop: 1 }}
+                >
+                    {t('comment.private')}
+                </Typography>
+            )}
             {data.status && data.status === VOTE_STATUS_HIDDEN && (
                 <VoteHidden>
                     <InfoIcon sx={{ verticalAlign: 'text-bottom' }} />

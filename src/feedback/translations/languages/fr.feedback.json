@@ -6,6 +6,7 @@
     },
     "comment": {
         "placeholder": "Votre réponse",
+        "private": "Seuls les organisateurs de l'évènement liront votre commentaire.",
         "delete": "Supprimer",
         "update": "Mettre à jour",
         "save": "Sauvegarder",

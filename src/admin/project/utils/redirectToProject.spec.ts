@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { getProjectRedirectUrl } from './redirectToProject'
+import { RoutingMap } from '../../RoutingMap'
+import { getProjectPageUrl, getProjectRedirectUrl } from './redirectToProject'
 
 describe('getProjectRedirectUrl', () => {
     test.each([
@@ -12,5 +13,13 @@ describe('getProjectRedirectUrl', () => {
         ['/admin/event/adm/talks/', 'adm', 'xyz', '/admin/event/xyz/talks/'],
     ])('from %s (current %s) to %s: %s', (pathname, current, next, url) => {
         expect(getProjectRedirectUrl(pathname, current, next)).toBe(url)
+    })
+})
+
+describe('getProjectPageUrl', () => {
+    test('is the absolute url of the page', () => {
+        expect(getProjectPageUrl('abc', RoutingMap.talks)).toBe(
+            '/admin/event/abc/talks/'
+        )
     })
 })

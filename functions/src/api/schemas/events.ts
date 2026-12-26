@@ -87,6 +87,12 @@ export const EventSettingsSchema = Type.Object({
                 'During the vote window, hide the vote results of a talk until the attendee loads it again after voting on it, so they do not appear right after a vote. `?displayVotes=true` in the URL always shows them.',
         })
     ),
+    privateComments: Type.Optional(
+        Type.Boolean({
+            description:
+                'Only the members of the event and of its organization, and the holders of their API keys, can read the comments. Changing it moves the comments already posted, usually within a minute: `false` makes them all public. Feedback pages that are already open follow it once reloaded.',
+        })
+    ),
     displayFullDates: Type.Optional(
         Type.Boolean({
             description:
@@ -182,6 +188,7 @@ export const EventSchema = Type.Object({
     hideEventName: Type.Optional(Type.Boolean()),
     disableSoloTalkRedirect: Type.Optional(Type.Boolean()),
     hideVotesUntilUserVote: Type.Optional(Type.Boolean()),
+    privateComments: Type.Optional(Type.Boolean()),
     displayFullDates: Type.Optional(Type.Boolean()),
     voteStartTime: Type.Optional(NullableStringSchema),
     voteEndTime: Type.Optional(NullableStringSchema),

@@ -1,25 +1,19 @@
-import { useEffect } from 'react'
-import { useAppDispatch, useAppSelector } from '../../../store'
-import { isProjectApiInitSelector } from '../core/projectSelectors'
+import type { AppThunk } from '../../../store'
 import { getTalks } from '../../../core/talks/talksActions'
 import { getSpeakers } from '../../../core/speakers/speakerActions'
 import { OFPaper } from '../../baseComponents/OFPaper.tsx'
+import { useProjectDataLoad } from '../utils/useProjectDataLoad'
 import { TalkList } from './TalkList.tsx'
 
-export const Talks = () => {
-    const dispatch = useAppDispatch()
-    const isProjectApiInit = useAppSelector(isProjectApiInitSelector)
+const loadTalksPage = (): AppThunk<Promise<unknown>> => (dispatch) =>
+    Promise.all([dispatch(getTalks()), dispatch(getSpeakers())])
 
-    useEffect(() => {
-        if (isProjectApiInit) {
-            dispatch(getTalks())
-            dispatch(getSpeakers())
-        }
-    }, [isProjectApiInit, dispatch])
+export const Talks = () => {
+    const dataLoad = useProjectDataLoad(loadTalksPage)
 
     return (
         <OFPaper style={{ padding: 0 }}>
-            <TalkList />
+            <TalkList {...dataLoad} />
         </OFPaper>
     )
 }

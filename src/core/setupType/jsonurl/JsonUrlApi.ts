@@ -25,7 +25,6 @@ export class JsonUrlApi implements ProjectApi {
                 // JSON boundary: the file may miss keys or hold numeric ids,
                 // the setup validation reports such issues.
                 const data = (await response.json()) as JsonUrlEventData
-                this.data = data
                 if (data.sessions) {
                     let tempId = ''
                     // Convert numeric id to string
@@ -50,6 +49,7 @@ export class JsonUrlApi implements ProjectApi {
                         }
                     })
                 }
+                this.data = data
                 return data
             } else {
                 throw new Error(

@@ -14,7 +14,7 @@ describe('normalizeEventData', () => {
         expect(result.speakers?.['s1'].id).toBe('s1')
     })
 
-    it('keeps only string entries in speakers and tags arrays', () => {
+    it('keeps text and number entries in speakers and tags arrays, as strings', () => {
         const result = normalizeEventData({
             sessions: {
                 t1: {
@@ -26,8 +26,30 @@ describe('normalizeEventData', () => {
             speakers: {},
         })
 
-        expect(result.sessions?.['t1'].speakers).toEqual(['s1', 's2'])
+        expect(result.sessions?.['t1'].speakers).toEqual(['s1', '42', 's2'])
         expect(result.sessions?.['t1'].tags).toEqual(['a', 'b'])
+    })
+
+    it('tells a list of blanks, not filled, from an empty list', () => {
+        const result = normalizeEventData({
+            sessions: { t1: { id: 't1', speakers: [''], tags: [] } },
+        })
+
+        expect(result.sessions?.['t1'].speakers).toBeUndefined()
+        expect(result.sessions?.['t1'].tags).toEqual([])
+    })
+
+    it.each([
+        ['false', false],
+        ['TRUE', true],
+        [true, true],
+        [undefined, undefined],
+    ])('reads hideInFeedback %j as %j', (hideInFeedback, expected) => {
+        const result = normalizeEventData({
+            sessions: { t1: { id: 't1', hideInFeedback } },
+        })
+
+        expect(result.sessions?.['t1'].hideInFeedback).toBe(expected)
     })
 
     it('leaves non-array speakers/tags untouched', () => {
@@ -48,8 +70,16 @@ describe('normalizeEventData', () => {
 
 describe('parseEventJson', () => {
     it('returns null data and no error for empty input', () => {
-        expect(parseEventJson('')).toEqual({ data: null, error: null })
-        expect(parseEventJson('   ')).toEqual({ data: null, error: null })
+        expect(parseEventJson('')).toEqual({
+            data: null,
+            error: null,
+            problems: [],
+        })
+        expect(parseEventJson('   ')).toEqual({
+            data: null,
+            error: null,
+            problems: [],
+        })
     })
 
     it('returns an error for invalid JSON', () => {
@@ -74,5 +104,33 @@ describe('parseEventJson', () => {
         expect(error).toBeNull()
         expect(data?.sessions?.['1'].id).toBe('1')
         expect(data?.speakers?.['s1'].name).toBe('Jane')
+    })
+})
+
+describe('parseEventJson problems', () => {
+    it('reports the problems of the talks and of the speakers', () => {
+        const { problems } = parseEventJson(
+            JSON.stringify({
+                sessions: [{ title: 'Without id' }],
+                speakers: [{ id: 's1' }, { id: 's1' }],
+            })
+        )
+
+        expect(problems).toEqual([
+            { code: 'invalidId', collection: 'sessions', entries: ['0'] },
+            { code: 'duplicateId', collection: 'speakers', entries: ['s1'] },
+        ])
+    })
+})
+
+describe('normalizeEventData without ids', () => {
+    it('gives an empty id, not the text "undefined"', () => {
+        const result = normalizeEventData({
+            sessions: { t1: { title: 'Talk' } },
+            speakers: { s1: { id: null, name: 'Jane' } },
+        } as never)
+
+        expect(Object.values(result.sessions ?? {})[0].id).toBe('')
+        expect(Object.values(result.speakers ?? {})[0].id).toBe('')
     })
 })

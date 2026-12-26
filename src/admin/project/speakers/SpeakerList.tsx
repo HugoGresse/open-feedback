@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { SpeakerListItem } from './SpeakerListItem.tsx'
 import { useAppDispatch, useAppSelector } from '../../../store'
 import {
     getFilteredSpeakers,
+    getSpeakersAsArraySelector,
     getSpeakersFilter,
+    getSpeakersLoadErrorSelector,
+    isSpeakersLoadedSelector,
 } from '../../../core/speakers/speakerSelectors'
 import {
     addSpeaker,
@@ -21,6 +24,11 @@ import { getTalks } from '../../../core/talks/talksActions'
 import { filterMap, isEmptyMap } from '../../../utils/mapUtils'
 import { SimpleDialog } from '../../baseComponents/layouts/SimpleDialog.tsx'
 import { TranslatedTypography } from '../../baseComponents/TranslatedTypography.tsx'
+import type { ProjectDataLoad } from '../utils/useProjectDataLoad'
+import { getListStatus } from '../utils/getListStatus'
+import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
+import { EventDataBlankState } from '../layout/EventDataBlankState.tsx'
+import { useEventDataImport } from '../eventImport/useEventDataImport.tsx'
 import type { Speaker, TalksMap } from '../../../core/models'
 
 interface SpeakerToRemoveData {
@@ -29,9 +37,13 @@ interface SpeakerToRemoveData {
     linkedTalks: TalksMap
 }
 
-export const SpeakerList = () => {
+export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
+    const addButtonRef = useRef<HTMLButtonElement>(null)
     const dispatch = useAppDispatch()
     const speakers = useAppSelector(getFilteredSpeakers)
+    const allSpeakers = useAppSelector(getSpeakersAsArraySelector)
+    const isLoaded = useAppSelector(isSpeakersLoadedSelector)
+    const loadError = useAppSelector(getSpeakersLoadErrorSelector)
     const filter = useAppSelector(getSpeakersFilter)
     const [sidePanelOpen, setSidePanelOpen] = useState(false)
     const [editingSpeaker, setEditSpeaker] = useState<Speaker | null>(null)
@@ -39,6 +51,7 @@ export const SpeakerList = () => {
         useState<SpeakerToRemoveData | null>()
     const [isRemovingSpeaker, setIsRemovingSpeaker] = useState(false)
     const { t } = useTranslation()
+    const { openImport, importDialog } = useEventDataImport(addButtonRef)
 
     const speakerNotReadableCheck = () => {
         if (projectApi.isReadOnly()) {
@@ -96,6 +109,20 @@ export const SpeakerList = () => {
         setEditSpeaker(null)
     }
 
+    const onCreateFromBlankState = () => {
+        // The panel gives the focus back to it: this button is gone by then
+        addButtonRef.current?.focus()
+        onAddSpeakerClicked()
+    }
+
+    const status = getListStatus({
+        isLoading,
+        isLoaded,
+        hasError: !!loadError,
+        totalCount: allSpeakers.length,
+        visibleCount: speakers.length,
+    })
+
     return (
         <>
             <OFListHeader
@@ -104,7 +131,16 @@ export const SpeakerList = () => {
                     dispatch(filterSpeakers(value))
                 }
                 buttonClick={onAddSpeakerClicked}
+                buttonRef={addButtonRef}
                 buttonText={t('speakers.addButton')}
+                buttonOptions={
+                    openImport && [
+                        {
+                            label: t('settingsSetup.eventImport.title'),
+                            onClick: openImport,
+                        },
+                    ]
+                }
             />
 
             <SpeakerAddEditPanel
@@ -162,16 +198,35 @@ export const SpeakerList = () => {
                     )}
             </SimpleDialog>
 
-            <Grid container component="ul">
-                {speakers.map((speaker) => (
-                    <SpeakerListItem
-                        speaker={speaker}
-                        key={speaker.id}
-                        onEdit={onEditSpeakerClicked}
-                        onRemove={onRemoveSpeakerClicked}
-                    />
-                ))}
-            </Grid>
+            {importDialog}
+
+            <ListPlaceholder
+                status={status}
+                errorTitle={t('speakers.loadError')}
+                filter={filter}
+                onRetry={onRetry}
+            >
+                <EventDataBlankState
+                    title={t('speakers.blankTitle')}
+                    description={t('speakers.blankDescription')}
+                    createText={t('speakers.addButton')}
+                    onCreate={onCreateFromBlankState}
+                    onImport={openImport}
+                />
+            </ListPlaceholder>
+
+            {status === 'filled' && (
+                <Grid container component="ul">
+                    {speakers.map((speaker) => (
+                        <SpeakerListItem
+                            speaker={speaker}
+                            key={speaker.id}
+                            onEdit={onEditSpeakerClicked}
+                            onRemove={onRemoveSpeakerClicked}
+                        />
+                    ))}
+                </Grid>
+            )}
         </>
     )
 }

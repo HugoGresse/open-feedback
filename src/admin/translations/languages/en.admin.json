@@ -69,14 +69,26 @@
     },
     "baseComponents": {
         "search": "Search",
+        "moreOptions": "More options",
         "imageUrl": "Image URL",
         "uploadImage": "Upload image",
         "imageHelp": "Image must be a jpeg, png or svg image, less than 20MB"
+    },
+    "blankState": {
+        "loadErrorHint": "Check your connection and, if the data comes from another service, that it still answers.",
+        "retry": "Try again",
+        "noMatch": "Nothing matches “{{filter}}”",
+        "readOnly": {
+            "jsonurl": "The talks and speakers of this event come from a JSON API URL. Add them there, then reload this page.",
+            "hoverboardv2": "The talks and speakers of this event come from a Hoverboard v2 Firestore database. Add them there, with the talks in the schedule, then reload this page."
+        },
+        "openSetup": "See the event settings"
     },
     "common": {
         "back": "Back",
         "cancel": "Cancel",
         "copy": "Copy",
+        "retry": "Retry",
         "save": "Save",
         "saved": "Saved",
         "download": "Download",
@@ -129,7 +141,11 @@
         "totalVoters": "Total Voters",
         "votes": "Votes",
         "votesPerHour": "Votes per hour",
-        "votesPerUser": "Votes per user"
+        "votesPerUser": "Votes per user",
+        "voteSummaryDate": "Updated {{date}}. Opening this page refreshes these figures, at most every 15 minutes.",
+        "voteSummaryError": "The votes could not be loaded.",
+        "voteSummaryRefreshing": "Figures from {{date}}, refreshing…",
+        "voteSummaryRefreshError": "The refresh failed, these figures date from {{date}}."
     },
     "defaultVotingForm": {
         "fun": "Fun 😃",
@@ -325,7 +341,34 @@
             "uploadFile": "Upload a JSON file",
             "orPaste": "or paste the JSON below",
             "required": "Upload a file or paste your JSON.",
-            "invalidJson": "The JSON could not be parsed: {{error}}"
+            "invalidJson": "The JSON could not be parsed: {{error}}",
+            "problems": {
+                "invalidEntry": "In \"{{collection}}\", these entries are not objects: {{entries}}",
+                "invalidId": "In \"{{collection}}\", these entries have no usable id (missing, longer than 1500 bytes, containing \"/\" or reserved): {{entries}}",
+                "duplicateId": "In \"{{collection}}\", these ids are used more than once: {{entries}}",
+                "invalidReference": "In \"{{collection}}\", the speakers and tags of these entries must be lists of ids or texts: {{entries}}",
+                "invalidHideInFeedback": "In \"{{collection}}\", hideInFeedback must be true or false for these entries: {{entries}}"
+            }
+        },
+        "eventImport": {
+            "importButton": "Import talks and speakers",
+            "title": "Import a JSON file",
+            "description": "Add talks and speakers from a JSON file to this event, or update the ones it already has. Nothing is deleted.",
+            "review": "Review the import",
+            "confirmIntro": "Here is what the import will do:",
+            "talks": "Talks: {{added}} added, {{updated}} updated",
+            "speakers": "Speakers: {{added}} added, {{updated}} updated",
+            "keepsData": "A talk or speaker is updated when its id is already in the event: the fields filled in the file replace the current ones, the others are kept. An empty list ([]) counts as filled: it empties the current list. Talks and speakers missing from the file are not deleted, and the votes are kept.",
+            "missingSpeakers": "Speakers assigned to talks but found neither in the file nor in the event: {{total}}",
+            "confirm": "Import",
+            "nothingWritten": "Nothing was imported.",
+            "interrupted": "The import stopped before the end: {{talks}} talk(s) and {{speakers}} speaker(s) were saved. Importing again is safe: it updates them, without duplicates.",
+            "success": "Import done. Talks: {{talks}}, speakers: {{speakers}}.",
+            "formerVotes": "Added talks whose id already has votes, from a deleted talk (they will get these votes): {{total}}",
+            "withoutPhoto": "Some speakers have no photo, or a photo that is not an http(s) link.",
+            "nothingMoreWritten": "This time nothing was saved. What an earlier attempt saved is still in the event.",
+            "progress": "Saved so far: {{talks}} talk(s), {{speakers}} speaker(s).",
+            "stalled": "The server is not answering, is the connection lost? The import goes on once it is back, as long as this page stays open. If you leave, import the file again later: what is saved is updated, without duplicates."
         },
         "setupMode": "Setup Mode",
         "validateConfig": "VALIDATE CONFIG",
@@ -350,6 +393,19 @@
         "languages": "Additional languages (for the voting form)",
         "disableSoloTalkRedirect": "Force redirect to the talk if only one talk listed",
         "hideVotesUntilUserVote": "Hide the vote results of a talk during the vote window until the user loads the talk again after voting on it: the results don't appear right after a vote, only on the next visit or page refresh (add ?displayVotes=true to the URL to display the votes directly)",
+        "privateComments": {
+            "label": "Private comments: only the organizers (the members of this event and of its organization) can read the comments. Attendees only see their own comment.",
+            "enable": {
+                "title": "Make the comments private?",
+                "description": "The comments already posted will disappear from the feedback app, usually within a minute. Feedback pages that are already open may show them until they are reloaded, and someone may already have read or copied them.\n\nOnly the members of this event and of its organization will read the comments, in the moderation and the exports.\n\nAttendees can still write, edit and delete their own comment. They no longer see the other comments nor up-vote them. The existing up-votes are kept.",
+                "confirm": "Make private"
+            },
+            "disable": {
+                "title": "Make the comments public?",
+                "description": "Everyone will be able to read all the comments in the feedback app, including the ones written while attendees were told that only the organizers would read them. Feedback pages that are already open keep saying so until they are reloaded.\n\nThe comments come back with their up-votes, usually within a minute. The comments hidden in the moderation stay hidden.",
+                "confirm": "Make public"
+            }
+        },
         "liveUserVotes": "Realtime user votes (users votes will be displayed live, without reloading the talk page)",
         "displayFullDates": "Show full dates (day of the week + date + month) instead of just the day of the week and date in the list of conversations."
     },
@@ -426,7 +482,10 @@
         "submitContinue": "Add speaker & add another one",
         "removeConfirmTitle": "Speaker linked to existing talk(s)",
         "removeConfirmDesc": "This speaker is linked to at least one talk, are you sure you want to remove him?",
-        "removeConfirmButton": "Remove speaker"
+        "removeConfirmButton": "Remove speaker",
+        "loadError": "The speakers could not be loaded",
+        "blankTitle": "No speakers yet",
+        "blankDescription": "Add the speakers of your event here, then choose them in the talks they give."
     },
     "talks": {
         "addTalks": "Add talks",
@@ -448,7 +507,10 @@
         "removeConfirmDesc_one": "\"{{title}}\" has {{count}} vote attached. Deleting the talk will make this vote inaccessible. Are you sure?",
         "removeConfirmDesc_other": "\"{{title}}\" has {{count}} votes attached. Deleting the talk will make these votes inaccessible. Are you sure?",
         "removeConfirmDescUnknown": "We could not check whether \"{{title}}\" has votes attached. Deleting the talk will make any existing vote inaccessible. Are you sure?",
-        "removeConfirmButton": "Delete talk"
+        "removeConfirmButton": "Delete talk",
+        "loadError": "The talks could not be loaded",
+        "blankTitle": "No talks yet",
+        "blankDescription": "Add the talks of your event, so that voters can find them and give their feedback."
     },
     "moderation": {
         "open": "Open talk",
@@ -458,9 +520,15 @@
         "hideDialogDescription": "Hiding the vote will prevent everyone except the OpenFeedback member to see the vote. The user will still be able to update it but it will not be visible again until you decide to.",
         "unhideDialogTitle": "Unhidding a vote",
         "unhideDialogDescription": "Unhiding the vote so it will be visible publicly.",
+        "unhideDialogDescriptionPrivate": "Unhide the vote so that the event organizers read it with the other comments. The comments of this event are private.",
         "unhideDialogConfirm": "Unhide the vote",
         "hideVoteFail": "Failed to hide the vote, ",
-        "unhideVoteFail": "Failed to unhide the vote, "
+        "unhideVoteFail": "Failed to unhide the vote, ",
+        "loadError": "The comments could not be loaded",
+        "blankTitle": "No comments to moderate",
+        "blankDescription": "The comments left by voters will show up here, where you can hide the unwanted ones.",
+        "blankNoTalks": "Voters leave comments on talks, and this event has none yet.",
+        "blankOpenTalks": "Go to talks"
     },
     "qrCode": {
         "switchToLightMode": "Switch to Light Mode",

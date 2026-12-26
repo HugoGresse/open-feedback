@@ -4,6 +4,10 @@ import { BadRequestError, HttpError } from '../others/Errors'
 import type { EventAccess } from '../services/eventAccess'
 import type { CreateTalk, Talk, UpdateTalk } from '../schemas'
 import {
+    PRIVATE_VOTES_COLLECTION,
+    PUBLIC_VOTES_COLLECTION,
+} from '../../triggers/models/talkComments'
+import {
     createResource,
     type EventResource,
     getResource,
@@ -98,13 +102,16 @@ const assertNoLeftoverVotes = async (
     event: DocumentReference,
     talkId: string
 ) => {
-    const [aggregate, votes] = await Promise.all([
-        transaction.get(event.collection('sessionVotes').doc(talkId)),
+    const [aggregates, votes] = await Promise.all([
+        transaction.getAll(
+            event.collection(PUBLIC_VOTES_COLLECTION).doc(talkId),
+            event.collection(PRIVATE_VOTES_COLLECTION).doc(talkId)
+        ),
         transaction.get(
             event.collection('userVotes').where('talkId', '==', talkId).limit(1)
         ),
     ])
-    if (aggregate.exists || !votes.empty) {
+    if (aggregates.some((doc) => doc.exists) || !votes.empty) {
         throw new HttpError(
             409,
             'Record ID still has votes from a deleted talk'

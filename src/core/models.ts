@@ -107,6 +107,8 @@ export interface Project {
     /** ISO 8601 date-time, `null`/missing for no restriction. */
     voteEndTime?: string | null
     hideVotesUntilUserVote?: boolean
+    /** The comments are only readable by their author and the organizers. */
+    privateComments?: boolean
     disableSoloTalkRedirect?: boolean
     displayFullDates?: boolean
     /** Live-update the vote results (onSnapshot) instead of a single read. */
@@ -199,7 +201,9 @@ export interface Vote {
 export type VotesMap = Record<string, Vote>
 
 // ---------------------------------------------------------------------------
-// Aggregated votes (projects/{id}/sessionVotes/{talkId}), written by functions
+// Aggregated votes (projects/{id}/sessionVotes/{talkId}), written by functions.
+// The text votes of an event with `privateComments` are not in there but in the
+// member-only projects/{id}/privateSessionVotes/{talkId}, same structure.
 // ---------------------------------------------------------------------------
 
 /**

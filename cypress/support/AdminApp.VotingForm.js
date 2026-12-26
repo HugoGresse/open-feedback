@@ -82,35 +82,72 @@ export class VotingForm {
             })
     }
 
-    moveVoteItem(itemToMove, toBelow) {
-        cy.get('#root')
-            .get('li[data-testid=VoteItem]')
-            .eq(itemToMove)
-            .within(() => {
-                cy.get(`button[aria-label="drag to reorder"]`)
-                    .click()
-                    .scrollTo(0, -1000, {
-                        ensureScrollable: false,
-                    })
-                    .wait(200)
-                    .trigger('mousedown', {
-                        which: 1,
-                    })
-                    .wait(200)
-                    .trigger('mousemove', {
-                        clientX: 0,
-                        clientY: toBelow ? 400 : -400, // not working
-                    })
-                    .wait(200)
-                    .trigger('mouseup', { force: true })
-                    .wait(200)
+    // Drags the item at fromPosition onto another row, at toPosition.
+    //
+    // Nothing may scroll during the drag: dnd-kit counts a scroll of the list as
+    // a move of the dragged item. Cypress scrolls to the element before each
+    // trigger() by default, hence scrollBehavior: false. dnd-kit itself scrolls
+    // when the pointer gets near the top or the bottom of the screen: a target
+    // that far from the dragged row fails the position check at the end.
+    moveVoteItem(fromPosition, toPosition) {
+        const getRows = () => cy.get('li[data-testid=VoteItem]')
+        const getHandleCenter = (row) => {
+            const { left, top, width, height } = row
+                .querySelector('button[aria-label="drag to reorder"]')
+                .getBoundingClientRect()
+            return { clientX: left + width / 2, clientY: top + height / 2 }
+        }
+        const triggerOnHandle = (eventName, options) =>
+            getRows()
+                .eq(fromPosition)
+                .find('button[aria-label="drag to reorder"]')
+                .trigger(eventName, {
+                    eventConstructor: 'PointerEvent',
+                    isPrimary: true,
+                    button: 0,
+                    scrollBehavior: false,
+                    ...options,
+                })
+
+        getRows().then(($rows) => {
+            const draggedRow = $rows[fromPosition]
+            draggedRow.scrollIntoView({ block: 'center' })
+            const target = getHandleCenter($rows[toPosition])
+
+            triggerOnHandle('pointerdown')
+            // The drag started: a copy of the row follows the pointer
+            getRows().should('have.length', $rows.length + 1)
+
+            triggerOnHandle('pointermove', { ...target, force: true })
+            // The dragged item is over the target row, which makes room for it
+            getRows()
+                .eq(toPosition)
+                .should(($row) => {
+                    expect(getHandleCenter($row[0]).clientY).not.to.be.closeTo(
+                        target.clientY,
+                        1
+                    )
+                })
+
+            triggerOnHandle('pointerup', { force: true })
+            // The copy is gone, the item is at its new position and the rows
+            // stopped moving
+            getRows().should(($newRows) => {
+                expect($newRows).to.have.length($rows.length)
+                expect($newRows.index(draggedRow)).to.equal(toPosition)
+                for (const row of $newRows) {
+                    expect(getComputedStyle(row).transform).to.equal('none')
+                }
             })
+        })
     }
 
     changeVoteItemType(position, from, to) {
         cy.get('li[data-testid=VoteItem]').eq(position).contains(from).click()
 
         cy.contains('ul[role=listbox] li', to).click()
+        // Closing, the menu still covers the list and moves the focus back
+        cy.get('ul[role=listbox]').should('not.exist')
     }
 
     reset() {

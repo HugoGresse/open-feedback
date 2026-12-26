@@ -47,8 +47,9 @@ export interface ValidationResult
 interface RawTalk {
     id?: unknown
     title?: unknown
-    startTime?: string
-    endTime?: string
+    startTime?: unknown
+    endTime?: unknown
+    trackTitle?: unknown
     tags?: unknown
     speakers?: unknown
 }
@@ -56,8 +57,17 @@ interface RawTalk {
 interface RawSpeaker {
     id?: unknown
     name?: unknown
-    photoUrl?: string
+    photoUrl?: unknown
 }
+
+const isText = (value: unknown): value is string =>
+    typeof value === 'string' && value !== ''
+
+const isBlank = (value: unknown): boolean => value == null || value === ''
+
+// The parser of the feedback app: what it cannot read, it shows without a date
+const isReadableDate = (value: unknown): boolean =>
+    isBlank(value) || (isText(value) && Boolean(parseEventDateTime(value)))
 
 export const validate = async (
     api: ValidationApi
@@ -172,31 +182,31 @@ const validateTalks = (
             if (tempTalk || typeof talks === 'object') {
                 result.talk.talkCount++
 
-                if (key !== tempTalk.id) {
+                if (!tempTalk.id || key !== tempTalk.id) {
                     result.talk.idValid = false
                 }
-                if (!tempTalk.title) {
+                if (!isText(tempTalk.title)) {
                     result.talk.titleValid = false
                 }
                 if (
-                    // The parser of the feedback app: what it cannot read,
-                    // it shows without a date
-                    (tempTalk.startTime &&
-                        !parseEventDateTime(tempTalk.startTime)) ||
-                    (tempTalk.endTime && !parseEventDateTime(tempTalk.endTime))
+                    !isReadableDate(tempTalk.startTime) ||
+                    !isReadableDate(tempTalk.endTime)
                 ) {
                     result.talk.startEndTimeValid = false
                 }
-
                 if (
-                    (tempTalk.tags || tempTalk.tags === '') &&
-                    !Array.isArray(tempTalk.tags)
+                    !isBlank(tempTalk.trackTitle) &&
+                    typeof tempTalk.trackTitle !== 'string'
                 ) {
+                    result.talk.trackTitleValid = false
+                }
+
+                if (!isBlank(tempTalk.tags) && !Array.isArray(tempTalk.tags)) {
                     result.talk.tagsValid = false
                 }
 
-                if (tempTalk.speakers) {
-                    if (tempTalk.speakers.constructor !== Array) {
+                if (!isBlank(tempTalk.speakers)) {
+                    if (!Array.isArray(tempTalk.speakers)) {
                         result.talk.speakersValid = false
                     } else {
                         const talkSpeakers = tempTalk.speakers as string[]
@@ -253,15 +263,15 @@ const validateSpeakers = (speakers: unknown): SpeakersValidationResult => {
         speakerKeys.forEach((key) => {
             speaker = speakersMap[key]
             result.speaker.speakerCount++
-            if (key !== speaker.id) {
+            if (!speaker.id || key !== speaker.id) {
                 result.speaker.idValid = false
             }
 
-            if (!speaker.name) {
+            if (!isText(speaker.name)) {
                 result.speaker.nameValid = false
             }
             if (
-                !speaker.photoUrl ||
+                !isText(speaker.photoUrl) ||
                 (!speaker.photoUrl.startsWith('https://') &&
                     !speaker.photoUrl.startsWith('http://'))
             ) {

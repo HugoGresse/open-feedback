@@ -10,6 +10,12 @@ export const getSpeakersListSelector = (state: RootState) =>
 export const getSpeakersFilter = (state: RootState) =>
     getSpeakersSelector(state).filter
 
+export const getSpeakersLoadErrorSelector = (state: RootState) =>
+    getSpeakersSelector(state).errorSpeakersLoad
+
+export const isSpeakersLoadedSelector = (state: RootState) =>
+    getSpeakersSelector(state).loaded
+
 //  MEMOIZED SELECTORS HERE
 
 export const getSpeakersAsArraySelector = createAppSelector(

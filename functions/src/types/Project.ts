@@ -4,6 +4,7 @@ export interface Project {
     owner: string
     members: string[]
     organizationId?: string
+    voteItems?: Record<string, unknown>[]
 }
 
 /**

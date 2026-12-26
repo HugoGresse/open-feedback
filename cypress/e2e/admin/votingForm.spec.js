@@ -45,8 +45,8 @@ describe('Test voting form edition', function () {
         )
 
         app.votingForm.assertVoteItem(0, 'Fun 😃', VOTE_ITEM_TYPES.chip)
-        app.votingForm.moveVoteItem(0, true)
         const newFunItemPosition = 2
+        app.votingForm.moveVoteItem(0, newFunItemPosition)
         app.votingForm.assertVoteItem(
             0,
             "I've learned a lot 🤓",
