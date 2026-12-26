@@ -38,7 +38,7 @@ const NewEventCard = styled(Card, { shouldForwardProp })<StyleProps>(
 
 const ProjectCardActionArea = styled(CardActionArea)(({ theme }) => ({
     color: theme.palette.text.primary,
-}))
+})) as typeof CardActionArea
 
 const NewProjectCardContent = styled(CardContent, {
     shouldForwardProp,
@@ -112,40 +112,37 @@ export const ProjectList = ({
                         component="li"
                     >
                         <Card>
-                            <Link
-                                to={`${ROUTE_EVENT_BASE}/${project.id}${RoutingMap.dashboard.url}`}
+                            <ProjectCardActionArea
+                                component={Link}
+                                href={`${ROUTE_EVENT_BASE}/${project.id}${RoutingMap.dashboard.url}`}
                                 title={`${t('root.selectEvent')}${project.name}`}
                             >
-                                <ProjectCardActionArea>
-                                    <ProjectCardContent>
-                                        <Typography variant="h6">
-                                            {project.name}
-                                        </Typography>
-                                        {voteStartDay && voteEndDay && (
-                                            <Typography
-                                                variant="caption"
-                                                color="textSecondary"
-                                            >
-                                                {`${voteStartDay} → ${voteEndDay}`}
-                                                <br />
-                                            </Typography>
-                                        )}
+                                <ProjectCardContent>
+                                    <Typography variant="h6" component="h3">
+                                        {project.name}
+                                    </Typography>
+                                    {voteStartDay && voteEndDay && (
                                         <Typography
                                             variant="caption"
                                             color="textSecondary"
                                         >
-                                            {project.createdAt &&
-                                                DateTime.fromMillis(
-                                                    project.createdAt.toMillis()
-                                                ).toLocaleString(
-                                                    DateTime.DATE_MED
-                                                )}
+                                            {`${voteStartDay} → ${voteEndDay}`}
                                             <br />
-                                            {project.id}
                                         </Typography>
-                                    </ProjectCardContent>
-                                </ProjectCardActionArea>
-                            </Link>
+                                    )}
+                                    <Typography
+                                        variant="caption"
+                                        color="textSecondary"
+                                    >
+                                        {project.createdAt &&
+                                            DateTime.fromMillis(
+                                                project.createdAt.toMillis()
+                                            ).toLocaleString(DateTime.DATE_MED)}
+                                        <br />
+                                        {project.id}
+                                    </Typography>
+                                </ProjectCardContent>
+                            </ProjectCardActionArea>
                         </Card>
                     </Grid>
                 )

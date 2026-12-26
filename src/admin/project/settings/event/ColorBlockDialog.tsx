@@ -14,10 +14,15 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useTranslation } from 'react-i18next'
+import { HEX_COLORS } from '../../../../constants/colors'
 
 const BorderedChromePicker = styled(Chrome)({
     boxShadow: 'none !important',
     border: '1px solid #ccc',
+    '& label': {
+        // Set inline by the picker, a grey too light for a text
+        color: `${HEX_COLORS.GRAY} !important`,
+    },
 })
 
 /**

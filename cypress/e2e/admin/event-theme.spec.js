@@ -63,6 +63,7 @@ describe('Event and theme options', function () {
         app.eventTheme.addChipColors()
         app.eventTheme.addChipColors()
         app.eventTheme.assertChipColorsCounts(3)
+        cy.checkAccessibility()
 
         app.eventTheme.save()
 

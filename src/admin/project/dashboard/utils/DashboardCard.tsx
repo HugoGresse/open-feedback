@@ -53,7 +53,7 @@ export const DashboardCard = ({
             <Content>
                 <Header container sx={{ justifyContent: 'space-between' }}>
                     <Grid size={{ xs: 12, sm: 6 }}>
-                        <Typography component="h3" gutterBottom>
+                        <Typography component="h2" gutterBottom>
                             <Icon>{titleIcon}</Icon>
                             {title}
                         </Typography>

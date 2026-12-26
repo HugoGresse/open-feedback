@@ -36,21 +36,24 @@ export const UserInviteList = () => {
         <Box>
             <TranslatedTypography
                 variant="h6"
+                component="h2"
                 style={{ marginTop: 20, marginLeft: 32, marginBottom: 10 }}
                 i18nKey="users.invites"
             >
                 PENDING INVITES
             </TranslatedTypography>
-            {invites.map((invite) => (
-                <UserInviteItem
-                    key={invite.id}
-                    invite={invite}
-                    cancelInvite={(inviteId) =>
-                        dispatch(cancelInvite(inviteId))
-                    }
-                    onAcceptedShown={onAcceptedShown}
-                />
-            ))}
+            <ul>
+                {invites.map((invite) => (
+                    <UserInviteItem
+                        key={invite.id}
+                        invite={invite}
+                        cancelInvite={(inviteId) =>
+                            dispatch(cancelInvite(inviteId))
+                        }
+                        onAcceptedShown={onAcceptedShown}
+                    />
+                ))}
+            </ul>
         </Box>
     )
 }

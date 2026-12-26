@@ -18,10 +18,6 @@ const LayoutContainer = styled(Container)(({ theme }) => ({
     paddingBottom: theme.spacing(2),
 }))
 
-const Content = styled('div')(({ theme }) => ({
-    marginTop: theme.spacing(1),
-}))
-
 export interface OrganizationLayoutProps {
     children?: ReactNode
     onClose: () => void
@@ -48,8 +44,9 @@ export const OrganizationLayout = ({
                     onClose={onClose}
                 />
                 <OrganizationWriteInfo />
-                <OrganizationTabs baseUrl={baseUrl} />
-                <Content>{children}</Content>
+                <OrganizationTabs baseUrl={baseUrl}>
+                    {children}
+                </OrganizationTabs>
             </LayoutContainer>
         </Box>
     )

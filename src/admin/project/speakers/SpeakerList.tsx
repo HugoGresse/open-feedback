@@ -183,19 +183,22 @@ export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                 open={!!speakerToRemoveData}
             >
                 <TranslatedTypography i18nKey="speakers.removeConfirmDesc" />
-                {speakerToRemoveData &&
-                    Object.keys(speakerToRemoveData.linkedTalks).map(
-                        (talkId) => {
-                            return (
-                                <li key={talkId}>
-                                    {
-                                        speakerToRemoveData.linkedTalks[talkId]
-                                            .title
-                                    }
-                                </li>
-                            )
-                        }
-                    )}
+                <ul>
+                    {speakerToRemoveData &&
+                        Object.keys(speakerToRemoveData.linkedTalks).map(
+                            (talkId) => {
+                                return (
+                                    <li key={talkId}>
+                                        {
+                                            speakerToRemoveData.linkedTalks[
+                                                talkId
+                                            ].title
+                                        }
+                                    </li>
+                                )
+                            }
+                        )}
+                </ul>
             </SimpleDialog>
 
             {importDialog}

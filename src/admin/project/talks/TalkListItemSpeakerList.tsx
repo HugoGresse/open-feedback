@@ -1,5 +1,7 @@
 import Chip, { chipClasses } from '@mui/material/Chip'
-import Avatar from '@mui/material/Avatar'
+import Box from '@mui/material/Box'
+import { DecorativeAvatar } from '../../baseComponents/DecorativeAvatar.tsx'
+import { visuallyHidden } from '../../../baseComponents/visuallyHidden'
 import Tooltip from '@mui/material/Tooltip'
 import WarningIcon from '@mui/icons-material/Warning'
 import { useTranslation } from 'react-i18next'
@@ -32,40 +34,52 @@ export const TalkListItemSpeakerList = ({
     return (
         <ul>
             {speakersIds.map((speakerId) => {
-                if (speakers[speakerId]) {
-                    return (
-                        <Chip
-                            sx={chipSx}
-                            key={speakerId}
-                            label={speakers[speakerId].name}
-                            variant="outlined"
-                            onClick={() =>
-                                onSpeakerClicked(speakers[speakerId].name)
-                            }
-                            component="li"
-                            avatar={
-                                <Avatar
-                                    alt={speakers[speakerId].name}
-                                    src={speakers[speakerId].photoUrl}
-                                />
-                            }
-                        />
-                    )
-                } else {
-                    return (
-                        <Tooltip
-                            title={t('talks.speakerMissing')}
-                            key={speakerId}
-                        >
+                const speaker = speakers[speakerId]
+                return (
+                    <Box
+                        key={speakerId}
+                        component="li"
+                        sx={{ display: 'inline', listStyle: 'none' }}
+                    >
+                        {speaker ? (
                             <Chip
-                                label={speakerId}
-                                variant="outlined"
-                                icon={<WarningIcon style={{ width: 20 }} />}
                                 sx={chipSx}
+                                label={speaker.name}
+                                variant="outlined"
+                                onClick={() => onSpeakerClicked(speaker.name)}
+                                avatar={
+                                    <DecorativeAvatar
+                                        name={speaker.name}
+                                        src={speaker.photoUrl}
+                                    />
+                                }
                             />
-                        </Tooltip>
-                    )
-                }
+                        ) : (
+                            <Tooltip
+                                title={t('talks.speakerMissing')}
+                                describeChild
+                            >
+                                <Chip
+                                    label={
+                                        <>
+                                            {speakerId}
+                                            <Box
+                                                component="span"
+                                                sx={visuallyHidden}
+                                            >
+                                                {', '}
+                                                {t('talks.speakerMissing')}
+                                            </Box>
+                                        </>
+                                    }
+                                    variant="outlined"
+                                    icon={<WarningIcon style={{ width: 20 }} />}
+                                    sx={chipSx}
+                                />
+                            </Tooltip>
+                        )}
+                    </Box>
+                )
             })}{' '}
         </ul>
     )

@@ -10,7 +10,8 @@ import { VOTE_STATUS_HIDDEN } from '../../../core/contants'
 import type { ModerationTextVote } from './moderationActionTypes'
 
 const DateText = styled(Typography)({
-    color: '#888',
+    // Readable on the grey of the comment
+    color: '#616161',
 })
 
 const Content = styled('div')({
@@ -57,7 +58,7 @@ export const TextVoteItem = ({
                             type: 'small',
                         }}
                     >
-                        Read more
+                        {t('moderation.readMore')}
                     </OFButton>
                 )}
             </Typography>

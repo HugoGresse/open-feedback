@@ -18,12 +18,15 @@ interface TextProps extends HTMLAttributes<HTMLElement> {
     /** The element, when it is not the one the variant is named after. */
     as?: 'p' | 'span' | 'h1' | 'h2' | 'h3'
     color?: 'primary' | 'secondary' | 'inherit'
+    /** Read by screen readers, not shown. */
+    visuallyHidden?: boolean
 }
 
 export const Text = ({
     variant = 'body1',
     as,
     color = 'primary',
+    visuallyHidden,
     className,
     ...props
 }: TextProps) => {
@@ -35,6 +38,7 @@ export const Text = ({
                 styles.text,
                 styles[variant],
                 styles[color],
+                visuallyHidden && styles.visuallyHidden,
                 className
             )}
             {...props}

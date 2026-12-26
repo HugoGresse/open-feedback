@@ -18,8 +18,6 @@ export class FeedbackApp {
             })
         }
 
-        cy.injectAxe()
-
         if (options.clearUserSession) {
             this.clearUserSession()
         }
@@ -27,7 +25,9 @@ export class FeedbackApp {
 
     openTalkByClick(name) {
         cy.contains(name).click()
-        cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
+        // On the talk page, not on the list anymore
+        cy.contains('h2', name)
+        cy.checkAccessibility()
     }
 
     // On a talk page, also waits for the new user's votes: see waitForTalkVotes
@@ -43,7 +43,6 @@ export class FeedbackApp {
         cy.clearCookies()
 
         cy.reload()
-        cy.injectAxe()
         cy.location('pathname').then((pathname) => {
             if (isTalkPath(pathname)) {
                 this.waitForTalkVotes()
@@ -75,9 +74,11 @@ export class FeedbackApp {
 
     assertTitle(expectedTitle, shouldBeHidden) {
         if (shouldBeHidden) {
-            cy.get(`img[alt="logo ${expectedTitle}"]`)
-                .parent()
-                .should('not.have.text', expectedTitle)
+            // For screen readers only
+            cy.get('h1')
+                .should('have.text', expectedTitle)
+                .invoke('outerWidth')
+                .should('equal', 1)
         } else {
             cy.get('img[alt=logo]').next().contains(expectedTitle)
         }

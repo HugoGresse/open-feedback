@@ -29,14 +29,18 @@ const asTickRenderer = (render: (tick: AxisTickProps) => ReactElement | null) =>
 
 export interface VoteTimelineGraphProps {
     votes: VoteTimelinePoint[]
+    /** Accessible name of the graph. */
+    label: string
 }
 
-export const VoteTimelineGraph = ({ votes }: VoteTimelineGraphProps) => {
+export const VoteTimelineGraph = ({ votes, label }: VoteTimelineGraphProps) => {
     const theme = useMuiTheme()
     const isMobile = useMediaQuery(theme.breakpoints.down('lg'))
 
     return (
         <ResponsiveLine
+            role="img"
+            ariaLabel={label}
             data={[
                 {
                     id: '1',
@@ -60,7 +64,7 @@ export const VoteTimelineGraph = ({ votes }: VoteTimelineGraphProps) => {
             enableGridX={false}
             enableSlices="x"
             useMesh={true}
-            colors={HEX_COLORS.RED_ORANGE}
+            colors={HEX_COLORS.ADMIN_PRIMARY}
             motionConfig={{ tension: 300, friction: 40 }}
         />
     )
@@ -84,7 +88,7 @@ const VerticalTick = (tick: AxisTickProps) => {
                 dominantBaseline="middle"
                 style={{
                     ...theme.axis.ticks.text,
-                    fill: '#888',
+                    fill: HEX_COLORS.GRAY,
                     fontSize: 12,
                 }}
             >
@@ -117,7 +121,7 @@ function HorizontalTick(pointToDisplay: number) {
                         textAnchor="middle"
                         dominantBaseline="middle"
                         style={{
-                            fill: '#888',
+                            fill: HEX_COLORS.GRAY,
                             fontSize: 12,
                         }}
                     >

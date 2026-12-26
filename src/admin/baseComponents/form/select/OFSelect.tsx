@@ -2,6 +2,7 @@ import type { FocusEvent } from 'react'
 import type { FieldProps } from 'formik'
 import Select, { type BaseSelectProps } from '@mui/material/Select'
 import { OFInput } from '../input/OFInput.tsx'
+import { getFieldLabelId } from '../formControl/OFFormControl.tsx'
 
 export interface OFSelectProps
     extends BaseSelectProps,
@@ -27,5 +28,11 @@ export const fieldToSelect = ({
 }
 
 export const OFSelect = (props: OFSelectProps) => {
-    return <Select input={<OFInput />} {...fieldToSelect(props)} />
+    return (
+        <Select
+            input={<OFInput />}
+            labelId={getFieldLabelId(props.field.name)}
+            {...fieldToSelect(props)}
+        />
+    )
 }

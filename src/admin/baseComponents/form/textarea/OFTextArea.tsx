@@ -43,7 +43,7 @@ const OFTextAreaStyled = styled.textarea<{ icon?: ReactNode }>`
     color:${COLORS.DARK_GRAY};
 
     &::placeholder {
-        color: ${COLORS.LIGHT_GRAY};
+        color: ${COLORS.GRAY};
     }
     &:focus {
         outline-width: 0;

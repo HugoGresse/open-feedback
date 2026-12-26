@@ -9,6 +9,7 @@ import { OFListItem } from '../baseComponents/layouts/OFListItem.tsx'
 import { Box } from '@mui/material'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { HEX_COLORS } from '../../constants/colors'
 import { TranslatedTypography } from '../baseComponents/TranslatedTypography.tsx'
 import { DateTime } from 'luxon'
 import type { Invite, Timestamp } from '../../core/models'
@@ -83,7 +84,7 @@ export const UserInviteItem = ({
                     )}
                     <Box>
                         <Typography>{invite.destinationUserInfo}</Typography>
-                        <Typography style={{ color: '#999' }}>
+                        <Typography style={{ color: HEX_COLORS.GRAY }}>
                             {t('users.invitation')} <b>{inviteStatus}</b>{' '}
                             {t('users.on')}{' '}
                             {DateTime.fromJSDate(
@@ -104,7 +105,9 @@ export const UserInviteItem = ({
             <ButtonCell size={{ xs: 12, sm: 2 }}>
                 {!isAccepted && (
                     <IconButton
-                        aria-label="Cancel the invitation"
+                        aria-label={t('users.cancelInvite', {
+                            name: invite.destinationUserInfo,
+                        })}
                         onClick={() => cancelInvite(invite.id)}
                         size="large"
                     >

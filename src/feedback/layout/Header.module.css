@@ -61,9 +61,6 @@
     max-height: 60px;
     margin-right: 20px;
 }
-.projectName {
-    display: none;
-}
 
 @media (min-width: 900px) {
     .center {
@@ -71,8 +68,15 @@
         width: 900px;
     }
 }
-@media (min-width: 1200px) {
+/* No room for the name next to the logo */
+@media (max-width: 1199.95px) {
     .projectName {
-        display: block;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }

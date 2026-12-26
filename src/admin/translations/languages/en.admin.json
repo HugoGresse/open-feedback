@@ -64,7 +64,8 @@
                 "linkFailed": "You are signed in, but {{provider}} could not be added to your account.",
                 "continueAs": "Continue as {{account}}",
                 "notThisMethod": "This method isn't on the account of {{email}} either. Try another one."
-            }
+            },
+            "title": "Sign in to OpenFeedback"
         }
     },
     "baseComponents": {
@@ -72,7 +73,11 @@
         "moreOptions": "More options",
         "imageUrl": "Image URL",
         "uploadImage": "Upload image",
-        "imageHelp": "Image must be a jpeg, png or svg image, less than 20MB"
+        "imageHelp": "Image must be a jpeg, png or svg image, less than 20MB",
+        "clearSearch": "Remove current search",
+        "closePanel": "Close the side panel",
+        "hours": "{{value}} hours",
+        "minutes": "{{value}} minutes"
     },
     "blankState": {
         "loadErrorHint": "Check your connection and, if the data comes from another service, that it still answers.",
@@ -113,7 +118,9 @@
         "donate": "Donate",
         "donationHint": "This feature is expensive, and we need your support to keep it free. If you like this app, please consider a donation.",
         "donationContinue": "Open donation page",
-        "becomeSponsor": "Become a sponsor"
+        "becomeSponsor": "Become a sponsor",
+        "editItem": "Edit {{name}}",
+        "deleteItem": "Delete {{name}}"
     },
     "project": {
         "errorProjectsLoad": "Unable to load all projects.",
@@ -145,7 +152,11 @@
         "voteSummaryDate": "Updated {{date}}. Opening this page refreshes these figures, at most every 15 minutes.",
         "voteSummaryError": "The votes could not be loaded.",
         "voteSummaryRefreshing": "Figures from {{date}}, refreshing…",
-        "voteSummaryRefreshError": "The refresh failed, these figures date from {{date}}."
+        "voteSummaryRefreshError": "The refresh failed, these figures date from {{date}}.",
+        "previousDay": "Previous day",
+        "nextDay": "Next day",
+        "previousPage": "Previous page",
+        "nextPage": "Next page"
     },
     "defaultVotingForm": {
         "fun": "Fun 😃",
@@ -164,11 +175,19 @@
         "seeEvent": "See event",
         "sidebar": {
             "data": "DATA",
-            "settings": "SETTINGS"
+            "settings": "SETTINGS",
+            "label": "Sidebar",
+            "mainMenu": "Main menu",
+            "settingsMenu": "Settings menu"
         },
         "faq": "FAQ",
         "support": "Support",
-        "closeSupport": "Close support"
+        "closeSupport": "Close support",
+        "changeEvent": "change event",
+        "openMenu": "Open the menu",
+        "help": "Help",
+        "qrCode": "QR code of the event",
+        "signOut": "Sign out"
     },
     "newEvent": {
         "step1": {
@@ -221,7 +240,8 @@
         "organization": {
             "noOrganizationName": "Your OpenFeedback events"
         },
-        "selectEvent": "Select the event "
+        "selectEvent": "Select the event ",
+        "title": "Your events and organizations"
     },
     "organization": {
         "title": "Organization",
@@ -264,7 +284,8 @@
             "permissionDenied": "Only the organization owner can delete the organization.",
             "success": "Organization deleted!",
             "fail": "Failed to delete the organization, "
-        }
+        },
+        "tabs": "Organization tabs"
     },
     "rooting": {
         "dashboard": "Dashboard",
@@ -320,7 +341,10 @@
         "fieldVoteRange": "Restrict voting open/close date",
         "pick": "Pick",
         "save": "Save",
-        "hideEventName": "Do not display the event name in the feedback, only the logo"
+        "hideEventName": "Do not display the event name in the feedback, only the logo",
+        "editColor": "Edit the color {{color}}",
+        "eventTitle": "Event",
+        "themeTitle": "Theme"
     },
     "settingsSetup": {
         "cannotChange": "You cannot change the setup mode after creating the event.",
@@ -448,7 +472,10 @@
         "inviteOpenOrganization": "Open the organization",
         "inviteFailed": "This invitation failed. Ask the organizer to invite you again.",
         "inviteWrongAccount": "This invitation can't be opened with the account you are signed in with ({{account}}): it was sent to another email address. Log out and sign in with the email address the invitation was sent to.",
-        "inviteLogout": "Log out"
+        "inviteLogout": "Log out",
+        "roleOf": "Role of {{name}}",
+        "remove": "Remove {{name}}",
+        "cancelInvite": "Cancel the invitation of {{name}}"
     },
     "settingsVotingForm": {
         "new": "New item",
@@ -466,7 +493,10 @@
         "typeChangeDialogConfirm": "Save",
         "saveSuccess": "Voting form saved",
         "saveFail": "Saving failed, ",
-        "tipLanguagesContent": "Translate the voting form in many languages by adding them in the "
+        "tipLanguagesContent": "Translate the voting form in many languages by adding them in the ",
+        "itemName": "Name of the vote item",
+        "itemType": "Type of the vote item",
+        "reorderItem": "drag to reorder {{name}}"
     },
     "speakers": {
         "addButton": "Add speaker",
@@ -528,7 +558,8 @@
         "blankTitle": "No comments to moderate",
         "blankDescription": "The comments left by voters will show up here, where you can hide the unwanted ones.",
         "blankNoTalks": "Voters leave comments on talks, and this event has none yet.",
-        "blankOpenTalks": "Go to talks"
+        "blankOpenTalks": "Go to talks",
+        "readMore": "Read more"
     },
     "qrCode": {
         "switchToLightMode": "Switch to Light Mode",

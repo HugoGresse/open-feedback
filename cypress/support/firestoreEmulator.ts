@@ -303,3 +303,56 @@ export const updateTestProject = (
         headers: OWNER_HEADERS,
         body: { fields },
     })
+
+const COMMENT_VOTE_ITEM_ID = 'QsaKifIocXRP2IdAzMOW'
+
+/**
+ * Posts comments on a talk of the test project, as other users would. The
+ * specs share this project: pass the ids to removeComments afterwards.
+ */
+export const addComments = (
+    talkId: string,
+    comments: { id: string; text: string; isHidden?: boolean }[]
+) => {
+    const now = { timestampValue: new Date().toISOString() }
+    for (const { id, text, isHidden } of comments) {
+        cy.request({
+            method: 'PATCH',
+            url: testProjectUrl(`/userVotes/${id}`),
+            headers: OWNER_HEADERS,
+            body: {
+                fields: {
+                    projectId: {
+                        stringValue: Cypress.expose('firestoreTestProjectId'),
+                    },
+                    talkId: { stringValue: talkId },
+                    voteItemId: { stringValue: COMMENT_VOTE_ITEM_ID },
+                    userId: { stringValue: `user-${id}` },
+                    status: { stringValue: isHidden ? 'hidden' : 'active' },
+                    text: { stringValue: text },
+                    createdAt: now,
+                    updatedAt: now,
+                    ...(isHidden && { hiddenAt: now }),
+                },
+            },
+        })
+    }
+    const visibleTexts = comments
+        .filter(({ isHidden }) => !isHidden)
+        .map(({ text }) => text)
+    return waitForAggregatedTalkVotes(talkId, 'the added comments', (votes) =>
+        visibleTexts.every((text) =>
+            findTextVote(votes, COMMENT_VOTE_ITEM_ID, text)
+        )
+    )
+}
+
+export const removeComments = (ids: string[]) => {
+    for (const id of ids) {
+        cy.request({
+            method: 'DELETE',
+            url: testProjectUrl(`/userVotes/${id}`),
+            headers: OWNER_HEADERS,
+        })
+    }
+}

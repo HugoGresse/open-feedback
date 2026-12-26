@@ -63,6 +63,7 @@ describe('Test voting form edition', function () {
             VOTE_ITEM_TYPES.text
         )
         app.votingForm.removeVoteItem(6)
+        cy.checkAccessibility()
 
         app.votingForm.save(true)
 

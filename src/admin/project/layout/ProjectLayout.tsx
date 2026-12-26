@@ -15,9 +15,10 @@ const innerTheme = createTheme({
     palette: {
         primary: {
             light: '#ff9c76',
-            main: '#ff6a49',
+            main: HEX_COLORS.ADMIN_PRIMARY,
             dark: '#c6381e',
             contrastText: '#fff',
+            inputLabel: HEX_COLORS.ADMIN_PRIMARY,
         },
     },
 })

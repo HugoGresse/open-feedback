@@ -55,7 +55,7 @@ const StyledDrawer = styled(Drawer)({
     },
 })
 
-const Container = styled('div')({
+const Container = styled('aside')({
     display: 'flex',
     flexDirection: 'column',
     background: COLORS.ADMIN_BACKGROUND,
@@ -64,7 +64,7 @@ const Container = styled('div')({
     // `&&`: the active entry stays orange when hovered or focused. JSS used
     // to win this tie by being injected after MUI's own styles.
     '&& .active': {
-        background: COLORS.RED_ORANGE,
+        background: COLORS.ADMIN_PRIMARY,
     },
 })
 
@@ -126,10 +126,19 @@ export const SideBar = ({
                     open={drawerOpen}
                     onClose={(event) => toggleDrawer(event)}
                     anchor="left"
+                    slotProps={{
+                        // A dialog, on mobile only
+                        paper: isMobile
+                            ? { 'aria-label': t('layout.sidebar.label') }
+                            : undefined,
+                    }}
                 >
-                    <Container>
-                        <List component="nav">
-                            <ListItem sx={{ justifyContent: 'center' }}>
+                    <Container aria-label={t('layout.sidebar.label')}>
+                        <List component="div">
+                            <ListItem
+                                component="div"
+                                sx={{ justifyContent: 'center' }}
+                            >
                                 <Link to="/admin/">
                                     <Logo src={logo} alt="open feedback logo" />
                                 </Link>
@@ -139,7 +148,7 @@ export const SideBar = ({
 
                         <List
                             component="nav"
-                            aria-label="Main menu"
+                            aria-label={t('layout.sidebar.mainMenu')}
                             sx={menuListSx}
                             onClick={(event) => toggleDrawer(event)}
                             subheader={
@@ -176,7 +185,7 @@ export const SideBar = ({
 
                         <List
                             component="nav"
-                            aria-label="Settings menu"
+                            aria-label={t('layout.sidebar.settingsMenu')}
                             sx={menuListSx}
                             onClick={(event) => toggleDrawer(event)}
                             subheader={
@@ -216,7 +225,7 @@ export const SideBar = ({
                         </List>
                         <Divider />
 
-                        <List component="nav" sx={{ marginTop: 'auto' }}>
+                        <List component="div" sx={{ marginTop: 'auto' }}>
                             <Box sx={listSx}>
                                 <Box
                                     sx={{
@@ -279,10 +288,11 @@ export const SideBar = ({
                             {/* Since MUI v6, ListItem only makes room for its
                                 secondary action when it gets it as a prop */}
                             <ListItem
+                                component="div"
                                 secondaryAction={
                                     <IconButton
                                         edge="end"
-                                        aria-label="signout"
+                                        aria-label={t('layout.signOut')}
                                         onClick={() =>
                                             dispatch(signOut(navigate))
                                         }

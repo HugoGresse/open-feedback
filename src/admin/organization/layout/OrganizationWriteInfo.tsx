@@ -16,6 +16,7 @@ export const OrganizationWriteInfo = () => {
                 borderRadius: '4px',
                 marginY: 4,
                 padding: 2,
+                color: 'white',
             }}
         >
             <InfoIcon />

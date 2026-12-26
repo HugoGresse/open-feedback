@@ -120,9 +120,10 @@ export const Login = memo(({ children }: LoginProps) => {
 
     return (
         <Box
+            component="main"
             sx={{
                 height: '100vh',
-                bgcolor: HEX_COLORS.RED_ORANGE,
+                bgcolor: HEX_COLORS.ADMIN_PRIMARY,
                 padding: 1,
                 display: 'flex',
                 boxSizing: 'border-box',

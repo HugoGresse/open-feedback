@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../store'
 import { RootHeader } from './RootHeader.tsx'
 import { Box, Slide } from '@mui/material'
@@ -34,10 +34,21 @@ export const AdminRoot = () => {
     // during the Slide exit transition.
     const [newProjectOrgId, setNewProjectOrgId] = useState<string | null>(null)
     const [isNewProjectOpen, setNewProjectOpen] = useState(false)
+    // The page behind the new event form cannot be used meanwhile: the focus
+    // leaves it, then goes back where it was
+    const focusedBeforeNewProject = useRef<Element | null>(null)
     const openNewProject = (organizationId: string) => {
+        focusedBeforeNewProject.current = document.activeElement
         setNewProjectOrgId(organizationId)
         setNewProjectOpen(true)
     }
+    useEffect(() => {
+        const previous = focusedBeforeNewProject.current
+        if (!isNewProjectOpen && previous instanceof HTMLElement) {
+            focusedBeforeNewProject.current = null
+            previous.focus()
+        }
+    }, [isNewProjectOpen])
     const [isNewOrganizationOpen, setNewOrganizationOpen] = useState(false)
 
     useEffect(() => {
@@ -50,6 +61,7 @@ export const AdminRoot = () => {
     return (
         <main style={{ position: 'relative' }}>
             <RootContainer
+                inert={isNewProjectOpen}
                 style={{ height: isNewProjectOpen ? '100vh' : 'auto' }}
             >
                 <RootHeader />

@@ -4,6 +4,8 @@ import { OFInput } from '../../baseComponents/form/input/OFInput.tsx'
 
 export interface UserRoleSelectProps {
     selectedUserRole: string
+    /** Of the user the role is for. */
+    userName: string
     userTypes: readonly string[]
     onRoleChange: (newRole: string) => void
     disabled?: boolean
@@ -11,6 +13,7 @@ export interface UserRoleSelectProps {
 
 export const UserRoleSelect = ({
     selectedUserRole,
+    userName,
     userTypes,
     onRoleChange,
     disabled,
@@ -25,6 +28,9 @@ export const UserRoleSelect = ({
             value={selectedUserRole}
             disabled={disabled}
             input={<OFInput />}
+            SelectDisplayProps={{
+                'aria-label': t('users.roleOf', { name: userName }),
+            }}
             onChange={(event) => onRoleChange(event.target.value)}
         >
             {userTypes.map((type) => (

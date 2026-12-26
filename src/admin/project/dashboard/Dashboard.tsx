@@ -40,7 +40,7 @@ export const Dashboard = () => {
         <Grid container spacing={3}>
             <Box
                 sx={{
-                    bgcolor: HEX_COLORS.RED_ORANGE,
+                    bgcolor: HEX_COLORS.ADMIN_PRIMARY,
                     height: 180,
                     width: '100%',
                     position: 'absolute',

@@ -4,6 +4,7 @@ import Avatar from '@mui/material/Avatar'
 import { Box } from '@mui/material'
 import type { OFAutoCompleteOption } from '../../baseComponents/form/autoComplete/OFAutoComplete.tsx'
 import type { User } from '../../../core/models'
+import { HEX_COLORS } from '../../../constants/colors'
 
 type UserOption = Pick<User, 'displayName' | 'email' | 'photoURL'>
 
@@ -40,7 +41,10 @@ export const renderUserAutoCompleteOption = (
                 />
                 <Box>
                     <Typography variant="body2">{displayName}</Typography>
-                    <Typography variant="body2" style={{ color: '#999' }}>
+                    <Typography
+                        variant="body2"
+                        style={{ color: HEX_COLORS.GRAY }}
+                    >
                         {email}
                     </Typography>
                 </Box>

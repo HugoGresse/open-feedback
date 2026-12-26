@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import clipboardCopy from 'clipboard-copy'
 import {
@@ -76,6 +76,7 @@ export const ApiKeyIntegrationCard = ({
     const { t } = useTranslation()
     const dispatch = useAppDispatch()
 
+    const keyLabelId = useId()
     const [revealed, setRevealed] = useState(false)
     const [rotateOpen, setRotateOpen] = useState(false)
     const [loading, setLoading] = useState(false)
@@ -108,7 +109,7 @@ export const ApiKeyIntegrationCard = ({
     return (
         <OFCard>
             <CardContent>
-                <Typography variant="h6" gutterBottom>
+                <Typography variant="h6" component="h2" gutterBottom>
                     {t('settingsIntegration.title')}
                 </Typography>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
@@ -127,7 +128,12 @@ export const ApiKeyIntegrationCard = ({
                 </Typography>
 
                 <Box sx={{ mt: 3 }}>
-                    <Typography variant="subtitle2" gutterBottom>
+                    <Typography
+                        id={keyLabelId}
+                        variant="subtitle2"
+                        component="p"
+                        gutterBottom
+                    >
                         {t('settingsIntegration.apiKey')}
                     </Typography>
 
@@ -143,6 +149,9 @@ export const ApiKeyIntegrationCard = ({
                                           )
                                 }
                                 slotProps={{
+                                    htmlInput: {
+                                        'aria-labelledby': keyLabelId,
+                                    },
                                     input: {
                                         readOnly: true,
                                         sx: { fontFamily: 'monospace' },
@@ -152,6 +161,7 @@ export const ApiKeyIntegrationCard = ({
                                                     aria-label={t(
                                                         'settingsIntegration.toggleVisibility'
                                                     )}
+                                                    aria-pressed={revealed}
                                                     onClick={() =>
                                                         setRevealed(!revealed)
                                                     }

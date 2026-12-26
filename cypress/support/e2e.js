@@ -1,4 +1,5 @@
 import './commands'
 import 'cypress-axe'
+import './accessibility'
 import './browserLocaleAndTimeZone'
 import './voteCount'

@@ -4,6 +4,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import type { User } from 'firebase/auth'
 import { authProvider } from '../../firebase.ts'
+import { visuallyHidden } from '../visuallyHidden.ts'
 import { LoaderMatchParent } from '../customComponent/LoaderMatchParent.tsx'
 import { ProviderButton, type SignInMethod } from './ProviderButton.tsx'
 import { EmailSignIn } from './EmailSignIn.tsx'
@@ -207,6 +208,9 @@ export const SignIn = ({ onSignIn }: { onSignIn: (user: User) => void }) => {
                 gap: '15px',
             }}
         >
+            <Typography component="h1" sx={visuallyHidden}>
+                {t('auth.signIn.title')}
+            </Typography>
             {methods.map((method) => (
                 <ProviderButton
                     key={method}

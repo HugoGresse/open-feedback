@@ -2,12 +2,14 @@
 .dark {
     --of-primary: rgb(255 86 49);
     --of-primary-dark: #a95543;
-    --of-primary-contrast: rgb(255 255 255 / 87%);
-    --of-secondary: #3673ff;
+    --of-primary-contrast: #fff;
+    --of-secondary: #2b6bff;
     --of-secondary-dark: #2550b2;
 }
 
 .light {
+    /* The primary color, readable as a text (4.5:1) */
+    --of-primary-text: #e52900;
     --of-text-primary: #212121;
     --of-text-secondary: #757575;
     --of-text-dimmed: #757575;
@@ -43,6 +45,7 @@
 }
 
 .dark {
+    --of-primary-text: #ff6543;
     --of-text-primary: #fafafa;
     --of-text-secondary: rgb(255 255 255 / 70%);
     --of-text-dimmed: #bdbdbd;

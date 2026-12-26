@@ -23,7 +23,7 @@ import { getSelectedProjectIdSelector } from '../core/projectSelectors'
 import { ExportButton } from './export/ExportButton.tsx'
 
 const Count = styled(Typography)({
-    color: HEX_COLORS.RED_ORANGE,
+    color: HEX_COLORS.ADMIN_PRIMARY,
     fontSize: 40,
     fontWeight: 'bold',
 })

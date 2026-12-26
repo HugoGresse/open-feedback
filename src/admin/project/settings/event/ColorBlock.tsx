@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { ColorBlockDialog } from './ColorBlockDialog.tsx'
 
@@ -42,6 +43,7 @@ export const ColorBlock = ({
     className,
     disabled,
 }: ColorBlockProps) => {
+    const { t } = useTranslation()
     const [isPickerOpen, setPickerOpen] = useState(false)
     const [stateColor, setColor] = useState(color)
 
@@ -66,6 +68,10 @@ export const ColorBlock = ({
         <>
             <Color
                 type="button"
+                aria-label={t('settingsEvent.editColor', {
+                    color: `#${stateColor}`,
+                })}
+                aria-haspopup="dialog"
                 color={stateColor}
                 className={className}
                 disabled={disabled}

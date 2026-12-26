@@ -40,7 +40,7 @@ const OFInputStyled = styled(OFInputBase)<{ $primaryColor: string }>`
     color:${COLORS.DARK_GRAY};
 
     &::placeholder {
-        color: ${COLORS.LIGHT_GRAY};
+        color: ${COLORS.GRAY};
     }
     &::selected {
         background-color: 'transparent';

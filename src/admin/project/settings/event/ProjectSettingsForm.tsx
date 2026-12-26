@@ -103,7 +103,9 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
                 <Form method="POST">
                     <Grid container spacing={2}>
                         <Grid size={{ xs: 12, sm: 6 }}>
-                            <Typography variant="h5">Event</Typography>
+                            <Typography variant="h5" component="h2">
+                                {t('settingsEvent.eventTitle')}
+                            </Typography>
                             <OFFormControlInputFormiked
                                 name={t('settingsEvent.fieldName')}
                                 fieldName="name"
@@ -155,7 +157,9 @@ export const ProjectSettingsForm = ({ project }: ProjectSettingsFormProps) => {
                             />
                         </Grid>
                         <Grid size={{ xs: 12, sm: 6 }}>
-                            <Typography variant="h5">Theme</Typography>
+                            <Typography variant="h5" component="h2">
+                                {t('settingsEvent.themeTitle')}
+                            </Typography>
 
                             <Grid container spacing={2}>
                                 <Grid size={6}>

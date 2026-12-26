@@ -8,6 +8,8 @@ import {
     DEFAULT_DESKTOP_MODE_MEDIA_QUERY,
 } from '@mui/x-date-pickers'
 import { renderTimeViewClock } from '@mui/x-date-pickers/timeViewRenderers'
+import { useTranslation } from 'react-i18next'
+import { getFieldLabelId } from '../formControl/OFFormControl.tsx'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { toReferenceDate } from './toReferenceDate'
 
@@ -26,8 +28,8 @@ export const OFDateTimePicker = ({
     initialFocusedDate,
     ...other
 }: OFDateTimePickerProps) => {
+    const { t } = useTranslation()
     const [isOpen, setIsOpen] = useState(false)
-    const [closeTime, setCloseTime] = useState<number | null>(null)
     const currentError = form.errors[field.name]
     // Same choice of variant as DateTimePicker's own
     const isDesktop = useMediaQuery(DEFAULT_DESKTOP_MODE_MEDIA_QUERY, {
@@ -40,27 +42,21 @@ export const OFDateTimePicker = ({
     // picked in it, missing the ones the form set, e.g. the end time)
     const valueAtOpen = useRef(field.value)
 
-    const maybeOpenPicker = () => {
-        // setTouched would replace the touched state of the other fields
-        form.setFieldTouched(field.name, true)
+    // Not on focus: with a keyboard, the picker would open again each time the
+    // focus goes through the field, whose date and time can be typed
+    const openPicker = () => {
         if (isOpen) {
             return
         }
-        // Prevent the input re-focus to display the picker when the picker is just closed
-        if (Date.now() - (closeTime ?? 0) > 1000) {
-            valueAtOpen.current = field.value
-            setMobileView('day')
-            setIsOpen(true)
-        }
+        valueAtOpen.current = field.value
+        setMobileView('day')
+        setIsOpen(true)
     }
 
     return (
         <DateTimePicker
             open={isOpen}
-            onClose={() => {
-                setCloseTime(Date.now())
-                setIsOpen(false)
-            }}
+            onClose={() => setIsOpen(false)}
             disabled={!!form.isSubmitting}
             name={field.name}
             value={field.value}
@@ -101,11 +97,30 @@ export const OFDateTimePicker = ({
             slots={{
                 textField: OFInputForDateTimePicker,
             }}
+            // The labels start with the numbers as displayed, "05" and not "5"
+            localeText={{
+                hoursClockNumberText: (hours) =>
+                    t('baseComponents.hours', {
+                        value: hours.padStart(2, '0'),
+                    }),
+                minutesClockNumberText: (minutes) =>
+                    t('baseComponents.minutes', {
+                        value: minutes.padStart(2, '0'),
+                    }),
+            }}
             slotProps={{
                 textField: {
-                    onFocus: maybeOpenPicker,
-                    onClick: maybeOpenPicker,
+                    // setTouched would replace the touched state of the other
+                    // fields
+                    onFocus: () => form.setFieldTouched(field.name, true),
+                    onClick: openPicker,
+                    slotProps: {
+                        input: {
+                            'aria-labelledby': getFieldLabelId(field.name),
+                        },
+                    },
                 },
+                popper: { 'aria-labelledby': getFieldLabelId(field.name) },
                 actionBar: {
                     actions: isDesktop ? ['accept'] : ['cancel', 'accept'],
                 },

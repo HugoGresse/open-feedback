@@ -44,14 +44,14 @@ const innerTheme = responsiveFontSizes(
             mode: 'light',
             primary: {
                 light: COLORS.LIGHT_RED_ORANGE,
-                main: COLORS.RED_ORANGE,
+                main: COLORS.ADMIN_PRIMARY,
                 dark: COLORS.DARK_RED_ORANGE,
                 contrastText: '#fff',
-                inputLabel: '#da2600',
+                inputLabel: COLORS.ADMIN_PRIMARY,
             },
             secondary: {
                 light: '#6ec6ff',
-                main: '#2091eb',
+                main: COLORS.ADMIN_SECONDARY,
                 dark: '#0069c0',
                 contrastText: '#fff',
                 buttonSecondaryBackground: '#fff',

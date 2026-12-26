@@ -42,7 +42,9 @@ export const SetupJSONImport = ({
         <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 6 }}>
                 {leftColumnTitle && (
-                    <Typography variant="h5">{leftColumnTitle}</Typography>
+                    <Typography variant="h5" component="h3">
+                        {leftColumnTitle}
+                    </Typography>
                 )}
                 <SetupJSONImportForm
                     submitText={submitText}
@@ -57,7 +59,7 @@ export const SetupJSONImport = ({
             </Grid>
             {parsedData && (
                 <Grid size={{ xs: 12, sm: 6 }}>
-                    <Typography variant="h5" gutterBottom>
+                    <Typography variant="h5" component="h3" gutterBottom>
                         {rightColumnTitle}
                     </Typography>
                     <SetupValidationContainer

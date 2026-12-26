@@ -65,9 +65,12 @@ export const DeleteTalkButton = ({
     return (
         <>
             <IconButton
-                aria-label="delete"
+                aria-label={t('common.deleteItem', { name: talk.title })}
                 onClick={onClick}
-                disabled={isChecking}
+                // Not disabled: it would lose the focus, which has to come back
+                // from the dialog
+                aria-disabled={isChecking}
+                sx={isChecking ? { color: 'action.disabled' } : undefined}
                 size="large"
             >
                 <DeleteIcon />

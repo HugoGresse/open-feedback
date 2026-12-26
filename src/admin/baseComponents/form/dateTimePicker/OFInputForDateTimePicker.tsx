@@ -43,7 +43,7 @@ const OFPickersTextField = styled(PickersTextField)(({ theme }) => ({
 
 /**
  * The date picker `textField` slot: OFInput's look, without the open picker
- * button (the picker opens when the field is focused or clicked).
+ * button (the picker opens when the field is clicked).
  */
 export const OFInputForDateTimePicker = forwardRef<
     HTMLDivElement,

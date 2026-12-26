@@ -1,6 +1,6 @@
 /* Outside of every theme: the blue of the Material UI default one. */
 .error {
-    --of-primary: #1976d2;
+    --of-primary-text: #1976d2;
 
     margin: 32px;
 }

@@ -44,15 +44,15 @@ export const ROUTE_ORGANIZATION_SEGMENT = 'org'
 
 export const ORGANIZATION_ROUTES = {
     users: {
-        url: '/users',
+        url: '/users/',
     },
     votingForm: {
-        url: '/votingForm',
+        url: '/votingForm/',
     },
     theme: {
-        url: '/theme',
+        url: '/theme/',
     },
     integration: {
-        url: '/integration',
+        url: '/integration/',
     },
 }

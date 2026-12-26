@@ -93,6 +93,7 @@ export const SettingsForm = ({
                             <TranslatedTypography
                                 i18nKey="settingsSetup.settings"
                                 variant="h5"
+                                component="h2"
                             />
                         )}
                         <Grid container spacing={4}>
