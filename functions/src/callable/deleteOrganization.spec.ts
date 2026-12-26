@@ -13,6 +13,7 @@ const fake = vi.hoisted(() => ({
     transactionDeletes: [] as string[],
     recursiveDeletes: [] as string[],
     writerDeletes: [] as string[],
+    isInviteDeleteFailing: false,
     storagePrefixes: [] as string[],
     existingDocs: [] as string[],
     deleteFiles: vi.fn(),
@@ -51,11 +52,7 @@ vi.mock('firebase-admin', () => {
             },
             get: async () => ({
                 empty: ids().length === 0,
-                forEach: (callback: (doc: { ref: string }) => void) => {
-                    for (const id of ids()) {
-                        callback({ ref: `${collection}/${id}` })
-                    }
-                },
+                docs: ids().map((id) => ({ ref: `${collection}/${id}` })),
             }),
         }
         return q
@@ -83,6 +80,9 @@ vi.mock('firebase-admin', () => {
         },
         bulkWriter: () => ({
             delete: async (ref: string) => {
+                if (fake.isInviteDeleteFailing) {
+                    throw new Error('firestore down')
+                }
                 fake.writerDeletes.push(ref)
             },
             close: async () => undefined,
@@ -109,6 +109,7 @@ beforeEach(() => {
     fake.transactionDeletes = []
     fake.recursiveDeletes = []
     fake.writerDeletes = []
+    fake.isInviteDeleteFailing = false
     fake.deleteFiles
         .mockReset()
         .mockImplementation(async ({ prefix }: { prefix: string }) => {
@@ -206,5 +207,18 @@ describe('deleteOrganization', () => {
         )
         expect(fake.transactionDeletes).toEqual(['organizations/org1'])
         expect(console.error).toHaveBeenCalled()
+    })
+
+    it('logs an invite that cannot be deleted', async () => {
+        fake.inviteIds = ['i1']
+        fake.isInviteDeleteFailing = true
+
+        await expect(callDelete({ organizationId: 'org1' })).resolves.toBe(
+            'Delete successful'
+        )
+        expect(console.error).toHaveBeenCalledWith(
+            'Cleanup failed for deleted organization org1',
+            new Error('firestore down')
+        )
     })
 })

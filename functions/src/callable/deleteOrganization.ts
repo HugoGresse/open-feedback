@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https'
 import * as admin from 'firebase-admin'
 import { assertUserAuthenticated } from '../helpers/assertUserAuthenticated'
+import { deleteInvites } from '../helpers/deleteInvites'
 import { getOrganization } from '../helpers/getOrganization'
 import {
     deleteStoragePrefixes,
@@ -68,7 +69,7 @@ export const deleteOrganization = onCall(
         // cleaned up. A failed cleanup is logged, the deletion still succeeded.
         const cleanups = await Promise.allSettled([
             db.recursiveDelete(organizationRef),
-            deleteOrganizationInvites(db, organizationId),
+            deleteInvites('organizationId', organizationId),
             deleteOrganizationStorage(organizationId),
         ])
         cleanups.forEach((result) => {
@@ -83,21 +84,6 @@ export const deleteOrganization = onCall(
         return 'Delete successful'
     }
 )
-
-const deleteOrganizationInvites = async (
-    db: admin.firestore.Firestore,
-    organizationId: string
-) => {
-    const invites = await db
-        .collection('invites')
-        .where('organizationId', '==', organizationId)
-        .get()
-    const writer = db.bulkWriter()
-    invites.forEach((invite) => {
-        void writer.delete(invite.ref)
-    })
-    await writer.close()
-}
 
 // Its events' images (projects/{projectId}/) are deleted with each event by
 // deleteProject, and the organization can only be deleted once it has no

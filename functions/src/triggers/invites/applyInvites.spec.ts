@@ -1,223 +1,170 @@
-import { describe, it, expect } from 'vitest'
-import { applyInvites } from './applyInvites'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { applyInvites, INVITER_ERROR } from './applyInvites'
+import type { InviteTarget } from './getInviteTarget'
 import { getFirestoreMocksAndInit } from '../../testUtils/firestoreStub'
 import { InvitationType } from '../../types/InvitationType'
 import { arrayUnion, serverTimestamp } from '../../helpers/firebaseInit'
 
 describe('applyInvites', () => {
-    const inviteProject = {
-        id: '001',
-        projectId: 'projectId1',
-        originUserName: 'Hugo G',
-        destinationUserInfo: 'email@example.com',
-    }
-    const inviteOrganization = {
-        id: '001',
-        organizationId: 'orgId1',
-        originUserName: 'Hugo G',
-        destinationUserInfo: 'email@example.com',
-        role: 'Viewer',
-    }
+    const INVITE_ID = '001'
     const USER_ID = '01404201sxqSA'
-
-    it('should not apply an invite on a project and successfully update the invite at the end', async () => {
-        const { update, doc } = getFirestoreMocksAndInit()
-
-        update.mockImplementationOnce(() =>
-            Promise.reject('projects update rejected!')
-        )
-        update.mockImplementationOnce(() =>
-            Promise.resolve('invites update done')
-        )
-
-        const result = await applyInvites(
-            inviteProject.id,
-            InvitationType.ProjectInvitationType,
-            USER_ID,
-            inviteProject.projectId
-        )
-        expect(doc).toHaveBeenCalledWith(inviteProject.projectId)
-        expect(update).toHaveBeenCalledTimes(2)
-        expect(update).toBeCalledWith({
-            members: arrayUnion(USER_ID),
-            updatedAt: serverTimestamp(),
-        })
-        expect(update).toBeCalledWith({
-            updatedAt: serverTimestamp(),
-            status: 'error',
-            error: '"projects update rejected!"',
-        })
-        expect(result).toEqual('invites update done')
+    const INVITER_ID = 'inviter'
+    const projectTarget: InviteTarget = {
+        type: InvitationType.ProjectInvitationType,
+        id: 'projectId1',
+    }
+    const organizationTarget = (role?: string): InviteTarget => ({
+        type: InvitationType.OrganizationInvitationType,
+        id: 'orgId1',
+        role,
     })
-    it('should apply invite on a project and successfully update the invite at the end', async () => {
-        const { update, doc } = getFirestoreMocksAndInit()
+    const completed = { status: 'completed', updatedAt: serverTimestamp() }
 
-        update.mockImplementationOnce(() =>
-            Promise.resolve('projects update done')
-        )
-        update.mockImplementationOnce(() =>
-            Promise.resolve('invites update done')
-        )
+    type Data = Record<string, unknown> | undefined
+    const pendingInvite = { status: 'emailSent', originUserId: INVITER_ID }
+    const mockDocs = (target: Data, invite: Data = pendingInvite) => {
+        const mocks = getFirestoreMocksAndInit()
+        mocks.get
+            .mockResolvedValueOnce({ data: () => invite })
+            .mockResolvedValueOnce({ data: () => target })
+        return mocks
+    }
 
-        const result = await applyInvites(
-            inviteProject.id,
-            InvitationType.ProjectInvitationType,
-            USER_ID,
-            inviteProject.projectId
-        )
-        expect(doc).toHaveBeenCalledWith(inviteProject.projectId)
-        expect(update).toHaveBeenCalledTimes(2)
-        expect(update).toBeCalledWith({
-            members: arrayUnion(USER_ID),
-            updatedAt: serverTimestamp(),
-        })
-        expect(update).toBeCalledWith({
-            status: 'completed',
-            updatedAt: serverTimestamp(),
-        })
-        expect(result).toEqual('invites update done')
+    beforeEach(() => {
+        vi.spyOn(console, 'log').mockImplementation(() => undefined)
     })
 
-    it('should apply invite for Viewer role on an organization and successfully update the invite at the end', async () => {
-        const { update, doc } = getFirestoreMocksAndInit()
+    it.each([
+        ['owner', { owner: INVITER_ID }],
+        ['member', { owner: 'someone', members: ['someone', INVITER_ID] }],
+    ])('applies the invite of an event %s', async (_, project) => {
+        const { collection, update, doc } = mockDocs(project)
 
-        update.mockImplementationOnce(() =>
-            Promise.resolve('organization update done')
-        )
-        update.mockImplementationOnce(() =>
-            Promise.resolve('invites update done')
-        )
+        await applyInvites(INVITE_ID, projectTarget, USER_ID)
 
-        const result = await applyInvites(
-            inviteOrganization.id,
-            InvitationType.OrganizationInvitationType,
-            USER_ID,
-            inviteOrganization.organizationId,
-            inviteOrganization.role
-        )
-        expect(doc).toHaveBeenCalledWith(inviteOrganization.organizationId)
-        expect(update).toHaveBeenCalledTimes(2)
-        expect(update).toBeCalledWith({
-            updatedAt: serverTimestamp(),
-            viewerUserIds: arrayUnion(USER_ID),
-        })
-        expect(update).toBeCalledWith({
-            status: 'completed',
-            updatedAt: serverTimestamp(),
-        })
-        expect(result).toEqual('invites update done')
+        expect(collection.mock.calls).toEqual([['projects'], ['invites']])
+        expect(doc).toHaveBeenCalledWith(projectTarget.id)
+        expect(doc).toHaveBeenCalledWith(INVITE_ID)
+        expect(update.mock.calls).toEqual([
+            [{ members: arrayUnion(USER_ID), updatedAt: serverTimestamp() }],
+            [completed],
+        ])
     })
 
-    it('should apply invite for Editor role on an organization and successfully update the invite at the end', async () => {
-        const { update, doc } = getFirestoreMocksAndInit()
+    it.each([
+        ['Viewer', ['viewerUserIds']],
+        ['Editor', ['viewerUserIds', 'editorUserIds']],
+        ['Admin', ['viewerUserIds', 'editorUserIds', 'adminUserIds']],
+    ])(
+        'applies the %s invite of an organization admin',
+        async (role, fields) => {
+            const { collection, update, doc } = mockDocs({
+                adminUserIds: [INVITER_ID],
+            })
 
-        update.mockImplementationOnce(() =>
-            Promise.resolve('organization update done')
-        )
-        update.mockImplementationOnce(() =>
-            Promise.resolve('invites update done')
-        )
+            await applyInvites(INVITE_ID, organizationTarget(role), USER_ID)
 
-        const result = await applyInvites(
-            inviteOrganization.id,
-            InvitationType.OrganizationInvitationType,
-            USER_ID,
-            inviteOrganization.organizationId,
-            'Editor'
-        )
-        expect(doc).toHaveBeenCalledWith(inviteOrganization.organizationId)
-        expect(update).toHaveBeenCalledTimes(2)
-        expect(update).toBeCalledWith({
-            updatedAt: serverTimestamp(),
-            viewerUserIds: arrayUnion(USER_ID),
-            editorUserIds: arrayUnion(USER_ID),
+            expect(collection.mock.calls).toEqual([
+                ['organizations'],
+                ['invites'],
+            ])
+            expect(doc).toHaveBeenCalledWith('orgId1')
+            expect(update.mock.calls).toEqual([
+                [
+                    {
+                        ...Object.fromEntries(
+                            fields.map((field) => [field, arrayUnion(USER_ID)])
+                        ),
+                        updatedAt: serverTimestamp(),
+                    },
+                ],
+                [completed],
+            ])
+        }
+    )
+
+    it.each<
+        [string, InviteTarget, Record<string, unknown> | undefined, unknown]
+    >([
+        [
+            'an author who is not in the event',
+            projectTarget,
+            { owner: 'someone', members: ['someone'] },
+            INVITER_ID,
+        ],
+        [
+            'an author who is not an admin of the organization',
+            organizationTarget('Viewer'),
+            { adminUserIds: ['someone'], editorUserIds: [INVITER_ID] },
+            INVITER_ID,
+        ],
+        [
+            'an invite without author',
+            projectTarget,
+            { members: [undefined] },
+            undefined,
+        ],
+        ['a missing target', projectTarget, undefined, INVITER_ID],
+    ])('marks as errored %s', async (_, target, data, inviterId) => {
+        const { update } = mockDocs(data, {
+            ...pendingInvite,
+            originUserId: inviterId,
         })
-        expect(update).toBeCalledWith({
-            status: 'completed',
-            updatedAt: serverTimestamp(),
-        })
-        expect(result).toEqual('invites update done')
+
+        await applyInvites(INVITE_ID, target, USER_ID)
+
+        expect(update.mock.calls).toEqual([
+            [
+                {
+                    updatedAt: serverTimestamp(),
+                    status: 'error',
+                    error: INVITER_ERROR,
+                },
+            ],
+        ])
     })
 
-    it('should apply invite for Admin role on an organization and successfully update the invite at the end', async () => {
-        const { update, doc } = getFirestoreMocksAndInit()
+    it('marks the invite as errored when the update fails', async () => {
+        const { update } = mockDocs({ owner: INVITER_ID })
+        update.mockRejectedValueOnce('projects update rejected!')
 
-        update.mockImplementationOnce(() =>
-            Promise.resolve('organization update done')
-        )
-        update.mockImplementationOnce(() =>
-            Promise.resolve('invites update done')
-        )
+        await applyInvites(INVITE_ID, projectTarget, USER_ID)
 
-        const result = await applyInvites(
-            inviteOrganization.id,
-            InvitationType.OrganizationInvitationType,
-            USER_ID,
-            inviteOrganization.organizationId,
-            'Admin'
-        )
-        expect(doc).toHaveBeenCalledWith(inviteOrganization.organizationId)
-        expect(update).toHaveBeenCalledTimes(2)
-        expect(update).toBeCalledWith({
-            updatedAt: serverTimestamp(),
-            viewerUserIds: arrayUnion(USER_ID),
-            editorUserIds: arrayUnion(USER_ID),
-            adminUserIds: arrayUnion(USER_ID),
-        })
-        expect(update).toBeCalledWith({
-            status: 'completed',
-            updatedAt: serverTimestamp(),
-        })
-        expect(result).toEqual('invites update done')
+        expect(update.mock.calls.slice(1)).toEqual([
+            [
+                {
+                    updatedAt: serverTimestamp(),
+                    status: 'error',
+                    error: '"projects update rejected!"',
+                },
+            ],
+        ])
     })
 
-    it('should never apply an Owner role from an invite', async () => {
-        const { update } = getFirestoreMocksAndInit()
+    it.each([
+        ['cancelled', undefined],
+        ['completed', { ...pendingInvite, status: 'completed' }],
+        ['errored', { ...pendingInvite, status: 'error' }],
+    ])('leaves as it is an invite already %s', async (_, invite) => {
+        const { get, update } = getFirestoreMocksAndInit()
+        get.mockResolvedValueOnce({ data: () => invite })
+        get.mockResolvedValueOnce({ data: () => ({ owner: INVITER_ID }) })
 
-        await expect(
-            applyInvites(
-                inviteOrganization.id,
-                InvitationType.OrganizationInvitationType,
-                USER_ID,
-                inviteOrganization.organizationId,
-                'Owner'
-            )
-        ).rejects.toThrow('Unknown role to process organization invite')
+        await applyInvites(INVITE_ID, projectTarget, USER_ID)
+
         expect(update).not.toHaveBeenCalled()
     })
 
-    it('should fail to apply invite on an organization due to missing role to be added to', async () => {
-        const { update } = getFirestoreMocksAndInit()
-        update.mockImplementationOnce(() =>
-            Promise.resolve('organization update done')
-        )
+    it.each([
+        ['Owner', 'Unknown role to process organization invite'],
+        ['NOT A ROLE', 'Unknown role to process organization invite'],
+        [undefined, 'Missing role for invite'],
+    ])('never applies the organization role %s', async (role, message) => {
+        const { update } = mockDocs({ adminUserIds: [INVITER_ID] })
 
-        return expect(
-            applyInvites(
-                inviteOrganization.id,
-                InvitationType.OrganizationInvitationType,
-                USER_ID,
-                inviteOrganization.organizationId
-            )
-        ).rejects.toEqual(new Error('Missing role for invite'))
-    })
-
-    it('should fail to apply invites on an organization due to unknown role to be added to', async () => {
-        const { update } = getFirestoreMocksAndInit()
-        update.mockImplementationOnce(() =>
-            Promise.resolve('organization update done')
-        )
-
-        return expect(
-            applyInvites(
-                inviteOrganization.id,
-                InvitationType.OrganizationInvitationType,
-                USER_ID,
-                inviteOrganization.organizationId,
-                'THIS IS NOT A GOOD ROLE, THIS IS A CAPS LOCK ROLE!'
-            )
-        ).rejects.toEqual(
-            new Error('Unknown role to process organization invite')
-        )
+        await expect(
+            applyInvites(INVITE_ID, organizationTarget(role), USER_ID)
+        ).rejects.toThrow(message)
+        expect(update).not.toHaveBeenCalled()
     })
 })

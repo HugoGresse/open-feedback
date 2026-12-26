@@ -19,6 +19,15 @@ import send from '../../email/send'
 
 const test = firebaseFunctionsTest()
 
+// Both documents at once: the mocked reads do not tell which one they get
+const pendingInviteAndItsProject = {
+    data: () => ({
+        status: 'emailSent',
+        originUserId: 'inviter',
+        owner: 'inviter',
+    }),
+}
+
 describe('userInviteCreated', () => {
     const invite = {
         id: '001',
@@ -119,11 +128,10 @@ describe('userInviteCreated', () => {
             email: invite.destinationUserInfo,
             emailVerified: true,
         })
-        get.mockImplementation(() =>
-            Promise.resolve([
-                { id: invite.id, data: () => ({ projectId: 'projectId1' }) },
-            ])
-        )
+        get.mockResolvedValue(pendingInviteAndItsProject)
+        get.mockResolvedValueOnce([
+            { id: invite.id, data: () => ({ projectId: 'projectId1' }) },
+        ])
         vi.mocked(send).mockResolvedValue(new Response())
 
         const snapshot = makeDocumentSnapshot2(invite, `invites/${invite.id}`)
@@ -241,18 +249,15 @@ describe('checkPendingInviteAndProcessThem', () => {
         const snapshot2 = {
             data: () => ({ projectId: '33' }),
         }
-        get.mockImplementation(() => Promise.resolve([snapshot, snapshot2]))
-        update.mockImplementationOnce(() => Promise.resolve('1'))
-        update.mockImplementationOnce(() => Promise.resolve('2'))
-        update.mockImplementationOnce(() => Promise.resolve('a1'))
-        update.mockImplementationOnce(() => Promise.resolve('a2'))
+        get.mockResolvedValue(pendingInviteAndItsProject)
+        get.mockResolvedValueOnce([snapshot, snapshot2])
 
-        await expect(checkPendingInviteAndProcessThem(user)).resolves.toEqual([
-            'a1',
-            'a2',
-        ])
+        await checkPendingInviteAndProcessThem(user)
 
-        expect(get, 'invites has been queried').toHaveBeenCalledTimes(1)
+        expect(
+            get,
+            'invites has been queried, then each invite and its project'
+        ).toHaveBeenCalledTimes(5)
         expect(
             update,
             'projects and invites has been updated once each for each invite'
