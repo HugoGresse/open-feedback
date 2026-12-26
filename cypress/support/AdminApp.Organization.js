@@ -9,6 +9,11 @@ export class Organization {
         cy.contains('Go back to event list').click()
     }
 
+    // Takes the focus when nothing else in the organization window has it
+    getWindow() {
+        return cy.get('.MuiModal-root > .MuiContainer-root')
+    }
+
     openVotingForm() {
         cy.get('#tab-1').click()
     }

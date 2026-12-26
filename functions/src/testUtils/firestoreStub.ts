@@ -74,8 +74,33 @@ export const getFirestoreMocksAndInit = () => {
     const update = vi.fn((): Promise<unknown> => Promise.resolve(true))
     const onSnapshot = vi.fn((): Promise<unknown> => Promise.resolve(true))
 
+    interface Transaction {
+        get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>
+        update: (
+            ref: { update: (data: unknown) => Promise<unknown> },
+            data: unknown
+        ) => void
+    }
+    const runTransaction = async (
+        callback: (transaction: Transaction) => Promise<unknown>
+    ) => {
+        const writes: (() => Promise<unknown>)[] = []
+        const result = await callback({
+            get: (ref) => ref.get(),
+            update: (ref, data) => {
+                writes.push(() => ref.update(data))
+            },
+        })
+        // On commit, and none after one that fails
+        for (const write of writes) {
+            await write()
+        }
+        return result
+    }
+
     const firestoreStub = vi.fn(() => ({
         collection,
+        runTransaction,
         // Called by the test SDK to turn event data into a snapshot. Empty
         // data comes as the document name alone: a missing document.
         snapshot_: (

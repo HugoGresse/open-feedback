@@ -41,7 +41,9 @@ service cloud.firestore {
             // editing it needs the verification.
             allow create: if authenticated() && !isAnonymous() && isOnlyMember(request.resource.data) && (!("organizationId" in request.resource.data) || isAnOrgEditor(getOrganization(request.resource.data.organizationId)));
             allow update: if authenticated() && (isAdmin(resource.data) || isAnOrgEditor(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount()) && givesNoAccess();
-            allow delete: if authenticated() && (isAdmin(resource.data) || isAnOrgAdmin(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
+            // The app deletes through the deleteProject function, which also
+            // lets the organization editors do it.
+            allow delete: if authenticated() && (resource.data.owner == request.auth.uid || isAnOrgAdmin(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
 
             function isOnlyMember(data) { return data.owner == request.auth.uid && data.members == [request.auth.uid]; }
             function isUnchanged(field) { return request.resource.data.get(field, null) == resource.data.get(field, null); }
@@ -162,7 +164,8 @@ service cloud.firestore {
             function isValidInvite(data) {
                 return data.keys().hasOnly(['createdAt', 'updatedAt', 'destinationUserInfo', 'originUserId', 'originUserName', 'originUserPhotoURL', 'status', 'projectId', 'projectName', 'organizationId', 'organizationName', 'role'])
                     && isValidInviteEmail(data.get('destinationUserInfo', null))
-                    && data.get('originUserId', request.auth.uid) == request.auth.uid
+                    // Its rights are checked again when the invite is applied
+                    && data.get('originUserId', null) == request.auth.uid
                     && data.get('status', 'new') == 'new'
                     && data.get('createdAt', request.time) is timestamp
                     && data.get('updatedAt', request.time) is timestamp
@@ -180,11 +183,27 @@ service cloud.firestore {
             allow list: if authenticated() && (isAnOrgViewer(resource.data) || isSuperAdmin(request.auth.uid) );
             // The creator must be the owner: a stale write (set with merge) on a
             // deleted organization must not recreate it as an ownerless doc.
-            allow create: if authenticated() && request.resource.data.ownerUserId == request.auth.uid;
-            allow update: if authenticated() && ((isAnOrgAdmin(resource.data) && request.resource.data.ownerUserId == resource.data.ownerUserId) || isOrgOwner(resource.data) );
+            allow create: if authenticated() && !isAnonymous() && isOnlyOrgMember(request.resource.data);
+            allow update: if authenticated() && ((isAnOrgAdmin(resource.data) && request.resource.data.ownerUserId == resource.data.ownerUserId) || isOrgOwner(resource.data) ) && addsNoOrgMember();
             // Only through the deleteOrganization function, which checks there
             // are no events left and cleans up the invites, images...
             allow delete: if false;
+
+            function isOnlyOrgMember(data) {
+                return data.ownerUserId == request.auth.uid
+                    && data.adminUserIds == [request.auth.uid]
+                    && data.editorUserIds == [request.auth.uid]
+                    && data.viewerUserIds == [request.auth.uid];
+            }
+            function orgMembers(data) {
+                return data.get('viewerUserIds', [])
+                    .concat(data.get('editorUserIds', []))
+                    .concat(data.get('adminUserIds', []))
+                    .concat([data.get('ownerUserId', null)]);
+            }
+            // Roles and ownership move between members, who are added by the
+            // functions when an invite is accepted.
+            function addsNoOrgMember() { return orgMembers(resource.data).hasAll(orgMembers(request.resource.data)); }
 
             // Private, member-only data (e.g. the organization API key). Never
             // exposed on the org doc itself. Mirrors projects/{id}/private.
