@@ -14,6 +14,7 @@ import {
     Timestamp,
     updateDoc,
 } from 'firebase/firestore'
+import { COMMENT_MAX_LENGTH } from '../src/core/contants'
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
 
 type VoteFields = Record<string, unknown>
@@ -62,6 +63,9 @@ const upVote = (fields: VoteFields = {}) =>
 
 const votePath = (id = VOTE_ID) => `projects/${EVENT}/userVotes/${id}`
 
+const longestText = 'é'.repeat(COMMENT_MAX_LENGTH)
+const tooLongText = `${longestText}!`
+
 const seedVote = (vote: VoteFields) =>
     testEnv.withSecurityRulesDisabled(async (context) => {
         await setDoc(doc(context.firestore(), votePath()), vote)
@@ -101,6 +105,7 @@ describe('User votes rules', () => {
         test.each([
             ['a vote', booleanVote()],
             ['a comment', comment()],
+            ['the longest comment', comment({ text: longestText })],
             ['an up-vote', upVote()],
             [
                 'a vote again after the votes were reset',
@@ -124,6 +129,7 @@ describe('User votes rules', () => {
             ['with a talk that is not a string', { talkId: ['talk'] }],
             ['with a vote item that is not a string', { voteItemId: 1 }],
             ['with a text that is not a string', { text: { a: 1 } }],
+            ['with a text that is too long', { text: tooLongText }],
             ['with a date that is not one', { createdAt: 'yesterday' }],
             ['with an update date that is not one', { updatedAt: 12 }],
             ['with an unknown field', { plus: 1000 }],
@@ -198,12 +204,21 @@ describe('User votes rules', () => {
             await assertSucceeds(remove())
         })
 
+        test('accepts a comment from before the limit removed or shortened', async () => {
+            await seedVote(comment({ text: `${tooLongText}!!` }))
+            await assertSucceeds(remove())
+            await assertFails(save({ text: `${tooLongText}!!!` }))
+            await assertSucceeds(save({ text: tooLongText }))
+            await assertSucceeds(save(comment({ text: longestText })))
+        })
+
         test.each<[string, VoteFields]>([
             ['the event', { projectId: 'other' }],
             ['the voter', { userId: 'someoneElse' }],
             ['the id', { id: 'other' }],
             ['the status to an unknown one', { status: 'winner' }],
             ['the text to something else', { text: 1 }],
+            ['the text to one that is too long', { text: tooLongText }],
             ['the talk to something else', { talkId: 1 }],
             ['a moderation field', { hiddenAt: serverTimestamp() }],
             ['an unknown field', { plus: 1000 }],

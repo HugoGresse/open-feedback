@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { FieldValue } from 'firebase-admin/firestore'
+import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 import { type AggregatedVote, getAggregatedTextVotes } from './AggregatedVote'
 import {
     getLatestTextVote,
     VOTE_STATUS_ACTIVE,
     VOTE_STATUS_DELETED,
+    VOTE_STATUS_HIDDEN,
     VOTE_TYPE_TEXT_PLUS,
     Vote,
     type VoteData,
@@ -133,7 +134,12 @@ describe('getLatestTextVote', () => {
 
     it.each<[string, Partial<VoteData>]>([
         ['deleted', { status: VOTE_STATUS_DELETED }],
-        ['hidden', { status: 'hidden' as VoteData['status'] }],
+        ['hidden', { status: VOTE_STATUS_HIDDEN }],
+        [
+            'hidden, then edited by its author',
+            { hiddenAt: Timestamp.fromMillis(1) },
+        ],
+        ['emptied', { text: '' }],
         ['moved to another talk', { talkId: 's2' }],
     ])('removes a comment since then %s', (_, change) => {
         expect(

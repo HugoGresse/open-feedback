@@ -30,12 +30,15 @@ it('drops the comments missing from a new load, and the previous error', () => {
     })
 })
 
-it('hides a comment that a later load no longer lists', () => {
-    const vote = { voteId: 'v1', talkId: 't1' } as ModerationTextVote
-    expect(() =>
-        adminModerationReducer(undefined, {
-            type: HIDE_VOTE_SUCCESS,
-            payload: vote,
-        })
-    ).not.toThrow()
-})
+it.each(['t1', 'constructor'])(
+    'hides a comment that a later load no longer lists (talk %s)',
+    (talkId) => {
+        const vote = { voteId: 'v1', talkId } as ModerationTextVote
+        expect(() =>
+            adminModerationReducer(undefined, {
+                type: HIDE_VOTE_SUCCESS,
+                payload: vote,
+            })
+        ).not.toThrow()
+    }
+)
