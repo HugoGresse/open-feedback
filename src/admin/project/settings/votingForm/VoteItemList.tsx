@@ -17,6 +17,7 @@ import {
 } from './votingFormActions'
 import {
     DndContext,
+    type DragCancelEvent,
     type DragEndEvent,
     DragOverlay,
     type DragStartEvent,
@@ -32,6 +33,7 @@ import {
     verticalListSortingStrategy,
     sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable'
+import { isKeyboardEvent } from '@dnd-kit/utilities'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
 import { OFListHeader } from '../../../baseComponents/layouts/OFListHeader'
@@ -87,6 +89,21 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
         setActiveId(event.active.id as string)
     }
 
+    const finishDrag = ({ activatorEvent }: DragEndEvent | DragCancelEvent) => {
+        setActiveId(null)
+
+        // Pressing the mouse moved the focus to the handle. Left there, the next
+        // Enter or Space would pick the item up again, with the keyboard.
+        const focused = document.activeElement
+        if (
+            !isKeyboardEvent(activatorEvent) &&
+            focused instanceof HTMLElement &&
+            focused.contains(activatorEvent.target as Node)
+        ) {
+            focused.blur()
+        }
+    }
+
     const handleDragEnd = (event: DragEndEvent) => {
         const { active, over } = event
 
@@ -96,7 +113,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
             )
         }
 
-        setActiveId(null)
+        finishDrag(event)
     }
 
     const activeVoteItem = useMemo(() => {
@@ -133,6 +150,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                     collisionDetection={closestCenter}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
+                    onDragCancel={finishDrag}
                 >
                     <SortableContext
                         items={voteItems.map((item) => item.id)}
@@ -144,6 +162,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                 id={item.id}
                                 item={item}
                                 languages={languages}
+                                autoFocus={!item.name}
                                 onChange={(newValue: string) =>
                                     dispatch(
                                         onVoteItemChange({
@@ -203,6 +222,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                         ))}
                     </SortableContext>
                     <DragOverlay>
+                        {/* No autoFocus: this copy must not take the focus */}
                         {activeVoteItem && activeId ? (
                             <VoteItem
                                 id={activeId}

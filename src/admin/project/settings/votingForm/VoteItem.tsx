@@ -46,6 +46,8 @@ interface VoteItemProps {
     onTypeChange: (_type: VoteItemType) => void
     /** The input of the item's name, not the ones of its translations. */
     inputRef?: Ref<HTMLInputElement>
+    /** Gives the focus to the item's name when the item is mounted. */
+    autoFocus?: boolean
     noBorderBottom?: boolean
 }
 
@@ -78,6 +80,7 @@ export const VoteItem = ({
     onEnterPressed,
     onTypeChange,
     inputRef,
+    autoFocus,
     noBorderBottom,
 }: VoteItemProps) => {
     const { t } = useTranslation()
@@ -155,7 +158,7 @@ export const VoteItem = ({
                     value={item.name}
                     inputRef={inputRef}
                     disabled={isSeparator}
-                    autoFocus={!item.name}
+                    autoFocus={autoFocus}
                     onChange={handleInputChange}
                     onKeyPress={(event: KeyboardEvent<HTMLInputElement>) =>
                         handleEnter(event, 0)
