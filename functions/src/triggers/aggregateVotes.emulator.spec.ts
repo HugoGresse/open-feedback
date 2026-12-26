@@ -1,6 +1,16 @@
 import * as admin from 'firebase-admin'
-import { Timestamp } from 'firebase-admin/firestore'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { setTimeout } from 'node:timers/promises'
+import { DocumentReference, Timestamp } from 'firebase-admin/firestore'
+import {
+    afterAll,
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest'
 import { aggregateVotesCreate, aggregateVotesUpdate } from './aggregateVotes'
 import {
     VOTE_STATUS_ACTIVE,
@@ -52,23 +62,37 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
             ...data,
         })
         const save = async (id: string, data: Partial<VoteData>) => {
-            await voteRef(id).set(voteData(data))
+            // Only the triggers write it, the clients leave it as it is
+            const { plusCountedAt } = (await voteRef(id).get()).data() ?? {}
+            await voteRef(id).set({
+                ...voteData(data),
+                ...(plusCountedAt && { plusCountedAt }),
+            })
             return voteRef(id).get()
         }
 
-        const create = async (id: string, data: Partial<VoteData>) =>
-            aggregateVotesCreate.run({
+        // Writes the vote, and returns the handling of its event
+        const saveNew = async (id: string, data: Partial<VoteData>) => {
+            const event = {
                 params: { ...params, voteId: id },
                 data: await save(id, data),
-            } as never)
-        const update = async (id: string, data: Partial<VoteData>) =>
-            aggregateVotesUpdate.run({
+            }
+            return () => aggregateVotesCreate.run(event as never)
+        }
+        const saveChange = async (id: string, data: Partial<VoteData>) => {
+            const event = {
                 params: { ...params, voteId: id },
                 data: {
                     before: await voteRef(id).get(),
                     after: await save(id, data),
                 },
-            } as never)
+            }
+            return () => aggregateVotesUpdate.run(event as never)
+        }
+        const create = async (id: string, data: Partial<VoteData>) =>
+            (await saveNew(id, data))()
+        const update = async (id: string, data: Partial<VoteData>) =>
+            (await saveChange(id, data))()
 
         const results = async (projectId: string) =>
             (
@@ -309,6 +333,219 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                     expect(await status()).toBe(VOTE_STATUS_ACTIVE)
                 }
             )
+
+            describe('and shown again', () => {
+                const shown: Partial<VoteData> = {
+                    ...hidden,
+                    status: VOTE_STATUS_ACTIVE,
+                    unhiddenAt: at(2),
+                }
+                const withdrawn: Partial<VoteData> = {
+                    ...upVote,
+                    status: VOTE_STATUS_DELETED,
+                }
+                const plus = async () =>
+                    (await results('event'))?.comment.c1.plus
+
+                beforeEach(async () => {
+                    await update('c1', shown)
+                    await create('u1', upVote)
+                    await create('u2', upVote)
+                    await update('c1', { ...hidden, hiddenAt: at(3) })
+                })
+                const shownAgain: Partial<VoteData> = {
+                    ...shown,
+                    hiddenAt: at(3),
+                    unhiddenAt: at(4),
+                }
+                const showAgain = () => update('c1', shownAgain)
+
+                it('keeps its up-votes', async () => {
+                    await showAgain()
+                    expect(await plus()).toBe(3)
+                })
+
+                it('counts the next up-votes and withdrawals', async () => {
+                    await showAgain()
+                    await update('u1', withdrawn)
+                    expect(await plus()).toBe(2)
+                    await update('u2', withdrawn)
+                    expect(await plus()).toBe(1)
+                    await create('u3', upVote)
+                    expect(await plus()).toBe(2)
+                })
+
+                it('has the up-votes changed while it was hidden', async () => {
+                    await update('u1', withdrawn)
+                    await create('u3', upVote)
+                    await create('u4', upVote)
+                    await showAgain()
+                    expect(await plus()).toBe(4)
+                })
+
+                it('does not count twice an up-vote handled late', async () => {
+                    const handleUpVote = await saveNew('u3', upVote)
+                    const handleWithdrawal = await saveChange('u1', withdrawn)
+                    await showAgain()
+                    await handleUpVote()
+                    await handleWithdrawal()
+                    expect(await plus()).toBe(3)
+                })
+
+                it('counts an up-vote ignored before the comment left the results', async () => {
+                    await seedResults({
+                        comment: { c1: { text: 'Hello', plus: 3 } },
+                    })
+                    await create('u3', upVote)
+                    expect(await plus()).toBe(3)
+                    await showAgain()
+                    expect(await plus()).toBe(4)
+                })
+
+                it('only counts its own active up-votes', async () => {
+                    await save('u3', withdrawn)
+                    await save('u4', { ...upVote, voteId: 'c2' })
+                    await save('u5', { ...upVote, talkId: 'other' })
+                    await save('u6', { ...upVote, voteItemId: 'fun' })
+                    await save('u7', { voteItemId: 'comment', voteId: 'c1' })
+                    await showAgain()
+                    expect(await plus()).toBe(3)
+                })
+
+                it('keeps its up-votes once edited', async () => {
+                    await showAgain()
+                    await update('c1', { ...shownAgain, text: 'Edited' })
+                    expect(await results('event')).toMatchObject({
+                        comment: { c1: { text: 'Edited', plus: 3 } },
+                    })
+                })
+
+                it('is not counted again by the date of its count', async () => {
+                    const countedAt = async () =>
+                        (await voteRef('c1').get()).data()?.plusCountedAt
+                    await showAgain()
+                    const date = await countedAt()
+                    await showAgain()
+                    expect(await plus()).toBe(3)
+                    expect(await countedAt()).toEqual(date)
+                })
+
+                it('is counted each time it is shown', async () => {
+                    await showAgain()
+                    await update('c1', { ...hidden, hiddenAt: at(5) })
+                    await create('u3', upVote)
+                    await update('c1', {
+                        ...shown,
+                        hiddenAt: at(5),
+                        unhiddenAt: at(6),
+                    })
+                    expect(await plus()).toBe(4)
+                })
+
+                it('starts over when its author deleted it, then wrote another one', async () => {
+                    await showAgain()
+                    await update('c1', {
+                        ...shownAgain,
+                        status: VOTE_STATUS_DELETED,
+                    })
+                    await update('c1', { ...shownAgain, text: 'Another' })
+                    expect(await results('event')).toMatchObject({
+                        comment: { c1: { text: 'Another', plus: 1 } },
+                    })
+                })
+
+                it('keeps its up-votes when its author had deleted it', async () => {
+                    await update('c1', {
+                        ...hidden,
+                        hiddenAt: at(3),
+                        status: VOTE_STATUS_DELETED,
+                    })
+                    await showAgain()
+                    expect(await plus()).toBe(3)
+                })
+
+                it('does not publish the date of the count', async () => {
+                    await showAgain()
+                    expect(
+                        Object.keys((await results('event'))?.comment.c1).sort()
+                    ).toEqual([
+                        'createdAt',
+                        'plus',
+                        'text',
+                        'updatedAt',
+                        'userId',
+                    ])
+                    expect(
+                        (await voteRef('c1').get()).data()?.plusCountedAt
+                    ).toBeInstanceOf(Timestamp)
+                })
+
+                describe('while another change of it is being handled', {
+                    // The emulator takes seconds to try a blocked write again
+                    timeout: 20_000,
+                }, () => {
+                    // That change has read the results, but not written yet
+                    const showDuring = async (handle: () => unknown) => {
+                        const handleShow = await saveChange('c1', shownAgain)
+                        const { get } = DocumentReference.prototype
+                        let release = () => {}
+                        const released = new Promise<void>((resolve) => {
+                            release = resolve
+                        })
+                        let handled: unknown
+                        await new Promise<void>((hasRead) => {
+                            vi.spyOn(
+                                DocumentReference.prototype,
+                                'get'
+                            ).mockImplementationOnce(async function (
+                                this: DocumentReference
+                            ) {
+                                const snapshot = await get.call(this)
+                                hasRead()
+                                await released
+                                return snapshot
+                            })
+                            handled = handle()
+                        })
+                        const show = handleShow()
+                        await Promise.race([show, setTimeout(300)])
+                        release()
+                        await Promise.all([handled, show])
+                    }
+                    afterEach(() => vi.restoreAllMocks())
+
+                    it('keeps its up-votes when its author saves it', async () => {
+                        await seedResults({
+                            comment: { c1: {}, c2: { text: 'Other', plus: 1 } },
+                        })
+                        await save('c1', shownAgain)
+                        const handleEdit = await saveChange('c1', shownAgain)
+                        await save('c1', { ...hidden, hiddenAt: at(3) })
+                        await showDuring(handleEdit)
+                        expect(await plus()).toBe(3)
+                    })
+
+                    it('counts once an up-vote, the comment still in the results', async () => {
+                        await seedResults({
+                            comment: { c1: { text: 'Hello', plus: 3 } },
+                        })
+                        const handleUpVote = await saveNew('u3', upVote)
+                        await showDuring(handleUpVote)
+                        expect(await plus()).toBe(4)
+                    })
+                })
+
+                it('keeps its up-votes when made private meanwhile', async () => {
+                    await db
+                        .doc('projects/event')
+                        .update({ privateComments: true })
+                    await showAgain()
+                    const talk = await db
+                        .doc('projects/event/privateSessionVotes/talk')
+                        .get()
+                    expect(talk.data()?.comment.c1.plus).toBe(3)
+                })
+            })
 
             it('stays shown when its author edits it as hidden', async () => {
                 const shown: Partial<VoteData> = {

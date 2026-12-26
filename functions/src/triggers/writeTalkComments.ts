@@ -1,4 +1,5 @@
-import { FieldValue } from 'firebase-admin/firestore'
+import { FieldValue, type Timestamp } from 'firebase-admin/firestore'
+import { countUpVotes, isUpVoteCounted } from './countUpVotes'
 import {
     type AggregatedVote,
     getAggregatedTextVotes,
@@ -21,6 +22,13 @@ import { getVoteItemTypes, VOTE_ITEM_TYPE_TEXT } from './voteItemTypes'
 // The attempts wait about 30 s in all: a vote function has 60 s
 export const TRANSACTION_OPTIONS = { maxAttempts: 8 }
 
+/** What the event of a vote tells about it. */
+export interface VoteChange {
+    writtenAt?: Timestamp
+    /** The organizers show the comment: its up-votes left the results with it. */
+    isShownAgain?: boolean
+}
+
 /**
  * Applies a text vote to the comments of a talk, first moving them to the
  * document the `privateComments` setting of the event asks for when they are
@@ -30,12 +38,16 @@ export const TRANSACTION_OPTIONS = { maxAttempts: 8 }
  * setting nor the comment can change before the write, so a switch always sees
  * the comment, and one just deleted or hidden does not come back. The talk
  * documents are only locked for a move, to keep votes on a busy talk cheap.
+ *
+ * A comment shown again gets the count of its stored up-votes. Dating the count
+ * in the comment puts the other changes of this comment before or after it.
  */
 export const writeTalkComments = (
     firestoreDb: FirebaseFirestore.Firestore,
     projectId: string,
     talkId: string,
-    vote?: Vote
+    vote?: Vote,
+    { writtenAt, isShownAgain }: VoteChange = {}
 ): Promise<void> => {
     const projectRef = firestoreDb.collection('projects').doc(projectId)
     const publicRef = projectRef.collection(PUBLIC_VOTES_COLLECTION).doc(talkId)
@@ -55,6 +67,14 @@ export const writeTalkComments = (
         if (!project.exists) {
             return
         }
+        const commentData = comment?.exists
+            ? normalizeVoteTimestamps(comment)
+            : undefined
+        const latestVote = vote && getLatestTextVote(vote, commentData)
+        const upVoteCount =
+            isShownAgain && latestVote?.isActive()
+                ? await countUpVotes(transaction, projectRef, latestVote)
+                : undefined
         const projectData = project.data()
         const privateComments = projectData?.privateComments
         const isPrivate = Boolean(privateComments)
@@ -105,14 +125,20 @@ export const writeTalkComments = (
                 vote,
                 getVoteItemTypes(projectData),
                 targetVotes,
-                !!comment?.data()?.hiddenAt
+                !!commentData?.hiddenAt
             ) &&
-            getLatestTextVote(
-                vote,
-                comment?.exists ? normalizeVoteTimestamps(comment) : undefined
-            )?.getVoteItemIncrementAggregation(targetVotes)
+            !isUpVoteCounted(vote, commentData, writtenAt) &&
+            latestVote?.getVoteItemIncrementAggregation(
+                targetVotes,
+                upVoteCount?.plus
+            )
         if (change && Object.keys(change).length > 0) {
             transaction.set(target, change, { merge: true })
+            if (comment && upVoteCount) {
+                transaction.update(comment.ref, {
+                    plusCountedAt: upVoteCount.plusCountedAt,
+                })
+            }
         }
     }, TRANSACTION_OPTIONS)
 }
