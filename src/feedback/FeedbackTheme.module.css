@@ -58,7 +58,7 @@
     --of-paper-border: #757575;
     /* Surfaces get lighter as they get closer. */
     --of-paper-overlay: linear-gradient(rgb(255 255 255 / 5.1%) 0 100%);
-    --of-dialog-overlay: linear-gradient(rgb(255 255 255 / 16.5%) 0 100%);
+    --of-dialog-overlay: linear-gradient(rgb(255 255 255 / 5.1%) 0 100%);
     --of-divider: rgb(255 255 255 / 12%);
 
     --of-card: #303030;

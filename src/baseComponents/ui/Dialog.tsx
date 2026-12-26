@@ -3,8 +3,10 @@ import {
     type MouseEvent,
     type ReactNode,
     useEffect,
+    useEffectEvent,
     useId,
     useRef,
+    useState,
 } from 'react'
 import { classNames } from '../../utils/classNames'
 import { Text } from './Text.tsx'
@@ -29,6 +31,8 @@ const lockPageScroll = () => {
 interface DialogProps {
     open: boolean
     onClose: () => void
+    /** Once it is off the screen. */
+    onClosed?: () => void
     title: ReactNode
     children?: ReactNode
     actions?: ReactNode
@@ -47,6 +51,7 @@ interface DialogProps {
 export const Dialog = ({
     open,
     onClose,
+    onClosed,
     title,
     children,
     actions,
@@ -59,6 +64,22 @@ export const Dialog = ({
     const paperRef = useRef<HTMLDivElement>(null)
     // Text selected from the dialog to the backdrop ends with a click there
     const pressedOnBackdrop = useRef(false)
+    // The content stays while the dialog fades out
+    const [hasContent, setHasContent] = useState(open)
+    if (open && !hasContent) {
+        setHasContent(true)
+    }
+
+    const afterClosing = useEffectEvent(async (dialog: HTMLDialogElement) => {
+        // None in a browser that can't animate the way out
+        const animations = dialog.getAnimations()
+        await Promise.allSettled(animations.map(({ finished }) => finished))
+        // Neither opened again nor removed in the meantime
+        if (!dialog.open && ref.current) {
+            setHasContent(false)
+            onClosed?.()
+        }
+    })
 
     useEffect(() => {
         const dialog = ref.current
@@ -68,7 +89,10 @@ export const Dialog = ({
         if (typeof dialog.showModal !== 'function') {
             // Before Safari 15.4: not modal, but it shows
             dialog.setAttribute('open', '')
-            return () => dialog.removeAttribute('open')
+            return () => {
+                dialog.removeAttribute('open')
+                afterClosing(dialog)
+            }
         }
         dialog.showModal()
         // Not on the first button, which would be the one to close it
@@ -77,6 +101,7 @@ export const Dialog = ({
         return () => {
             unlockPageScroll()
             dialog.close()
+            afterClosing(dialog)
         }
     }, [open])
 
@@ -120,7 +145,7 @@ export const Dialog = ({
                 }
             }}
         >
-            {open && (
+            {hasContent && (
                 <div ref={paperRef} className={styles.paper} tabIndex={-1}>
                     <Text
                         id={titleId}

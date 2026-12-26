@@ -59,24 +59,24 @@ export const ReportCommentDialog = ({
         setStep(await reportComment(comment))
     }
 
-    const close = () => {
-        // Not for good: a hidden comment can be public again, the quota renews
+    // Not for good: a hidden comment can be public again, the quota renews
+    const forgetFailure = () => {
         if (FAILURES.includes(step)) {
             setStep('confirm')
         }
-        onClose()
     }
 
     return (
         <Dialog
             open={open}
-            onClose={close}
+            onClose={onClose}
+            onClosed={forgetFailure}
             size="small"
             title={t('comment.report')}
             describedBy={messageId}
             actions={
                 <>
-                    <Button color="inherit" onClick={close}>
+                    <Button color="inherit" onClick={onClose}>
                         {/* A report being sent can't be cancelled */}
                         {t(
                             canSend

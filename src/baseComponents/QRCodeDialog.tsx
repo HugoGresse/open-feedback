@@ -44,7 +44,11 @@ export const QRCodeDialog: FC<QRCodeDialogProps> = ({
             onClose={onClose}
             title={title}
             style={style}
-            actions={<Button onClick={onClose}>{t('qrCode.close')}</Button>}
+            actions={
+                <Button color="inherit" onClick={onClose}>
+                    {t('qrCode.close')}
+                </Button>
+            }
         >
             <div className={styles.content} style={{ minHeight: size }}>
                 <Suspense fallback={<Spinner label={t('common.loading')} />}>

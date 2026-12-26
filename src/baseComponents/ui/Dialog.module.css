@@ -21,6 +21,8 @@
         0 11px 15px -7px rgb(0 0 0 / 20%),
         0 24px 38px 3px rgb(0 0 0 / 14%),
         0 9px 46px 8px rgb(0 0 0 / 12%);
+    /* The border of the dialog in the high contrast modes */
+    outline: 1px solid transparent;
     color: var(--of-text-primary, #212121);
     text-align: start;
 }
@@ -33,11 +35,31 @@
 }
 .dialog[open] {
     display: flex;
-    animation: dialog-appear 225ms cubic-bezier(0.4, 0, 0.2, 1);
+    animation: dialog-appear 225ms cubic-bezier(0, 0, 0.2, 1);
 }
 .dialog::backdrop {
     background-color: rgb(0 0 0 / 50%);
-    animation: dialog-appear 225ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dialog[open]::backdrop {
+    animation: backdrop-appear 225ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* The way out: `display` and `overlay` (the top layer) change at the end. A
+   browser without discrete transitions hides the dialog at once. */
+.dialog,
+.dialog::backdrop {
+    transition-duration: 195ms;
+    transition-property: opacity, transform, display, overlay;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+    transition-behavior: allow-discrete;
+}
+.dialog:not([open]),
+.dialog:not([open])::backdrop {
+    opacity: 0;
+    pointer-events: none;
+}
+.dialog:not([open]) {
+    transform: scale(0.96);
 }
 
 .paper {
@@ -68,11 +90,20 @@
 @keyframes dialog-appear {
     from {
         opacity: 0;
+        transform: translateY(24px) scale(0.96);
+    }
+}
+@keyframes backdrop-appear {
+    from {
+        opacity: 0;
     }
 }
 @media (prefers-reduced-motion: reduce) {
+    .dialog,
     .dialog[open],
-    .dialog::backdrop {
+    .dialog::backdrop,
+    .dialog[open]::backdrop {
         animation: none;
+        transition: none;
     }
 }

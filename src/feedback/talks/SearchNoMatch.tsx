@@ -35,7 +35,7 @@ export const SearchNoMatch = ({ otherMatch }: SearchNoMatchProps) => {
             : ''
 
     return (
-        <Text role="status">
+        <Text>
             {t(otherMatch ? 'searchNoMatch' : 'searchNoMatchAtAll')}{' '}
             {day && `${day}.`}
         </Text>

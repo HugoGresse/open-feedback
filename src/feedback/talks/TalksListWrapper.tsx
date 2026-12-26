@@ -94,9 +94,14 @@ export const TalksListWrapper = () => {
                 />
             )}
 
-            {noMatch && (
-                <SearchNoMatch otherMatch={extendedSearchTalks.length > 0} />
-            )}
+            {/* Always there: screen readers only announce what changes in it */}
+            <div role="status">
+                {noMatch && (
+                    <SearchNoMatch
+                        otherMatch={extendedSearchTalks.length > 0}
+                    />
+                )}
+            </div>
 
             {filter && (
                 <SearchExtendedMatch
