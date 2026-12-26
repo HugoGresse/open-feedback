@@ -17,22 +17,29 @@ import {
 } from '../../core/projectActionTypes'
 import type { VoteItem } from '../../../../core/models'
 
+interface OngoingSave {
+    /** What is being saved. */
+    savedItems: VoteItem[]
+    /**
+     * The items of the form when the save started: what differs from them at
+     * its end is an edit to keep.
+     */
+    formItems: VoteItem[]
+}
+
 export interface VotingFormState {
     voteItems: VoteItem[]
-    ongoingSave: boolean
+    /** The project or the organization the items belong to. */
+    documentId: string | null
+    ongoingSave: OngoingSave | null
     shouldConfirmSave: boolean
-    /**
-     * The items when the ongoing save started, or as loaded since then: what
-     * differs from them at the end of the save is an edit to keep.
-     */
-    voteItemsBeforeEdits: VoteItem[]
 }
 
 const initState: VotingFormState = {
     voteItems: [],
-    ongoingSave: false,
+    documentId: null,
+    ongoingSave: null,
     shouldConfirmSave: false,
-    voteItemsBeforeEdits: [],
 }
 
 /**
@@ -41,28 +48,23 @@ const initState: VotingFormState = {
  * object, so an item that is still the same object did not change.
  */
 const mergeSavedVoteItems = (
-    { voteItems, voteItemsBeforeEdits }: VotingFormState,
-    savedVoteItems: VoteItem[]
+    voteItems: VoteItem[],
+    { savedItems, formItems }: OngoingSave
 ): VoteItem[] => {
-    if (voteItems === voteItemsBeforeEdits) {
-        return savedVoteItems
+    if (voteItems === formItems) {
+        return savedItems
     }
 
-    const savedById = new Map(savedVoteItems.map((item) => [item.id, item]))
-    const unchangedItems = new Set(voteItemsBeforeEdits)
-    const idsBeforeEdits = new Set(voteItemsBeforeEdits.map(({ id }) => id))
+    const savedById = new Map(savedItems.map((item) => [item.id, item]))
+    const unchangedItems = new Set(formItems)
 
-    return [
-        ...voteItems.flatMap((item) => {
-            if (!unchangedItems.has(item)) {
-                return [item]
-            }
-            // Not saved: it had no name
-            return savedById.get(item.id) ?? []
-        }),
-        // Saved, but missing from the items loaded since then
-        ...savedVoteItems.filter(({ id }) => !idsBeforeEdits.has(id)),
-    ]
+    return voteItems.flatMap((item) => {
+        if (!unchangedItems.has(item)) {
+            return [item]
+        }
+        // Not saved: it had no name
+        return savedById.get(item.id) ?? []
+    })
 }
 
 export const votingFormReducer = (
@@ -74,11 +76,22 @@ export const votingFormReducer = (
             // called on project switch
             return initState
         case GET_VOTEITEMS_SUCCESS: {
-            const voteItems = action.payload || []
+            const { payload, documentId } = action
+            if (documentId !== state.documentId) {
+                return { ...initState, documentId, voteItems: payload || [] }
+            }
+            if (state.ongoingSave) {
+                // The payload is older than what is being saved
+                const { savedItems } = state.ongoingSave
+                return {
+                    ...state,
+                    voteItems: savedItems,
+                    ongoingSave: { savedItems, formItems: savedItems },
+                }
+            }
             return {
                 ...state,
-                voteItems,
-                voteItemsBeforeEdits: voteItems,
+                voteItems: payload || [],
             }
         }
         case EDIT_VOTEITEM: {
@@ -171,26 +184,42 @@ export const votingFormReducer = (
                 ...state,
                 shouldConfirmSave: false,
             }
-        case SAVE_VOTEITEMS_SUCCESS:
-            if (!state.ongoingSave) {
-                // The save of the previous project: another one was selected
+        case SAVE_VOTEITEMS_SUCCESS: {
+            const { payload, documentId } = action
+            const { ongoingSave } = state
+            if (
+                documentId !== state.documentId ||
+                (ongoingSave && ongoingSave.savedItems !== payload)
+            ) {
+                // The form moved on, to another project or organization, or to a
+                // newer save
                 return state
             }
             return {
                 ...state,
-                ongoingSave: false,
-                voteItems: mergeSavedVoteItems(state, action.payload),
+                ongoingSave: null,
+                // No ongoing save: the project was left, then selected again
+                voteItems: ongoingSave
+                    ? mergeSavedVoteItems(state.voteItems, ongoingSave)
+                    : payload,
             }
+        }
         case SAVE_VOTEITEMS_ERROR:
+            if (state.ongoingSave?.savedItems !== action.payload) {
+                return state
+            }
             return {
                 ...state,
-                ongoingSave: false,
+                ongoingSave: null,
             }
         case SAVE_VOTEITEMS_ONGOING:
             return {
                 ...state,
-                ongoingSave: true,
-                voteItemsBeforeEdits: state.voteItems,
+                documentId: action.documentId,
+                ongoingSave: {
+                    savedItems: action.payload,
+                    formItems: state.voteItems,
+                },
             }
         default:
             return state

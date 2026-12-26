@@ -148,7 +148,8 @@ export const projectReducer = (
                 data: {
                     ...state.data,
                     projects: state.data.projects.map((project) => {
-                        if (project.id === state.selectedProjectId) {
+                        // Another project may be selected since the save started
+                        if (project.id === action.documentId) {
                             return {
                                 ...project,
                                 voteItems: action.payload,

@@ -247,6 +247,9 @@ describe('Test voting form edition', function () {
         app.votingForm.pressKeyOnHandle(9, 'ArrowUp')
         app.votingForm.pressKeyOnHandle(9, 'Escape')
         assertDragCanceled()
+        // The key is held: it must not close the window once the drag is over
+        app.votingForm.pressKeyOnHandle(9, 'Escape', { repeat: true })
+        app.votingForm.assertVoteItemLength(10)
 
         // Safari does not give the focus to a pressed button: the key goes to
         // the window

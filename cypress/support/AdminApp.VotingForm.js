@@ -95,7 +95,7 @@ export class VotingForm {
     }
 
     // dnd-kit only listens to real keyboard events
-    pressKeyOnHandle(position, code) {
+    pressKeyOnHandle(position, code, options) {
         this.getHandle(position).trigger('keydown', {
             eventConstructor: 'KeyboardEvent',
             key: code === 'Space' ? ' ' : code,
@@ -103,6 +103,7 @@ export class VotingForm {
             // The copy of the item covers the handle
             force: true,
             scrollBehavior: false,
+            ...options,
         })
     }
 
