@@ -122,11 +122,18 @@ describe('deleteProject', () => {
     })
 
     it('keeps the event when an invite cannot be deleted', async () => {
-        fake.deleteInvite.mockRejectedValueOnce(new Error('firestore down'))
+        let isOtherInviteDeleted = false
+        fake.deleteInvite
+            .mockRejectedValueOnce(new Error('firestore down'))
+            .mockImplementationOnce(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 10))
+                isOtherInviteDeleted = true
+            })
 
         await expect(callDelete({ projectId: 'p1' })).rejects.toThrow(
             'firestore down'
         )
+        expect(isOtherInviteDeleted).toBe(true)
         expect(fake.firestoreDeletes).toEqual([])
     })
 
@@ -216,5 +223,6 @@ describe('deleteProject', () => {
         )
         expect(fake.deleteFiles).toHaveBeenCalledTimes(2)
         expect(fake.firestoreDeletes).toEqual([])
+        expect(fake.deleteInvite).not.toHaveBeenCalled()
     })
 })

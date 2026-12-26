@@ -11,7 +11,15 @@ export const deleteInvites = async (
         .where(targetField, '==', targetId)
         .get()
     const writer = db.bulkWriter()
-    // close() never rejects: only each delete tells that it failed.
-    const deletions = invites.docs.map((invite) => writer.delete(invite.ref))
-    await Promise.all([...deletions, writer.close()])
+    const deletions = Promise.allSettled(
+        invites.docs.map((invite) => writer.delete(invite.ref))
+    )
+    // Never rejects: only each delete tells that it failed.
+    await writer.close()
+    const failure = (await deletions).find(
+        (result) => result.status === 'rejected'
+    )
+    if (failure) {
+        throw failure.reason
+    }
 }
