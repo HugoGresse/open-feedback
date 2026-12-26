@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '../../../store'
 import { getSelectedProjectIdSelector } from '../core/projectSelectors'
 import { LoaderMatchParent } from '../../../baseComponents/customComponent/LoaderMatchParent.tsx'
-import { getTalkVotes, getUserVotes } from './dashboardActions'
+import { getTalkVotes } from './dashboardActions'
+import { getVoteSummary } from './voteSummaryActions'
 import { getTalks } from '../../../core/talks/talksActions'
 import { getProjectSelector } from '../../../feedback/project/projectSelectors'
 import { Box, Grid } from '@mui/material'
@@ -23,7 +24,7 @@ export const Dashboard = () => {
     useEffect(() => {
         if (project && selectedProjectId) {
             dispatch(getTalkVotes())
-            dispatch(getUserVotes())
+            dispatch(getVoteSummary())
             dispatch(getTalks())
             dispatch(getSpeakers())
         } else if (selectedProjectId) {

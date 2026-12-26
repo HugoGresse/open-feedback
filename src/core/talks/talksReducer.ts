@@ -15,6 +15,10 @@ import {
     GET_TALK_SUCCESS,
     type GetTalkSuccessAction,
 } from '../../feedback/talk/core/talkActionTypes'
+import {
+    SELECT_PROJECT,
+    type SelectProjectAction,
+} from '../../admin/project/core/projectActionTypes'
 import type { TalksMap } from '../models'
 
 export interface TalksState {
@@ -35,7 +39,7 @@ const initState: TalksState = {
 
 export const talksReducer = (
     state: TalksState = initState,
-    action: TalksAction | GetTalkSuccessAction
+    action: TalksAction | GetTalkSuccessAction | SelectProjectAction
 ): TalksState => {
     switch (action.type) {
         case GET_TALK_SUCCESS:
@@ -55,9 +59,12 @@ export const talksReducer = (
             return {
                 ...state,
                 list: action.payload,
+                errorTalksLoad: null,
                 loading: false,
                 loaded: true,
             }
+        case SELECT_PROJECT:
+            return initState
         case SET_TALKS_FILTER:
             return {
                 ...state,

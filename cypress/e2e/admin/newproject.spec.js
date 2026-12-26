@@ -42,11 +42,35 @@ describe('Test creating a new project', function () {
         cy.contains('Create a new event') // prevent axe to fail on unloaded document
         cy.checkA11yWithoutFirebaseEmulatorsWarning()
 
+        // -- The talks of the event opened before must not show in the new one
+        cy.contains('Local test project').click()
+        app.openTalks()
+        app.assertTalk('Random talk about React')
+        app.backToEventList()
+
         app.create(data.projectName, null, true)
         cy.contains(data.projectName)
 
-        app.openTalks()
+        // -- A new event opens on its talks, empty at first
+        cy.location('pathname').should('match', /\/admin\/event\/.+\/talks\/$/)
+        cy.contains('main h3', 'No talks yet')
+
+        cy.contains('a', 'Speakers').click()
+        cy.contains('main h3', 'No speakers yet')
+        app.openPanelFromBlankState('Add speaker', 'Add a new speaker')
+
+        cy.contains('a', 'Moderation').click()
+        cy.contains('main h3', 'No comments to moderate')
+        cy.contains('main a', 'Go to talks').click()
+
+        app.openPanelFromBlankState('Add talks', 'Add a new talk')
         app.addTalk(data.talk1Name, data.track1, data.tag1)
+        cy.contains('No talks yet').should('not.exist')
+
+        cy.get('main input[placeholder=Search]').type('nothing like it')
+        cy.contains('main h3', 'Nothing matches')
+        cy.contains('No talks yet').should('not.exist')
+        cy.get('button[aria-label="Remove current search"]').click()
 
         // -- Edit the added talk to add 2 speakers
         app.editTalk(data.talk1Name, [data.speaker1, data.speaker2])

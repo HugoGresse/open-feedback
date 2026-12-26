@@ -1,4 +1,5 @@
 import {
+    GET_TEXT_VOTES_ERROR,
     GET_TEXT_VOTES_SUCCESS,
     HIDE_VOTE_SUCCESS,
     type ModerationAction,
@@ -39,12 +40,15 @@ export const adminModerationReducer = (
                 ...state,
                 data: {
                     ...state.data,
-                    textVotes: {
-                        ...state.data.textVotes,
-                        ...action.payload,
-                    },
+                    textVotes: action.payload,
                 },
                 textVotesLoaded: true,
+                textVotesError: null,
+            }
+        case GET_TEXT_VOTES_ERROR:
+            return {
+                ...state,
+                textVotesError: action.payload,
             }
         case HIDE_VOTE_SUCCESS: {
             const payload = action.payload
@@ -54,9 +58,9 @@ export const adminModerationReducer = (
                     ...state.data,
                     textVotes: {
                         ...state.data.textVotes,
-                        [payload.talkId]: state.data.textVotes[
-                            payload.talkId
-                        ].map((vote) =>
+                        [payload.talkId]: (
+                            state.data.textVotes[payload.talkId] ?? []
+                        ).map((vote) =>
                             vote.voteId === payload.voteId
                                 ? { ...vote, status: VOTE_STATUS_HIDDEN }
                                 : vote
@@ -73,9 +77,9 @@ export const adminModerationReducer = (
                     ...state.data,
                     textVotes: {
                         ...state.data.textVotes,
-                        [payload.talkId]: state.data.textVotes[
-                            payload.talkId
-                        ].map((vote) =>
+                        [payload.talkId]: (
+                            state.data.textVotes[payload.talkId] ?? []
+                        ).map((vote) =>
                             vote.voteId === payload.voteId
                                 ? { ...vote, status: VOTE_STATUS_ACTIVE }
                                 : vote

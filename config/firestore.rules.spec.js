@@ -1262,6 +1262,46 @@ describe('Firestore rules', () => {
         })
     })
 
+    describe('Vote summary', () => {
+        const summaryOf = (app, projectId) =>
+            app.doc(`projects/${projectId}/private/voteSummary`)
+
+        it('is only readable by the event members and the organization viewers', async () => {
+            await createOrg(null, 'orgOfSummary', [UID_VIEWER])
+            const eventId = 'eventWithSummary'
+            await testEnv.withSecurityRulesDisabled(async (context) => {
+                const db = context.firestore()
+                await db.doc(`projects/${eventId}`).set({
+                    owner: UID_OWNER,
+                    members: [UID_OWNER],
+                    organizationId: 'orgOfSummary',
+                })
+                await summaryOf(db, eventId).set({ summary: '{}' })
+            })
+
+            await assertSucceeds(summaryOf(createApp(UID_OWNER), eventId).get())
+            await assertSucceeds(
+                summaryOf(createApp(UID_VIEWER), eventId).get()
+            )
+            await assertFails(
+                summaryOf(createApp(UID_ANOTHER_ADMIN), eventId).get()
+            )
+            await assertFails(
+                summaryOf(
+                    testEnv.unauthenticatedContext().firestore(),
+                    eventId
+                ).get()
+            )
+            await assertFails(
+                summaryOf(createApp(UID_VIEWER), eventId).delete()
+            )
+            // Resetting the votes
+            await assertSucceeds(
+                summaryOf(createApp(UID_OWNER), eventId).delete()
+            )
+        })
+    })
+
     describe('Super admins rules', () => {
         it('cannot list or read projects if not super admin', async () => {
             const app = createApp()

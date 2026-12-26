@@ -15,6 +15,7 @@ export { alert } from './callable/alert'
 export { deleteProject } from './callable/deleteProject'
 export { deleteOrganization } from './callable/deleteOrganization'
 export { deleteAnonymousUser } from './callable/deleteAnonymousUser'
+export { refreshVoteSummary } from './callable/refreshVoteSummary'
 
 // Http request
 export { sendContactEmail } from './http/sendContactEmail'

@@ -1,31 +1,36 @@
+import type { DatedVoteSummary } from '../../../../functions/src/helpers/voteSummary.ts'
 import {
     CLEAR_TALK_VOTES,
     type DashboardAction,
     type DashboardTalkVotes,
-    type DashboardUserVote,
+    GET_STORED_VOTE_SUMMARY_SUCCESS,
     GET_TALK_VOTES_SUCCESS,
-    GET_USER_VOTES_SUCCESS,
+    GET_VOTE_SUMMARY_ERROR,
+    GET_VOTE_SUMMARY_START,
+    GET_VOTE_SUMMARY_SUCCESS,
 } from './dashboardActionTypes'
 import { LOGOUT, type LogoutAction } from '../../auth/authActionTypes'
 
 export interface AdminDashboardState {
     data: {
         talkVotes: Record<string, DashboardTalkVotes>
-        userVotes: DashboardUserVote[]
+        voteSummary: DatedVoteSummary | null
     }
     talkVotesLoaded: boolean
     talkVotesError: string | null
-    userVotesLoaded: boolean
+    voteSummaryLoading: boolean
+    voteSummaryError: string | null
 }
 
 const initState: AdminDashboardState = {
     data: {
         talkVotes: {},
-        userVotes: [],
+        voteSummary: null,
     },
     talkVotesLoaded: false,
     talkVotesError: null,
-    userVotesLoaded: false,
+    voteSummaryLoading: false,
+    voteSummaryError: null,
 }
 
 export const adminDashboardReducer = (
@@ -42,14 +47,28 @@ export const adminDashboardReducer = (
                 },
                 talkVotesLoaded: true,
             }
-        case GET_USER_VOTES_SUCCESS:
+        case GET_VOTE_SUMMARY_START:
+            return { ...state, voteSummaryLoading: true }
+        case GET_STORED_VOTE_SUMMARY_SUCCESS:
+            return {
+                ...state,
+                data: { ...state.data, voteSummary: action.payload },
+            }
+        case GET_VOTE_SUMMARY_SUCCESS:
             return {
                 ...state,
                 data: {
                     ...state.data,
-                    userVotes: action.payload,
+                    voteSummary: action.payload,
                 },
-                userVotesLoaded: true,
+                voteSummaryLoading: false,
+                voteSummaryError: null,
+            }
+        case GET_VOTE_SUMMARY_ERROR:
+            return {
+                ...state,
+                voteSummaryLoading: false,
+                voteSummaryError: action.payload,
             }
         case LOGOUT:
         case CLEAR_TALK_VOTES:
