@@ -62,7 +62,12 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
             ...data,
         })
         const save = async (id: string, data: Partial<VoteData>) => {
-            await voteRef(id).set(voteData(data))
+            // Only the triggers write it, the clients leave it as it is
+            const { plusCountedAt } = (await voteRef(id).get()).data() ?? {}
+            await voteRef(id).set({
+                ...voteData(data),
+                ...(plusCountedAt && { plusCountedAt }),
+            })
             return voteRef(id).get()
         }
 
@@ -415,6 +420,28 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                     })
                 })
 
+                it('is not counted again by the date of its count', async () => {
+                    const countedAt = async () =>
+                        (await voteRef('c1').get()).data()?.plusCountedAt
+                    await showAgain()
+                    const date = await countedAt()
+                    await showAgain()
+                    expect(await plus()).toBe(3)
+                    expect(await countedAt()).toEqual(date)
+                })
+
+                it('is counted each time it is shown', async () => {
+                    await showAgain()
+                    await update('c1', { ...hidden, hiddenAt: at(5) })
+                    await create('u3', upVote)
+                    await update('c1', {
+                        ...shown,
+                        hiddenAt: at(5),
+                        unhiddenAt: at(6),
+                    })
+                    expect(await plus()).toBe(4)
+                })
+
                 it('starts over when its author deleted it, then wrote another one', async () => {
                     await showAgain()
                     await update('c1', {
@@ -454,9 +481,9 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 })
 
                 describe('while another change of it is being handled', {
+                    // The emulator takes seconds to try a blocked write again
                     timeout: 20_000,
                 }, () => {
-                    // The emulator takes a few seconds to try a blocked write again
                     // That change has read the results, but not written yet
                     const showDuring = async (handle: () => unknown) => {
                         const handleShow = await saveChange('c1', shownAgain)
