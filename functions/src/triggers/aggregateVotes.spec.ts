@@ -95,13 +95,15 @@ describe('incrementVoteAggregate', () => {
             updatedAt: {},
             ...data,
         })
-        await incrementVoteAggregate(firestoreDb, 'p1', vote)
+        const change = { isShownAgain: true }
+        await incrementVoteAggregate(firestoreDb, 'p1', vote, change)
 
         expect(writeTalkComments).toHaveBeenCalledWith(
             firestoreDb,
             'p1',
             's1',
-            vote
+            vote,
+            change
         )
         expect(firestoreDb.collection).not.toHaveBeenCalled()
     })

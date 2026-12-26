@@ -12,7 +12,7 @@ import {
 } from 'firebase-functions/v2/firestore'
 import { PUBLIC_VOTES_COLLECTION } from './models/talkComments'
 import { readVoteItemType, VOTE_ITEM_TYPE_BOOLEAN } from './voteItemTypes'
-import { writeTalkComments } from './writeTalkComments'
+import { type VoteChange, writeTalkComments } from './writeTalkComments'
 
 export const aggregateVotesCreate = onDocumentCreated(
     '/projects/{projectId}/userVotes/{voteId}',
@@ -28,7 +28,8 @@ export const aggregateVotesCreate = onDocumentCreated(
         return incrementVoteAggregate(
             admin.firestore(),
             event.params.projectId,
-            vote
+            vote,
+            { writtenAt: snapshot.updateTime }
         )
     }
 )
@@ -46,13 +47,22 @@ export const aggregateVotesUpdate = onDocumentUpdated(
             change.after.id,
             normalizeVoteTimestamps(change.after)
         )
-        const updates = getVoteUpdates(
-            new Vote(change.before.id, normalizeVoteTimestamps(change.before)),
-            after
+        const before = new Vote(
+            change.before.id,
+            normalizeVoteTimestamps(change.before)
         )
+        const voteChange: VoteChange = {
+            writtenAt: change.after.updateTime,
+            isShownAgain: after.isShownAgain(before),
+        }
         // Applied one after the other, both may change the same talk
-        for (const vote of updates) {
-            await incrementVoteAggregate(firestoreDb, projectId, vote)
+        for (const vote of getVoteUpdates(before, after)) {
+            await incrementVoteAggregate(
+                firestoreDb,
+                projectId,
+                vote,
+                voteChange
+            )
         }
         await keepModeratedStatus(firestoreDb, change.after.ref, after)
     }
@@ -90,7 +100,8 @@ export const getVoteUpdates = (before: Vote, after: Vote): Vote[] => {
 export const incrementVoteAggregate = async (
     firestoreDb: FirebaseFirestore.Firestore,
     projectId: string,
-    vote: Vote
+    vote: Vote,
+    voteChange?: VoteChange
 ) => {
     if (!vote?.isValid()) {
         console.error('newVotes ids are not valid', JSON.stringify(vote))
@@ -104,7 +115,8 @@ export const incrementVoteAggregate = async (
                 firestoreDb,
                 projectId,
                 String(talkId),
-                vote
+                vote,
+                voteChange
             )
         }
         const projectRef = firestoreDb.collection('projects').doc(projectId)

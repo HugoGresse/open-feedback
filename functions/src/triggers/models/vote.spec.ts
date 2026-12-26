@@ -104,18 +104,45 @@ describe('Vote.getVoteItemIncrementAggregation for a text vote', () => {
     })
 })
 
-describe('getLatestTextVote', () => {
-    const commentData = (fields: Partial<VoteData> = {}): VoteData => ({
-        projectId: 'p1',
-        talkId: 's1',
-        voteItemId: 'vi1',
-        userId: 'u1',
-        text: 'first version',
-        status: VOTE_STATUS_ACTIVE,
-        createdAt: {},
-        updatedAt: {},
-        ...fields,
+const commentData = (fields: Partial<VoteData> = {}): VoteData => ({
+    projectId: 'p1',
+    talkId: 's1',
+    voteItemId: 'vi1',
+    userId: 'u1',
+    text: 'first version',
+    status: VOTE_STATUS_ACTIVE,
+    createdAt: {},
+    updatedAt: {},
+    ...fields,
+})
+
+describe('isShownAgain', () => {
+    const shownAt = (unhiddenAt?: Timestamp | null, change = {}) =>
+        new Vote('t1', {
+            ...commentData(change),
+            ...(unhiddenAt !== undefined && { unhiddenAt }),
+        })
+    const at = (seconds: number) => new Timestamp(seconds, 0)
+
+    it.each([
+        ['shown', undefined, at(1), true],
+        ['shown, not dated yet', undefined, null, true],
+        ['then dated', null, at(1), true],
+        ['shown another time', at(1), at(2), true],
+        ['edited after it', at(1), at(1), false],
+        ['edited before its date', null, null, false],
+        ['never shown', undefined, undefined, false],
+    ])('%s', (_, before, after, expected) => {
+        expect(shownAt(after).isShownAgain(shownAt(before))).toBe(expected)
     })
+
+    it('ignores an up-vote', () => {
+        const vote = shownAt(at(1), { voteType: VOTE_TYPE_TEXT_PLUS })
+        expect(vote.isShownAgain(shownAt())).toBe(false)
+    })
+})
+
+describe('getLatestTextVote', () => {
     const comment = new Vote('t1', commentData())
     const upVote = new Vote(
         'v1',
