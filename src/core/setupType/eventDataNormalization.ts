@@ -1,8 +1,15 @@
 // Shared normalization for the OpenFeedback JSON event model
 // ({ sessions, speakers }). Mirrors the cleanup historically done in
-// JsonUrlApi: coerce ids to strings and keep only string entries in the
-// session speakers/tags arrays. Used by both the JSON-file validation
+// JsonUrlApi: coerce ids to strings, and so the entries of the session
+// speakers/tags arrays, dropping those that are neither text nor numbers. Used by both the JSON-file validation
 // (JsonImportApi) and the Firestore import action so both see identical data.
+
+import {
+    type EventDataProblem,
+    findEventDataProblems,
+    toBoolean,
+    toId,
+} from './eventDataProblems'
 
 export interface SpeakerData {
     id: string
@@ -22,13 +29,16 @@ export interface EventData {
     [key: string]: unknown
 }
 
-const isString = (value: unknown): value is string => typeof value === 'string'
-
 const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const filterStrings = (value: unknown): unknown =>
-    Array.isArray(value) ? value.filter(isString) : value
+// A list of blanks only, as [""], is not filled: it differs from an empty list,
+// which empties the current one when a talk is updated.
+const toReferences = (value: unknown): unknown => {
+    if (!Array.isArray(value)) return value
+    const references = value.map(toId).filter((reference) => reference !== '')
+    return references.length === 0 && value.length > 0 ? undefined : references
+}
 
 export const normalizeEventData = (
     data: EventData | null | undefined
@@ -40,12 +50,13 @@ export const normalizeEventData = (
         if (!isObject(session)) {
             return
         }
-        const id = '' + session.id
+        const id = toId(session.id)
         sessions[id] = {
             ...session,
             id,
-            speakers: filterStrings(session.speakers),
-            tags: filterStrings(session.tags),
+            speakers: toReferences(session.speakers),
+            tags: toReferences(session.tags),
+            hideInFeedback: toBoolean(session.hideInFeedback),
         }
     })
 
@@ -54,7 +65,7 @@ export const normalizeEventData = (
         if (!isObject(speaker)) {
             return
         }
-        const id = '' + speaker.id
+        const id = toId(speaker.id)
         speakers[id] = {
             ...speaker,
             id,
@@ -71,6 +82,7 @@ export const normalizeEventData = (
 export interface ParseResult {
     data: EventData | null
     error: string | null
+    problems: EventDataProblem[]
 }
 
 // Parse raw JSON text (file contents or pasted text) into normalized event
@@ -78,19 +90,24 @@ export interface ParseResult {
 // surface it inline.
 export const parseEventJson = (text: string): ParseResult => {
     if (!text || !text.trim()) {
-        return { data: null, error: null }
+        return { data: null, error: null, problems: [] }
     }
     let parsed: unknown
     try {
         parsed = JSON.parse(text)
     } catch (e) {
-        return { data: null, error: (e as Error).message }
+        return { data: null, error: (e as Error).message, problems: [] }
     }
     if (!isObject(parsed)) {
         return {
             data: null,
             error: 'The JSON must be an object (with "sessions" and "speakers" keys).',
+            problems: [],
         }
     }
-    return { data: normalizeEventData(parsed as EventData), error: null }
+    return {
+        data: normalizeEventData(parsed as EventData),
+        error: null,
+        problems: findEventDataProblems(parsed),
+    }
 }
