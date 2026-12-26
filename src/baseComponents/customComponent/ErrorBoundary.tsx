@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { OFButton } from '../../admin/baseComponents/button/OFButton.tsx'
-import { Box } from '@mui/material'
+import { Button } from '../ui/Button.tsx'
+import styles from './ErrorBoundary.module.css'
 import { createAlert } from '../../utils/alerting/createAlert'
 import type { ErrorAlertFactory } from '../../utils/alerting/alerts'
 
@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<
     override render() {
         if (this.state.hasError) {
             return (
-                <Box sx={{ margin: 4 }}>
+                <div className={styles.error}>
                     <h3>
                         Something went wrong. It may be linked to an issue with
                         Open Feedback itself or your internet connection.{' '}
@@ -52,19 +52,21 @@ export class ErrorBoundary extends Component<
                     <br />
                     <pre>{String(this.state.error)}</pre>
                     <br />
-                    <OFButton href={window.location.href}>
+                    <Button
+                        className={styles.reload}
+                        href={window.location.href}
+                    >
                         Reload the page
-                    </OFButton>
+                    </Button>
                     <br />
                     <br />
-                    <OFButton
-                        style={{ design: 'text' }}
-                        variant="outlined"
+                    <Button
+                        className={styles.report}
                         href="https://github.com/HugoGresse/open-feedback/issues"
                     >
                         Report the issue
-                    </OFButton>
-                </Box>
+                    </Button>
+                </div>
             )
         }
 

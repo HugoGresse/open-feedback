@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type FC } from 'react'
 import QRCodeStyling from 'qr-code-styling'
-import { Box, Button, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { ColorSelector } from './ColorSelector'
 import { invertColor } from '../utils/colorUtils'
-import { Download as DownloadIcon } from '@mui/icons-material'
+import { Button } from './ui/Button.tsx'
+import { DownloadIcon } from './ui/Icon.tsx'
+import { Text } from './ui/Text.tsx'
+import styles from './QRCode.module.css'
 
 interface QRCodeProps {
     data: string
     size?: number
     color?: string
     eventColor?: string
-    className?: string
     showDownload?: boolean
     downloadFileName?: string
     logo?: string
@@ -21,7 +22,6 @@ export const QRCode: FC<QRCodeProps> = ({
     data,
     size = 300,
     eventColor = '#000000',
-    className,
     showDownload = false,
     downloadFileName = 'qr-code',
     logo,
@@ -108,17 +108,10 @@ export const QRCode: FC<QRCodeProps> = ({
     }, [qrCodeConfig])
 
     return (
-        <Box
-            className={className}
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-            }}
-        >
-            <Typography variant="body1" gutterBottom>
+        <div className={styles.qrCode}>
+            <Text color="inherit" className={styles.data}>
                 {data}
-            </Typography>
+            </Text>
             <div ref={ref} />
 
             <ColorSelector
@@ -127,31 +120,23 @@ export const QRCode: FC<QRCodeProps> = ({
                 eventColor={eventColor}
             />
             {showDownload && (
-                <Box
-                    sx={{
-                        display: 'flex',
-                        gap: 1,
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        mt: 1,
-                    }}
-                >
+                <div className={styles.downloads}>
                     <Button
                         variant="contained"
-                        startIcon={<DownloadIcon />}
+                        icon={<DownloadIcon />}
                         onClick={() => handleDownload('png')}
                     >
                         {t('qrCode.downloadPng')}
                     </Button>
                     <Button
                         variant="contained"
-                        startIcon={<DownloadIcon />}
+                        icon={<DownloadIcon />}
                         onClick={() => handleDownload('svg')}
                     >
                         {t('qrCode.downloadSvg')}
                     </Button>
-                </Box>
+                </div>
             )}
-        </Box>
+        </div>
     )
 }

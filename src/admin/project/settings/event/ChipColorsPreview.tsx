@@ -1,12 +1,12 @@
 import { memo, useState } from 'react'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { ThemeProvider } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import { BooleanVoteButton } from '../../../../feedback/talk/boolean/BooleanVoteButton.tsx'
-import { feedbackThemes } from '../../../../feedback/feedbackTheme'
+import { FeedbackTheme } from '../../../../feedback/FeedbackTheme.tsx'
+import styles from './ChipColorsPreview.module.css'
 
-const themes = [feedbackThemes.light, feedbackThemes.dark]
+const colorSchemes = ['light', 'dark'] as const
 
 // otherVotes: votes from other attendees, before the admin own vote
 const initialItems = [
@@ -30,8 +30,7 @@ interface ChipColorsPreviewProps {
 /**
  * Boolean votes rendered with the feedback app components and themes (light
  * and dark), so the chip colors can be checked while editing them.
- * Memoized: the nested ThemeProviders would otherwise rebuild the vote styles
- * on every render of the surrounding form.
+ * Memoized: it does not depend on the rest of the surrounding form.
  */
 export const ChipColorsPreview = memo(
     ({ chipColors }: ChipColorsPreviewProps) => {
@@ -62,33 +61,25 @@ export const ChipColorsPreview = memo(
                         marginTop: 0.5,
                     }}
                 >
-                    {themes.map((theme) => (
-                        <ThemeProvider theme={theme} key={theme.palette.mode}>
-                            <Box
-                                sx={{
-                                    display: 'grid',
-                                    gridTemplateColumns: '1fr 1fr',
-                                    padding: 1,
-                                    backgroundColor:
-                                        theme.palette.pageBackground,
-                                    border: 1,
-                                    borderColor: theme.palette.paperBorder,
-                                }}
-                            >
-                                {items.map((item) => (
-                                    <BooleanVoteButton
-                                        key={item.nameKey}
-                                        name={t(item.nameKey)}
-                                        isSelected={item.voted}
-                                        voteResult={
-                                            item.otherVotes + Number(item.voted)
-                                        }
-                                        chipColors={chipColors}
-                                        onClick={() => toggle(item.nameKey)}
-                                    />
-                                ))}
-                            </Box>
-                        </ThemeProvider>
+                    {colorSchemes.map((colorScheme) => (
+                        <FeedbackTheme
+                            key={colorScheme}
+                            colorScheme={colorScheme}
+                            className={styles.votes}
+                        >
+                            {items.map((item) => (
+                                <BooleanVoteButton
+                                    key={item.nameKey}
+                                    name={t(item.nameKey)}
+                                    isSelected={item.voted}
+                                    voteResult={
+                                        item.otherVotes + Number(item.voted)
+                                    }
+                                    chipColors={chipColors}
+                                    onClick={() => toggle(item.nameKey)}
+                                />
+                            ))}
+                        </FeedbackTheme>
                     ))}
                 </Box>
             </Box>

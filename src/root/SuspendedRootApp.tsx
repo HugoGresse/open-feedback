@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import { LoaderMatchParent } from '../baseComponents/customComponent/LoaderMatchParent.tsx'
+import { Loader } from '../baseComponents/ui/Loader.tsx'
 import { ErrorBoundary } from '../baseComponents/customComponent/ErrorBoundary.tsx'
 import { ALERT_REACT_CATCHED_ERROR_LANDING } from '../utils/alerting/alerts'
 // noinspection JSCheckFunctionSignatures
@@ -12,9 +12,7 @@ export const SuspendedRootApp = () => {
         <ErrorBoundary errorToReport={ALERT_REACT_CATCHED_ERROR_LANDING}>
             <Suspense
                 // Takes over the loader of index.html, at the same place
-                fallback={
-                    <LoaderMatchParent height="90vh" appearDelayed={false} />
-                }
+                fallback={<Loader height="90vh" appearDelayed={false} />}
             >
                 <Root />
             </Suspense>

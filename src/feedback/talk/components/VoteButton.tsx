@@ -1,7 +1,7 @@
-import Paper from '@mui/material/Paper'
-import { emphasize } from '@mui/material'
 import type { ReactNode } from 'react'
+import { classNames } from '../../../utils/classNames'
 import { VoteButtonBackground } from './VoteButtonBackground.tsx'
+import styles from './VoteButton.module.css'
 
 interface VoteButtonProps {
     isSelected: boolean
@@ -21,42 +21,18 @@ export const VoteButton = ({
     className,
 }: VoteButtonProps) => {
     return (
-        <Paper
-            elevation={1}
-            className={className}
-            sx={(theme) => ({
-                padding: theme.spacing(2),
-                textAlign: 'center',
-                fontSize: '17px',
-                borderRadius: '0',
-                color: theme.palette.text.secondary,
-                boxShadow: isSelected
-                    ? 'inset 0 0 0 5px ' + theme.palette.paperVoteBorder
-                    : 'inset 0 0 0 1px ' + theme.palette.paperVoteBorder,
-                height: '100px',
-                width: '100%',
-                boxSizing: 'border-box',
-                border: '0',
-                backgroundColor: 'transparent',
-                '&:hover': {
-                    backgroundColor: emphasize(
-                        theme.palette.background.paper,
-                        0.07
-                    ),
-                    cursor: 'pointer',
-                },
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                position: 'relative',
-                transition: 'all 200ms ease-out',
-            })}
-            onClick={onClick}
-            component="button"
+        <button
             type="button"
+            className={classNames(
+                styles.button,
+                isSelected && styles.selected,
+                className
+            )}
+            aria-pressed={isSelected}
+            onClick={onClick}
         >
             {children}
             <VoteButtonBackground colors={chipColors} count={count} />
-        </Paper>
+        </button>
     )
 }

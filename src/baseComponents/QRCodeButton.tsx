@@ -1,14 +1,13 @@
 import { useState, type FC } from 'react'
-import { IconButton, Tooltip, useTheme } from '@mui/material'
-import QrCode2Icon from '@mui/icons-material/QrCode'
 import { QRCodeDialog } from './QRCodeDialog'
-import { darken, lighten } from '@mui/material/styles'
+import { IconButton } from './ui/Button.tsx'
+import { QrCodeIcon } from './ui/Icon.tsx'
+import styles from './QRCodeButton.module.css'
 
 interface QRCodeButtonProps {
     url: string
     title?: string
     tooltipTitle?: string
-    size?: 'small' | 'medium' | 'large'
     fileName?: string
     logo?: string
     eventColor?: string
@@ -18,36 +17,27 @@ export const QRCodeButton: FC<QRCodeButtonProps> = ({
     url,
     title = 'QR Code',
     tooltipTitle = 'Show QR Code',
-    size = 'medium',
     fileName = 'qr-code',
     logo,
     eventColor,
 }) => {
     const [dialogOpen, setDialogOpen] = useState(false)
-    const theme = useTheme()
-
-    const iconColor =
-        theme.palette.mode === 'dark'
-            ? lighten(theme.palette.pageBackground, 0.5)
-            : darken(theme.palette.pageBackground, 0.5)
 
     return (
         <>
-            <Tooltip title={tooltipTitle}>
+            <span className={styles.container}>
                 <IconButton
+                    className={styles.button}
                     onClick={() => setDialogOpen(true)}
-                    size={size}
-                    sx={{
-                        color: iconColor,
-                        '&:hover': {
-                            backgroundColor: theme.palette.action.hover,
-                        },
-                    }}
                     aria-label={tooltipTitle}
                 >
-                    <QrCode2Icon />
+                    <QrCodeIcon />
                 </IconButton>
-            </Tooltip>
+                {/* The name of the button already says it */}
+                <span className={styles.tooltip} aria-hidden="true">
+                    {tooltipTitle}
+                </span>
+            </span>
 
             <QRCodeDialog
                 open={dialogOpen}

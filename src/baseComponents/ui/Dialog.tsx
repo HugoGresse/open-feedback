@@ -1,0 +1,106 @@
+import {
+    type CSSProperties,
+    type MouseEvent,
+    type ReactNode,
+    useEffect,
+    useId,
+    useRef,
+} from 'react'
+import { Text } from './Text.tsx'
+import styles from './Dialog.module.css'
+
+/** Keeps the page behind from scrolling, without a shift where the scrollbar was. */
+const lockPageScroll = () => {
+    const { style } = document.body
+    const { overflow, paddingRight } = style
+    const scrollbarWidth =
+        window.innerWidth - document.documentElement.clientWidth
+    style.overflow = 'hidden'
+    if (scrollbarWidth > 0) {
+        style.paddingRight = `${scrollbarWidth}px`
+    }
+    return () => {
+        style.overflow = overflow
+        style.paddingRight = paddingRight
+    }
+}
+
+interface DialogProps {
+    open: boolean
+    onClose: () => void
+    title: ReactNode
+    children?: ReactNode
+    actions?: ReactNode
+    /** Where to set the `--of-*` variables, outside of FeedbackTheme. */
+    style?: CSSProperties
+}
+
+/**
+ * A modal <dialog>: the browser keeps the focus inside, closes it with Escape
+ * and gives the focus back.
+ */
+export const Dialog = ({
+    open,
+    onClose,
+    title,
+    children,
+    actions,
+    style,
+}: DialogProps) => {
+    const titleId = useId()
+    const ref = useRef<HTMLDialogElement>(null)
+    const paperRef = useRef<HTMLDivElement>(null)
+    // Text selected from the dialog to the backdrop ends with a click there
+    const pressedOnBackdrop = useRef(false)
+
+    useEffect(() => {
+        const dialog = ref.current
+        if (!open || !dialog) {
+            return
+        }
+        dialog.showModal()
+        // Not on the first button, which would be the one to close it
+        paperRef.current?.focus()
+        const unlockPageScroll = lockPageScroll()
+        return () => {
+            unlockPageScroll()
+            dialog.close()
+        }
+    }, [open])
+
+    const isBackdrop = (event: MouseEvent) => event.target === ref.current
+
+    return (
+        <dialog
+            ref={ref}
+            className={styles.dialog}
+            style={style}
+            aria-labelledby={titleId}
+            onClose={onClose}
+            onMouseDown={(event) => {
+                pressedOnBackdrop.current = isBackdrop(event)
+            }}
+            onClick={(event) => {
+                if (pressedOnBackdrop.current && isBackdrop(event)) {
+                    onClose()
+                }
+            }}
+        >
+            {open && (
+                <div ref={paperRef} className={styles.paper} tabIndex={-1}>
+                    <Text
+                        id={titleId}
+                        variant="h6"
+                        as="h2"
+                        color="inherit"
+                        className={styles.title}
+                    >
+                        {title}
+                    </Text>
+                    <div className={styles.content}>{children}</div>
+                    {actions && <div className={styles.actions}>{actions}</div>}
+                </div>
+            )}
+        </dialog>
+    )
+}

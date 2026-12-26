@@ -1,6 +1,7 @@
-import Grid from '@mui/material/Grid'
+import { GridItem } from '../../layout/Grid.tsx'
 import { BooleanVoteButton } from './BooleanVoteButton.tsx'
 import type { VoteItem } from '../../../core/models'
+import styles from './TalkVoteBoolean.module.css'
 
 interface TalkVoteBooleanProps {
     voteItem: VoteItem
@@ -19,9 +20,11 @@ export const TalkVoteBoolean = ({
     chipColors,
 }: TalkVoteBooleanProps) => {
     return (
-        <Grid
-            size={{ xs: 6, sm: 4, md: 3 }}
-            sx={{ margin: '-1px' }}
+        <GridItem
+            columns={6}
+            tabletColumns={4}
+            desktopColumns={3}
+            className={styles.item}
             aria-label={voteItem.name ?? undefined}
             data-testid="VoteItem"
         >
@@ -32,6 +35,6 @@ export const TalkVoteBoolean = ({
                 onClick={() => onVoteChange(voteItem)}
                 voteResult={voteResult}
             />
-        </Grid>
+        </GridItem>
     )
 }

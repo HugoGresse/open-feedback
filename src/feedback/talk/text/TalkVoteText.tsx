@@ -1,51 +1,21 @@
-import { type ChangeEvent, useEffect, useState } from 'react'
-import { emphasize, styled, type SxProps, type Theme } from '@mui/material'
-import Grid from '@mui/material/Grid'
-import SaveIcon from '@mui/icons-material/Save'
-import DeleteIcon from '@mui/icons-material/Delete'
-import InfoIcon from '@mui/icons-material/Info'
-import Paper from '@mui/material/Paper'
-import TextField from '@mui/material/TextField'
-import Button from '@mui/material/Button'
+import { type ChangeEvent, useEffect, useId, useState } from 'react'
+import { Button } from '../../../baseComponents/ui/Button.tsx'
+import {
+    DeleteIcon,
+    InfoIcon,
+    SaveIcon,
+} from '../../../baseComponents/ui/Icon.tsx'
+import { Text } from '../../../baseComponents/ui/Text.tsx'
+import { GridItem } from '../../layout/Grid.tsx'
 import { TalkVoteTextResult } from './TalkVoteTextResult.tsx'
 import { Trans, useTranslation } from 'react-i18next'
 import { VOTE_STATUS_HIDDEN, VOTE_TYPE_TEXT_PLUS } from '../../../core/contants'
-import { HEX_COLORS } from '../../../constants/colors'
-import Typography from '@mui/material/Typography'
 import { arePrivateCommentsSelector } from '../../project/projectSelectors'
 import { useAppSelector } from '../../../store'
 import type { Vote, VoteItem, VoteStatus } from '../../../core/models'
 import type { OnVoteChange } from '../TalkVote.tsx'
 import type { TextVoteResult } from '../core/getVoteResultSelectorSelector'
-
-const leftIconSx: SxProps<Theme> = (theme) => ({
-    marginRight: theme.spacing(1),
-    fontSize: 20,
-})
-
-const ButtonContainer = styled('div')({
-    marginTop: 10,
-    marginBottom: 30,
-    display: 'flex',
-    justifyContent: 'flex-end',
-})
-
-const VoteHidden = styled('div')({
-    padding: 10,
-    background: HEX_COLORS.RED_ORANGE,
-    color: 'white',
-    margin: '16px 0',
-    borderRadius: 6,
-})
-
-const VoteTextField = styled(TextField)({
-    width: '100%',
-    height: '100%',
-    border: 'none',
-    '& .MuiInput-underline:after, & .MuiInput-underline:before': {
-        borderBottom: 'none !important',
-    },
-})
+import styles from './TalkVoteText.module.css'
 
 interface TalkVoteTextProps {
     /** The user votes on this vote item. */
@@ -72,6 +42,7 @@ export const TalkVoteText = ({
     chipColors,
 }: TalkVoteTextProps) => {
     const { t } = useTranslation()
+    const titleId = useId()
     const arePrivateComments = useAppSelector(arePrivateCommentsSelector)
     const [data, setData] = useState<TextVoteFormState>({
         comment: '',
@@ -96,9 +67,7 @@ export const TalkVoteText = ({
         }
     }, [currentUserVotes, data.vote, data.dataLoaded])
 
-    const onTextChange = (
-        event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-    ) => {
+    const onTextChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
         setData({
             ...data,
             comment: event.target.value,
@@ -121,87 +90,55 @@ export const TalkVoteText = ({
         currentUserVotes && data.dataLoaded ? 'comment.update' : 'comment.save'
 
     return (
-        <Grid size={12} sx={{ margin: '-1px' }} data-testid="VoteItem">
-            <Typography variant="h6" color="textPrimary" component="h3">
+        <GridItem className={styles.item} data-testid="VoteItem">
+            <Text id={titleId} variant="h6" as="h3">
                 {voteItem.name}
-            </Typography>
-            <Paper
-                elevation={1}
-                sx={(theme) => ({
-                    overflow: 'hidden',
-                    padding: `${theme.spacing(1)} ${theme.spacing(2)}`,
-                    textAlign: 'center',
-                    fontSize: '17px',
-                    borderRadius: '0',
-                    color: theme.palette.text.secondary,
-                    boxShadow: 'inset 0 0 0 1px ' + theme.palette.paperBorder,
-                    boxSizing: 'border-box',
-                    '&:hover': {
-                        backgroundColor: emphasize(
-                            theme.palette.background.paper,
-                            0.07
-                        ),
-                    },
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    position: 'relative',
-                    transition: 'all 200ms ease-out',
-                })}
-            >
-                <VoteTextField
-                    multiline
-                    fullWidth
-                    variant="standard"
-                    placeholder={t('comment.placeholder')}
-                    onChange={onTextChange}
-                    value={data.comment}
-                />
-            </Paper>
+            </Text>
+            <div className={styles.field}>
+                {/* The hidden copy of the text gives the field its height */}
+                <div className={styles.autoSize} data-text={data.comment}>
+                    <textarea
+                        className={styles.textarea}
+                        rows={1}
+                        aria-labelledby={titleId}
+                        placeholder={t('comment.placeholder')}
+                        onChange={onTextChange}
+                        value={data.comment}
+                    />
+                </div>
+            </div>
             {arePrivateComments && (
-                <Typography
+                <Text
                     variant="body2"
-                    color="textSecondary"
-                    sx={{ marginTop: 1 }}
+                    color="secondary"
+                    className={styles.private}
                 >
                     {t('comment.private')}
-                </Typography>
+                </Text>
             )}
             {data.status && data.status === VOTE_STATUS_HIDDEN && (
-                <VoteHidden>
-                    <InfoIcon sx={{ verticalAlign: 'text-bottom' }} />
+                <div className={styles.hidden}>
+                    <InfoIcon />
                     <Trans i18nKey="comment.hidden" />
-                </VoteHidden>
+                </div>
             )}
 
             {data.comment && (
-                <ButtonContainer>
+                <div className={styles.buttons}>
                     <Button onClick={onVoteDelete}>
-                        <DeleteIcon sx={leftIconSx} />
+                        <DeleteIcon />
                         <Trans i18nKey="comment.delete">Delete comment</Trans>
                     </Button>
 
                     <Button
                         variant="contained"
                         color="secondary"
-                        sx={{
-                            marginLeft: '16px',
-                            backgroundColor: '#3673ff',
-                            // MUI v6+ only changes a CSS variable on hover,
-                            // which this background would hide
-                            '&:hover': {
-                                backgroundColor: 'secondary.dark',
-                                '@media (hover: none)': {
-                                    backgroundColor: '#3673ff',
-                                },
-                            },
-                        }}
                         onClick={() => onVoteChange(voteItem, data.comment)}
                     >
-                        <SaveIcon sx={leftIconSx} />
+                        <SaveIcon />
                         <Trans i18nKey={saveUpdateKey} />
                     </Button>
-                </ButtonContainer>
+                </div>
             )}
 
             {voteResult && (
@@ -212,6 +149,6 @@ export const TalkVoteText = ({
                     currentUserVotes={currentUserVotes}
                 />
             )}
-        </Grid>
+        </GridItem>
     )
 }

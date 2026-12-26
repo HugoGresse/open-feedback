@@ -1,0 +1,27 @@
+.comment {
+    display: flex;
+    margin-top: 16px;
+}
+.voteButton {
+    width: 80px;
+    height: 80px;
+    margin-right: 16px;
+}
+.content {
+    flex: 1;
+}
+.date {
+    margin-bottom: 0;
+    color: var(--of-text-dimmed);
+    font-size: 14px;
+}
+.text {
+    margin-top: 10px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--of-paper-border);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.last {
+    border-bottom: 0;
+}

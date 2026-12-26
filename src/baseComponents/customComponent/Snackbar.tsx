@@ -1,8 +1,11 @@
-import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
-import CloseIcon from '@mui/icons-material/Close'
-import SnackbarMaterial from '@mui/material/Snackbar'
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
+import { Button, IconButton } from '../ui/Button.tsx'
+import { CloseIcon } from '../ui/Icon.tsx'
+import { Text } from '../ui/Text.tsx'
+import { useAutoClose } from './useAutoClose'
+import styles from './Snackbar.module.css'
+
+const AUTO_CLOSE_DELAY_MS = 6000
 
 interface SnackbarProps {
     text: ReactNode
@@ -17,43 +20,35 @@ export const Snackbar = ({
     actionCallback,
     closeCallback,
 }: SnackbarProps) => {
+    const ref = useRef<HTMLDivElement>(null)
+    useAutoClose(ref, closeCallback, AUTO_CLOSE_DELAY_MS)
+
     return (
-        <SnackbarMaterial
-            anchorOrigin={{
-                vertical: 'bottom',
-                horizontal: 'left',
-            }}
-            open={true}
-            autoHideDuration={6000}
-            onClose={closeCallback}
-            slotProps={{
-                content: {
-                    'aria-describedby': 'message-id',
-                },
-            }}
-            message={<span id="message-id">{text}</span>}
-            action={
-                actionText && [
-                    <Button
-                        key="undo"
-                        color="secondary"
-                        size="small"
-                        onClick={actionCallback}
-                    >
-                        {actionText}
-                    </Button>,
-                    <IconButton
-                        key="close"
-                        aria-label="Close"
-                        color="inherit"
-                        sx={{ padding: 1 }}
-                        onClick={closeCallback}
-                        size="large"
-                    >
-                        <CloseIcon />
-                    </IconButton>,
-                ]
-            }
-        />
+        <div className={styles.position}>
+            {/* An alert is an assertive live region */}
+            <div ref={ref} className={styles.snackbar} role="alert">
+                <Text
+                    variant="body2"
+                    color="inherit"
+                    className={styles.message}
+                >
+                    {text}
+                </Text>
+                {actionText && (
+                    <div className={styles.actions}>
+                        <Button
+                            color="secondary"
+                            className={styles.action}
+                            onClick={actionCallback}
+                        >
+                            {actionText}
+                        </Button>
+                        <IconButton aria-label="Close" onClick={closeCallback}>
+                            <CloseIcon />
+                        </IconButton>
+                    </div>
+                )}
+            </div>
+        </div>
     )
 }

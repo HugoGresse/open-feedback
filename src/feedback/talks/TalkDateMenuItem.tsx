@@ -1,4 +1,3 @@
-import { COLORS } from '../../constants/colors'
 import { useTranslation } from 'react-i18next'
 import { TALK_NO_DATE } from '../../core/talks/talksUtils'
 import {
@@ -6,16 +5,10 @@ import {
     parseEventDateTime,
 } from '../../core/dates/eventDateTime'
 import { Link } from 'wouter'
-import Typography from '@mui/material/Typography'
-import Box from '@mui/material/Box'
-import { styled, useTheme } from '@mui/material'
 import type { ReactNode } from 'react'
-
-const DateLink = styled(Link)({
-    padding: 10,
-    color: 'inherit',
-    display: 'block',
-})
+import { Text } from '../../baseComponents/ui/Text.tsx'
+import { classNames } from '../../utils/classNames'
+import styles from './TalkDateMenuItem.module.css'
 
 const DATE_FORMAT: Intl.DateTimeFormatOptions = {
     weekday: 'long',
@@ -43,7 +36,6 @@ export const TalkDateMenuItem = ({
     noDateLabel,
     displayFullDates,
 }: TalkDateMenuItemProps) => {
-    const theme = useTheme()
     const { t } = useTranslation()
 
     const getDateLabel = (date: string) => {
@@ -60,26 +52,16 @@ export const TalkDateMenuItem = ({
     const label = getDateLabel(date)
 
     return (
-        <Box
-            sx={{
-                transition: 'all 120ms ease-in-out',
-                color: isSelected
-                    ? theme.palette.text.primary
-                    : theme.palette.text.secondary,
-                borderBottom: `2px ${
-                    isSelected
-                        ? COLORS.RED_ORANGE
-                        : theme.palette.pageBackground
-                } solid`,
-                '&:hover': {
-                    color: COLORS.RED_ORANGE,
-                },
-            }}
-        >
-            <DateLink to={`${url}`} title={t('talks.date') + label}>
+        <div className={classNames(styles.date, isSelected && styles.selected)}>
+            <Link
+                className={styles.link}
+                to={url}
+                title={t('talks.date') + label}
+                aria-current={isSelected ? 'page' : undefined}
+            >
                 {label}
-            </DateLink>
-        </Box>
+            </Link>
+        </div>
     )
 }
 
@@ -91,14 +73,8 @@ export const TalkDateMenuItemBlank = ({
     children,
 }: TalkDateMenuItemBlankProps) => {
     return (
-        <Typography
-            sx={{
-                padding: '10px',
-                fontSize: 25,
-                lineHeight: '0.6em',
-            }}
-        >
+        <Text color="inherit" className={styles.blank}>
             {children}
-        </Typography>
+        </Text>
     )
 }

@@ -6,11 +6,15 @@ Cypress.Commands.add('checkA11yWithoutFirebaseEmulatorsWarning', () => {
     // "Running in emulator mode. Do not use with production credentials."
     // which does not appear in production, we discoard this for Axe run confis
 
-    // .MuiButtonBase-root is because white text on blue or orange background is
-    // computed as having the wrong ratio but is usually better
+    // .MuiButtonBase-root and .of-button (the feedback app) are because white
+    // text on blue or orange background is computed as having the wrong ratio but is usually better
     // source https://uxmovement.com/buttons/the-myths-of-color-contrast-accessibility/
     cy.checkA11y({
-        exclude: [['.firebase-emulator-warning'], ['.MuiButtonBase-root']],
+        exclude: [
+            ['.firebase-emulator-warning'],
+            ['.MuiButtonBase-root'],
+            ['.of-button'],
+        ],
     })
 })
 
@@ -18,7 +22,11 @@ Cypress.Commands.add('checkA11yWithoutFirebaseEmulatorsWarning', () => {
 Cypress.Commands.add('checkA11yWithoutFirebaseEmulatorsWarningAndH1', () => {
     cy.checkA11y(
         {
-            exclude: [['.firebase-emulator-warning'], ['.MuiButtonBase-root']],
+            exclude: [
+                ['.firebase-emulator-warning'],
+                ['.MuiButtonBase-root'],
+                ['.of-button'],
+            ],
         },
         {
             rules: {

@@ -1,7 +1,7 @@
 import { useRef, useEffect, useCallback, memo } from 'react'
 import { getRandomArbitrary } from '../../utils/Random'
 import { clampCircleCount } from './clampCircleCount'
-import Box from '@mui/material/Box'
+import styles from './VoteButtonBackground.module.css'
 
 const circleRadius = 15
 
@@ -125,20 +125,8 @@ const TalkItemVoteBackground = ({
 
     return (
         <>
-            <Box
-                ref={refElement}
-                sx={{ position: 'absolute', width: '100%', height: '100%' }}
-            />
-            <canvas
-                ref={canvasRef}
-                style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    height: '100%',
-                }}
-            />
+            <div ref={refElement} className={styles.size} />
+            <canvas ref={canvasRef} className={styles.canvas} />
         </>
     )
 }

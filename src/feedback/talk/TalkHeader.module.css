@@ -1,0 +1,24 @@
+.header {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 32px;
+}
+/* In place of the header, room for the border of the vote items */
+.hidden {
+    height: 2px;
+}
+.title {
+    word-break: break-word;
+}
+.tags {
+    margin-left: 8px;
+    color: var(--of-text-dimmed);
+    font-size: 20px;
+}
+.dateTime {
+    margin-bottom: 16px;
+    color: var(--of-text-dimmed);
+    font-size: 16px;
+}

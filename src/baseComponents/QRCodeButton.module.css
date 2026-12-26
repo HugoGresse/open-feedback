@@ -1,0 +1,43 @@
+.container {
+    position: relative;
+    display: flex;
+}
+.button {
+    color: var(--of-icon-button);
+}
+.tooltip {
+    position: absolute;
+    top: calc(100% + 14px);
+    right: 50%;
+    z-index: 2;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background-color: rgb(97 97 97 / 92%);
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: normal;
+    white-space: nowrap;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(50%);
+    transition: opacity 200ms 100ms;
+}
+.button:focus-visible + .tooltip {
+    visibility: visible;
+    opacity: 1;
+}
+@media (hover: hover) {
+    .button:hover + .tooltip {
+        visibility: visible;
+        opacity: 1;
+    }
+}
+/* The button is too close to the edge of the screen for a centered one */
+@media (max-width: 960px) {
+    .tooltip {
+        right: -14px;
+        transform: none;
+    }
+}

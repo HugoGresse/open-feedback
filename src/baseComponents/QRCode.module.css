@@ -1,0 +1,15 @@
+.qrCode {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.data {
+    margin-bottom: 0.35em;
+}
+.downloads {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+}

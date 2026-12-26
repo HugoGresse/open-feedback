@@ -1,0 +1,103 @@
+:where(.button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 64px;
+    margin: 0;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 4px;
+    background-color: transparent;
+    color: var(--button-color);
+    font-family: Roboto, Helvetica, Arial, sans-serif;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.75;
+    letter-spacing: 0.02857em;
+    text-transform: uppercase;
+    text-align: center;
+    vertical-align: middle;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color 250ms cubic-bezier(0.4, 0, 0.2, 1),
+        box-shadow 250ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+:where(.button):focus-visible {
+    outline: 2px solid var(--of-focus-ring, currentcolor);
+    outline-offset: 2px;
+}
+
+:where(.primary) {
+    --button-color: var(--of-primary, rgb(255 86 49));
+    --button-color-hover: var(--of-primary-dark, #a95543);
+}
+:where(.secondary) {
+    --button-color: var(--of-secondary, #3673ff);
+    --button-color-hover: var(--of-secondary-dark, #2550b2);
+}
+
+:where(.contained) {
+    padding: 6px 16px;
+    background-color: var(--button-color);
+    box-shadow:
+        0 3px 1px -2px rgb(0 0 0 / 20%),
+        0 2px 2px 0 rgb(0 0 0 / 14%),
+        0 1px 5px 0 rgb(0 0 0 / 12%);
+    color: var(--of-primary-contrast, rgb(255 255 255 / 87%));
+}
+
+/* Touch screens keep :hover on the last element tapped. */
+@media (hover: hover) {
+    :where(.text):hover {
+        background-color: color-mix(
+            in srgb,
+            var(--button-color) var(--of-hover-opacity, 4%),
+            transparent
+        );
+    }
+    :where(.contained):hover {
+        background-color: var(--button-color-hover);
+        box-shadow:
+            0 2px 4px -1px rgb(0 0 0 / 20%),
+            0 4px 5px 0 rgb(0 0 0 / 14%),
+            0 1px 10px 0 rgb(0 0 0 / 12%);
+    }
+    :where(.iconButton):hover {
+        background-color: var(--of-action-hover, rgb(0 0 0 / 4%));
+    }
+}
+
+:where(.text):active {
+    background-color: color-mix(in srgb, var(--button-color) 20%, transparent);
+}
+:where(.contained):active {
+    background-color: var(--button-color-hover);
+    box-shadow:
+        0 5px 5px -3px rgb(0 0 0 / 20%),
+        0 8px 10px 1px rgb(0 0 0 / 14%),
+        0 3px 14px 2px rgb(0 0 0 / 12%);
+}
+:where(.iconButton):active {
+    background-color: color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+:where(.icon) {
+    display: inherit;
+    margin-right: 8px;
+    margin-left: -4px;
+}
+:where(.icon) > svg {
+    font-size: 20px;
+}
+
+:where(.iconButton) {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 8px;
+    border-radius: 50%;
+    color: inherit;
+    line-height: 1;
+}

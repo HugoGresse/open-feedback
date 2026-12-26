@@ -29,12 +29,11 @@ import {
     getUserVotesSettledSelector,
 } from '../vote/voteSelectors'
 
-import Grid from '@mui/material/Grid'
+import { Grid } from '../layout/Grid.tsx'
 import { type OnVoteChange, TalkVote } from './TalkVote.tsx'
-import { LoaderMatchParent } from '../../baseComponents/customComponent/LoaderMatchParent.tsx'
+import { Loader } from '../../baseComponents/ui/Loader.tsx'
 import { Error } from '../../baseComponents/customComponent/Error.tsx'
 import { Snackbar } from '../../baseComponents/customComponent/Snackbar.tsx'
-import { SPACING } from '../../constants/constants'
 import { VOTE_TYPE_BOOLEAN, VOTE_TYPE_TEXT } from '../../core/contants'
 import { useTranslation } from 'react-i18next'
 import { TalkHeader } from './TalkHeader.tsx'
@@ -45,6 +44,7 @@ import {
 } from './core/voteResultsVisibility'
 import { useQuery } from '../../utils/useQuery'
 import { useParams } from 'wouter'
+import styles from './Talk.module.css'
 
 export const Talk = () => {
     const { talkId } = useParams()
@@ -131,7 +131,7 @@ export const Talk = () => {
     }
 
     if (!talk || !speakers || !voteItems) {
-        return <LoaderMatchParent />
+        return <Loader />
     }
 
     const onVoteItemChange: OnVoteChange = (voteItem, data, vote) => {
@@ -183,9 +183,7 @@ export const Talk = () => {
                 selected vote items, whether a vote updates the user's own and
                 the counts are not known yet. */}
             <Grid
-                container
-                spacing={SPACING.LAYOUT}
-                sx={{ marginBottom: 6 }}
+                className={styles.voteItems}
                 aria-busy={!userVotesSettled || !voteResultsLoaded}
                 data-testid="VoteItems"
             >

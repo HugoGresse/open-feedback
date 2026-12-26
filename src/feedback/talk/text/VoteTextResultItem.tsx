@@ -1,32 +1,10 @@
-import { styled } from '@mui/material/styles'
-import { formatRelativeTime } from '../../../core/dates/relativeTime'
-import Typography from '@mui/material/Typography'
-import { VoteButton } from '../components/VoteButton.tsx'
 import { useTranslation } from 'react-i18next'
+import { Text } from '../../../baseComponents/ui/Text.tsx'
+import { formatRelativeTime } from '../../../core/dates/relativeTime'
+import { classNames } from '../../../utils/classNames'
+import { VoteButton } from '../components/VoteButton.tsx'
 import type { TextVoteResult } from '../core/getVoteResultSelectorSelector'
-
-const Container = styled('li')(({ theme }) => ({
-    display: 'flex',
-    marginTop: theme.spacing(2),
-}))
-
-const ResultVoteButton = styled(VoteButton)(({ theme }) => ({
-    width: '80px !important',
-    height: '80px !important',
-    float: 'left',
-    marginRight: theme.spacing(2),
-}))
-
-const Right = styled('div')({
-    flexDirection: 'row',
-    flex: 1,
-})
-
-const DateText = styled('p')(({ theme }) => ({
-    color: theme.palette.textDimmed,
-    fontSize: 14,
-    marginBottom: 0,
-}))
+import styles from './VoteTextResultItem.module.css'
 
 interface VoteTextResultItemProps {
     vote: TextVoteResult
@@ -50,38 +28,30 @@ export const VoteTextResultItem = ({
     const voteCount = vote.plus === undefined ? 1 : vote.plus // vote.plus can be undefined for old projects
 
     return (
-        <Container>
-            <ResultVoteButton
+        <li className={styles.comment}>
+            <VoteButton
+                className={styles.voteButton}
                 count={voteCount ?? 1}
                 isSelected={isSelected}
                 chipColors={chipColors}
                 onClick={onVoteChange}
             >
                 {voteCount} {voteCount > 1 ? 'votes' : 'vote'}
-            </ResultVoteButton>
-            <Right>
-                <DateText>
+            </VoteButton>
+            <div className={styles.content}>
+                <p className={styles.date}>
                     {/* A second back: "1 second ago", never "in 0 seconds" */}
                     {formatRelativeTime(
                         new Date(vote.updatedAt.getTime() - 1000)
                     )}
                     {isVoteFromUser ? ', ' + t('vote.yourVote') : ''}
-                </DateText>
-                <Typography
-                    sx={(theme) => ({
-                        borderBottom: isLast
-                            ? undefined
-                            : `1px solid ${theme.palette.paperBorder}`,
-                        paddingBottom: '15px',
-                        marginTop: '10px',
-                        wordBreak: 'break-word',
-                        whiteSpace: 'pre-wrap',
-                    })}
-                    color="textPrimary"
+                </p>
+                <Text
+                    className={classNames(styles.text, isLast && styles.last)}
                 >
                     {vote.text}
-                </Typography>
-            </Right>
-        </Container>
+                </Text>
+            </div>
+        </li>
     )
 }

@@ -1,16 +1,10 @@
-import Grid from '@mui/material/Grid'
-import { styled } from '@mui/material/styles'
-
-const Separator = styled('hr')(({ theme }) => ({
-    borderColor: theme.palette.divider,
-    marginTop: theme.spacing(2),
-    marginBottom: theme.spacing(2),
-}))
+import { GridItem } from '../../layout/Grid.tsx'
+import styles from './TalkVoteSeparator.module.css'
 
 export const TalkVoteSeparator = () => {
     return (
-        <Grid size={12} data-testid="VoteItem">
-            <Separator />
-        </Grid>
+        <GridItem data-testid="VoteItem">
+            <hr className={styles.separator} />
+        </GridItem>
     )
 }

@@ -1,67 +1,13 @@
-import { useTranslation } from 'react-i18next'
-import { CircularProgress, styled, type Theme } from '@mui/material'
-type ContainerProps = {
-    theme?: Theme
-    width: string
-    height: string | number
-    maxWidth: string | undefined
-}
+import { useTheme } from '@mui/material/styles'
+import { Loader, type LoaderProps } from '../ui/Loader.tsx'
 
-const Container = styled(
-    'div',
-    {}
-)(({ theme, width, height, maxWidth }: ContainerProps) => {
-    return {
-        textAlign: 'center',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'column',
-        opacity: 0,
-        transition: 'all 1s ease-in',
-        animation: '1s appearDelayed',
-        animationDelay: '500ms',
-        animationFillMode: 'forwards',
-        width: width,
-        height: height,
-        maxWidth: maxWidth,
-        '& > div': {
-            color: theme?.palette.primary.main,
-        },
-
-        '@keyframes appearDelayed': {
-            from: { opacity: 0 },
-            to: { opacity: 1 },
-        },
-    }
-})
-
-export const LoaderMatchParent = ({
-    height = '100vh',
-    width = '100%',
-    style = {},
-    maxWidth = undefined,
-    appearDelayed = true,
-}: {
-    height?: string | number
-    width?: string
-    style?: object
-    maxWidth?: string | undefined
-    /**
-     * Fades in after 500 ms, so that a short load shows no loader. False
-     * where it takes over the loader of index.html, already on screen.
-     */
-    appearDelayed?: boolean
-}) => {
-    const { t } = useTranslation()
+/** The loader in the primary color of the Material UI theme around it. */
+export const LoaderMatchParent = ({ style, ...props }: LoaderProps) => {
+    const theme = useTheme()
     return (
-        <Container
-            height={height}
-            width={width}
-            maxWidth={maxWidth}
-            sx={appearDelayed ? undefined : { opacity: 1, animation: 'none' }}
-        >
-            <CircularProgress style={style} aria-label={t('common.loading')} />
-        </Container>
+        <Loader
+            {...props}
+            style={{ color: theme.palette.primary.main, ...style }}
+        />
     )
 }
