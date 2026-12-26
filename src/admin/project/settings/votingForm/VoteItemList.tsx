@@ -39,11 +39,15 @@ import Grid from '@mui/material/Grid'
 import { OFListHeader } from '../../../baseComponents/layouts/OFListHeader'
 import { OFListItem } from '../../../baseComponents/layouts/OFListItem.tsx'
 import { useTranslation } from 'react-i18next'
-import { VOTE_TYPE_BOOLEAN } from '../../../../core/contants'
+import {
+    VOTE_TYPE_BOOLEAN,
+    VOTE_TYPE_SEPARATOR,
+} from '../../../../core/contants'
 import { SimpleDialog } from '../../../baseComponents/layouts/SimpleDialog'
 import { TranslatedTypography } from '../../../baseComponents/TranslatedTypography'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { OFButton } from '../../../baseComponents/button/OFButton'
+import { useEscapeCancelsDrag } from './useEscapeCancelsDrag'
 
 export interface VoteItemListProps {
     languages: string[]
@@ -84,6 +88,8 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
         }
         dispatch(saveVoteItems())
     }
+
+    useEscapeCancelsDrag(activeId !== null)
 
     const handleDragStart = (event: DragStartEvent) => {
         setActiveId(event.active.id as string)
@@ -204,7 +210,18 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                     }
                                 }}
                                 onEnterPressed={() => {
-                                    if (index >= voteItems.length - 1) {
+                                    // The name of a separator is disabled
+                                    const nextItem = voteItems
+                                        .slice(index + 1)
+                                        .find(
+                                            ({ type }) =>
+                                                type !== VOTE_TYPE_SEPARATOR
+                                        )
+                                    if (nextItem) {
+                                        nameInputs.current
+                                            .get(nextItem.id)
+                                            ?.focus()
+                                    } else {
                                         // Takes the focus when it is mounted
                                         dispatch(
                                             addVoteItem(
@@ -212,10 +229,6 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                                 VOTE_TYPE_BOOLEAN
                                             )
                                         )
-                                    } else {
-                                        nameInputs.current
-                                            .get(voteItems[index + 1].id)
-                                            ?.focus()
                                     }
                                 }}
                             />

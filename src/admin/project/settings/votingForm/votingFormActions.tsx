@@ -12,7 +12,7 @@ import {
     type VotingFormAction,
 } from './votingFormActionTypes.tsx'
 import type { TFunction } from 'i18next'
-import type { AppThunk } from '../../../../store'
+import type { AppThunk, RootState } from '../../../../store'
 import type { VoteItem, VoteItemType } from '../../../../core/models'
 import { fireStoreMainInstance } from '../../../../firebase.ts'
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
@@ -22,7 +22,7 @@ import {
 } from '../../core/projectSelectors'
 import {
     getVoteItemsSelector,
-    isSavingVotingFormSelector,
+    isFormBeingSavedSelector,
 } from './votingFormSelectors'
 import { newId } from '../../../../utils/stringUtils'
 import {
@@ -36,6 +36,11 @@ import {
     getSelectedOrganizationIdSelector,
     getSelectedOrganizationSelector,
 } from '../../../organization/core/organizationSelectors'
+
+/** The project or the organization whose vote items are edited. */
+const getDocumentIdSelector = (state: RootState): string | null =>
+    getSelectedProjectIdSelector(state) ||
+    getSelectedOrganizationIdSelector(state)
 
 export const getVoteItems = (): AppThunk => (dispatch, getState) => {
     const state = getState()
@@ -54,6 +59,7 @@ export const getVoteItems = (): AppThunk => (dispatch, getState) => {
     dispatch({
         type: GET_VOTEITEMS_SUCCESS,
         payload: voteItems,
+        documentId: getDocumentIdSelector(state),
     })
 }
 
@@ -144,20 +150,25 @@ export const addVoteItem = (
     }
 }
 
+// Resolves at the end of the last save, successful or not
+let lastSave = Promise.resolve()
+
+/**
+ * Saves the items of the form. During a save too, if something changed since it
+ * started: Firestore applies the writes in order.
+ */
 export const saveVoteItems =
-    (hideNotification?: boolean): AppThunk<Promise<void> | undefined> =>
+    (hideNotification?: boolean): AppThunk<Promise<void>> =>
     (dispatch, getState) => {
         const state = getState()
-        const isSaving = isSavingVotingFormSelector(state)
         const voteItems = getVoteItemsSelector(state)
-        const selectedProjectId = getSelectedProjectIdSelector(state)
-        const selectedOrganizationId = getSelectedOrganizationIdSelector(state)
+        const collectionName = getSelectedProjectIdSelector(state)
+            ? 'projects'
+            : 'organizations'
+        const documentId = required(getDocumentIdSelector(state))
 
-        const collectionName = selectedProjectId ? 'projects' : 'organizations'
-        const documentId = selectedProjectId || selectedOrganizationId
-
-        if (isSaving) {
-            return
+        if (isFormBeingSavedSelector(state, documentId)) {
+            return lastSave
         }
 
         let tempLanguages: Record<string, string> = {}
@@ -191,10 +202,12 @@ export const saveVoteItems =
 
         dispatch({
             type: SAVE_VOTEITEMS_ONGOING,
+            payload: cleanedVoteItems,
+            documentId,
         })
 
-        return setDoc(
-            doc(fireStoreMainInstance, collectionName, required(documentId)),
+        lastSave = setDoc(
+            doc(fireStoreMainInstance, collectionName, documentId),
             {
                 voteItems: cleanedVoteItems,
                 updatedAt: serverTimestamp(),
@@ -214,6 +227,7 @@ export const saveVoteItems =
                 dispatch({
                     type: SAVE_VOTEITEMS_SUCCESS,
                     payload: cleanedVoteItems,
+                    documentId,
                 })
             })
             .catch((error: unknown) => {
@@ -221,7 +235,9 @@ export const saveVoteItems =
                 console.error(error)
                 dispatch({
                     type: SAVE_VOTEITEMS_ERROR,
-                    payload: error,
+                    payload: cleanedVoteItems,
+                    documentId,
+                    error,
                 })
 
                 dispatch(
@@ -232,6 +248,7 @@ export const saveVoteItems =
                     })
                 )
             })
+        return lastSave
     }
 
 export const deleteAllVoteItems =

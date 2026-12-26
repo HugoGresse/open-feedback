@@ -17,16 +17,62 @@ import {
 } from '../../core/projectActionTypes'
 import type { VoteItem } from '../../../../core/models'
 
+interface OngoingSave {
+    /** What is being saved. */
+    savedItems: VoteItem[]
+    /**
+     * The items of the form when the save started: what differs from them at
+     * its end is an edit to keep.
+     */
+    formItems: VoteItem[]
+}
+
 export interface VotingFormState {
     voteItems: VoteItem[]
-    ongoingSave: boolean
+    /** The items as they were last loaded, before any edit. */
+    loadedItems: VoteItem[]
+    /** The project or the organization the items belong to. */
+    documentId: string | null
+    ongoingSave: OngoingSave | null
     shouldConfirmSave: boolean
 }
 
 const initState: VotingFormState = {
     voteItems: [],
-    ongoingSave: false,
+    loadedItems: [],
+    documentId: null,
+    ongoingSave: null,
     shouldConfirmSave: false,
+}
+
+/**
+ * The items of the form once a save is done: the saved ones, except what was
+ * edited, added or deleted since the save started. An edit always makes a new
+ * object, so an item that is still the same object did not change.
+ */
+const mergeSavedVoteItems = (
+    voteItems: VoteItem[],
+    { savedItems, formItems }: OngoingSave
+): VoteItem[] => {
+    if (voteItems === formItems) {
+        return savedItems
+    }
+
+    const savedById = new Map(savedItems.map((item) => [item.id, item]))
+    const unchangedItems = new Set(formItems)
+    const formIds = new Set(formItems.map((item) => item.id))
+
+    return [
+        ...voteItems.flatMap((item) => {
+            if (!unchangedItems.has(item)) {
+                return [item]
+            }
+            // Not saved: it had no name
+            return savedById.get(item.id) ?? []
+        }),
+        // The form was loaded again without the items this save adds
+        ...savedItems.filter((item) => !formIds.has(item.id)),
+    ]
 }
 
 export const votingFormReducer = (
@@ -37,11 +83,32 @@ export const votingFormReducer = (
         case SELECT_PROJECT:
             // called on project switch
             return initState
-        case GET_VOTEITEMS_SUCCESS:
+        case GET_VOTEITEMS_SUCCESS: {
+            const { documentId } = action
+            const loadedItems = action.payload || []
+            if (documentId !== state.documentId) {
+                return {
+                    ...initState,
+                    documentId,
+                    loadedItems,
+                    voteItems: loadedItems,
+                }
+            }
+            if (state.ongoingSave) {
+                // The payload is older than what is being saved
+                const { savedItems } = state.ongoingSave
+                return {
+                    ...state,
+                    voteItems: savedItems,
+                    ongoingSave: { savedItems, formItems: savedItems },
+                }
+            }
             return {
                 ...state,
-                voteItems: action.payload || [],
+                loadedItems,
+                voteItems: loadedItems,
             }
+        }
         case EDIT_VOTEITEM: {
             const { payload } = action
             let shouldConfirm = state.shouldConfirmSave
@@ -132,21 +199,46 @@ export const votingFormReducer = (
                 ...state,
                 shouldConfirmSave: false,
             }
-        case SAVE_VOTEITEMS_SUCCESS:
-            return {
-                ...state,
-                ongoingSave: false,
-                voteItems: action.payload,
+        case SAVE_VOTEITEMS_SUCCESS: {
+            const { payload, documentId } = action
+            const { ongoingSave } = state
+            if (
+                documentId !== state.documentId ||
+                (ongoingSave && ongoingSave.savedItems !== payload)
+            ) {
+                // The form moved on, to another project or organization, or to a
+                // newer save
+                return state
             }
-        case SAVE_VOTEITEMS_ERROR:
             return {
                 ...state,
-                ongoingSave: false,
+                ongoingSave: null,
+                voteItems: mergeSavedVoteItems(
+                    state.voteItems,
+                    // No ongoing save: the project was left, then loaded again
+                    ongoingSave ?? {
+                        savedItems: payload,
+                        formItems: state.loadedItems,
+                    }
+                ),
+            }
+        }
+        case SAVE_VOTEITEMS_ERROR:
+            if (state.ongoingSave?.savedItems !== action.payload) {
+                return state
+            }
+            return {
+                ...state,
+                ongoingSave: null,
             }
         case SAVE_VOTEITEMS_ONGOING:
             return {
                 ...state,
-                ongoingSave: true,
+                documentId: action.documentId,
+                ongoingSave: {
+                    savedItems: action.payload,
+                    formItems: state.voteItems,
+                },
             }
         default:
             return state
