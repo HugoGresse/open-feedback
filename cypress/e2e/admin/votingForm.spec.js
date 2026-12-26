@@ -84,6 +84,73 @@ describe('Test voting form edition', function () {
         feedback.assertVoteItem(10, null, VOTE_ITEM_TYPES.separator)
     })
 
+    it('Drag an item after editing one far below it', function () {
+        // The list scrolls: the first and the last items do not fit together
+        cy.viewport(1000, 600)
+        app.create(data.projectName)
+        app.votingForm.open()
+
+        app.votingForm.assertVoteItemLength(9)
+        app.votingForm.addVoteItem(data.voteItem1)
+        app.votingForm.getInput(9).should('have.focus')
+
+        // moveVoteItem fails when the list scrolls back to the edited item
+        app.votingForm.moveVoteItem(0, 2)
+        app.votingForm.assertVoteItem(2, 'Fun 😃', VOTE_ITEM_TYPES.chip)
+        // Neither the edited item, nor the handle: Enter would move the item again
+        cy.focused().should('not.exist')
+    })
+
+    it('Move an unnamed item with the keyboard, the handle keeps the focus', function () {
+        app.create(data.projectName)
+        app.votingForm.open()
+
+        app.votingForm.assertVoteItemLength(9)
+        cy.contains('New item').click()
+        app.votingForm.getInput(9).should('have.focus')
+
+        app.votingForm.getHandle(9).focus()
+        app.votingForm.pressKeyOnHandle(9, 'Space')
+        // The drag started: there is a copy of the item, without the focus
+        app.votingForm.assertVoteItemLength(11)
+        app.votingForm.getHandle(9).should('have.focus')
+
+        app.votingForm.pressKeyOnHandle(9, 'ArrowUp')
+        // The row above made room for the item
+        cy.get('li[data-testid=VoteItem]')
+            .eq(8)
+            .should(($row) => {
+                const { transform } = getComputedStyle($row[0])
+                expect(new DOMMatrix(transform).m42).to.be.greaterThan(0)
+            })
+        app.votingForm.pressKeyOnHandle(9, 'Space')
+        app.votingForm.assertVoteItemLength(10)
+        app.votingForm.getInput(8).should('have.value', '')
+        // Ready to move the item again
+        app.votingForm.getHandle(8).should('have.focus')
+    })
+
+    it('Enter goes to the next language, the next item, then adds one', function () {
+        app.create(data.projectName)
+        app.settings.open()
+        app.settings.addLanguage('Deutsch - German - de')
+        app.settings.addLanguage('Français - French - fr')
+
+        app.votingForm.open()
+        app.votingForm.assertVoteItemLength(27)
+
+        app.votingForm.getInput(7).type('{enter}')
+        app.votingForm.getInput(7, 1).should('have.focus').type('{enter}')
+        app.votingForm.getInput(7, 2).should('have.focus').type('{enter}')
+        app.votingForm.getInput(8).should('have.focus').type('{enter}')
+        app.votingForm.getInput(8, 1).should('have.focus').type('{enter}')
+        app.votingForm.getInput(8, 2).should('have.focus').type('{enter}')
+
+        app.votingForm.assertVoteItemLength(30)
+        app.votingForm.getInput(9).should('have.focus').type(data.voteItem1)
+        app.votingForm.assertVoteItem(9, data.voteItem1, VOTE_ITEM_TYPES.chip)
+    })
+
     it('Reset voting form to default', function () {
         app.create(data.projectName)
         app.openTalks()
