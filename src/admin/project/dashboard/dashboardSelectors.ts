@@ -1,3 +1,4 @@
+import type { DatedVoteSummary } from '../../../../functions/src/helpers/voteSummary.ts'
 import {
     getTalksAsArraySelector,
     isTalkLoadedSelector,
@@ -8,17 +9,13 @@ import {
     getCommentVoteItemSelector,
 } from '../settings/votingForm/votingFormSelectors'
 import { round1Decimals, twoDigits } from '../../../utils/numberUtils'
-import { VOTE_STATUS_ACTIVE } from '../../../core/contants'
 import { getSpeakersListSelector } from '../../../core/speakers/speakerSelectors'
 import { DateTime } from 'luxon'
 import { countTalkVotesAndComments } from '../talks/talkVoteCount'
 import { getDateFromStartTime } from '../../../core/talks/talksUtils'
 import { createAppSelector, type RootState } from '../../../store'
 import type { AdminDashboardState } from './dashboardReducer'
-import type {
-    DashboardTalkVotes,
-    DashboardUserVote,
-} from './dashboardActionTypes'
+import type { DashboardTalkVotes } from './dashboardActionTypes'
 import type { Speaker, SpeakersMap, Talk, VoteItem } from '../../../core/models'
 
 /** A talk with its vote and comment counts, as listed by the dashboard. */
@@ -57,13 +54,12 @@ const getDashboard = (state: RootState): AdminDashboardState =>
     getAdminStateSelector(state).adminDashboard
 const getDashboardData = (state: RootState) => getDashboard(state).data
 const getTalkVotes = (state: RootState) => getDashboardData(state).talkVotes
-const getUserVotes = (state: RootState) => getDashboardData(state).userVotes
-
-export const getActiveUserVoteSelector = createAppSelector(
-    getUserVotes,
-    (userVotes) =>
-        userVotes.filter((vote) => vote.status === VOTE_STATUS_ACTIVE)
-)
+export const getVoteSummarySelector = (state: RootState) =>
+    getDashboardData(state).voteSummary
+export const isVoteSummaryLoadingSelector = (state: RootState) =>
+    getDashboard(state).voteSummaryLoading
+export const getVoteSummaryErrorSelector = (state: RootState) =>
+    getDashboard(state).voteSummaryError
 
 // MEMOIZED
 
@@ -159,42 +155,25 @@ export const getMostCommentedTalkSelector = createAppSelector(
 )
 
 export const getVotesByHourSelector = createAppSelector(
-    getActiveUserVoteSelector,
-    (userVotes): VotesByHour[] => {
-        let tempDate: DateTime
-        let tempDateString: string
-        const collection = userVotes.reduce<Record<string, VotesByHour>>(
-            (acc, userVote) => {
-                if (!userVote.createdAt) {
-                    // console.warn(
-                    //     'userVote.createdAt is null or undefined, this should not happen',
-                    //     userVote
-                    // )
-                    return acc
-                }
-                tempDate = DateTime.fromJSDate(userVote.createdAt.toDate())
-                tempDateString = `${tempDate.year}-${tempDate.month}-${tempDate.day} ${tempDate.hour}`
-
-                if (acc[tempDateString]) {
-                    acc[tempDateString] = {
-                        ...acc[tempDateString],
-                        voteCount: acc[tempDateString].voteCount + 1,
-                    }
-                } else {
-                    acc[tempDateString] = {
-                        date: tempDate,
-                        day: `${tempDate.year}-${twoDigits(
-                            tempDate.month
-                        )}-${twoDigits(tempDate.day)}`,
-                        hour: tempDate.hour,
-                        voteCount: 1,
-                    }
-                }
-                return acc
-            },
-            {}
-        )
-        return Object.values(collection)
+    getVoteSummarySelector,
+    (voteSummary): VotesByHour[] => {
+        const votesByHour = new Map<string, VotesByHour>()
+        voteSummary?.summary.votesByQuarterHour.forEach(([time, voteCount]) => {
+            const date = DateTime.fromMillis(time)
+            const day = date.toISODate() ?? ''
+            const key = `${day} ${date.hour}`
+            const hour = votesByHour.get(key) ?? {
+                date,
+                day,
+                hour: date.hour,
+                voteCount: 0,
+            }
+            votesByHour.set(key, {
+                ...hour,
+                voteCount: hour.voteCount + voteCount,
+            })
+        })
+        return [...votesByHour.values()]
     }
 )
 
@@ -228,44 +207,30 @@ export const getVotesByDaySelector = createAppSelector(
     }
 )
 
-const getBooleanVotesSelector = createAppSelector(
-    getActiveUserVoteSelector,
-    getBooleanVoteItemsSelector,
-    (userVotes, booleanVoteItems: VoteItem[]) => {
-        const booleansVoteItemIds = booleanVoteItems.map((item) => item.id)
-        return userVotes.filter((vote) =>
-            booleansVoteItemIds.includes(vote.voteItemId)
-        )
-    }
-)
-
-const getCommentVotesSelector = createAppSelector(
-    getActiveUserVoteSelector,
-    getCommentVoteItemSelector,
-    (userVotes, textVoteItems: VoteItem[] | undefined): DashboardUserVote[] => {
-        if (!textVoteItems) {
-            return []
-        }
-        const textVoteItemIds = textVoteItems.map((item) => item.id)
-        return userVotes.filter((vote) =>
-            textVoteItemIds.includes(vote.voteItemId)
-        )
-    }
-)
+const countVotes = (
+    voteSummary: DatedVoteSummary | null,
+    voteItems: VoteItem[]
+): number =>
+    [...new Set(voteItems.map((item) => item.id))].reduce(
+        (total, id) => total + (voteSummary?.summary.voteCountByItem[id] ?? 0),
+        0
+    )
 
 export const getTotalVoterCountSelector = createAppSelector(
-    getActiveUserVoteSelector,
-    (userVotes) => new Set(userVotes.map((vote) => vote.userId)).size
+    getVoteSummarySelector,
+    (voteSummary) => voteSummary?.summary.voterCount ?? 0
 )
 
 export const getTotalVoteCountSelector = createAppSelector(
-    getBooleanVotesSelector,
-    (booleanVotes) => booleanVotes.length
+    getVoteSummarySelector,
+    getBooleanVoteItemsSelector,
+    countVotes
 )
 
 export const getTotalCommentsSelector = createAppSelector(
-    getCommentVotesSelector,
-    (commentVotes) => commentVotes.length
+    getVoteSummarySelector,
+    getCommentVoteItemSelector,
+    countVotes
 )
 
 export const getBooleanCountByUser = createAppSelector(

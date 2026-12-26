@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import Grid from '@mui/material/Grid'
 import { OFInput } from '../form/input/OFInput.tsx'
 import Fade from '@mui/material/Fade'
@@ -44,6 +44,7 @@ export interface OFListHeaderProps {
     // Required when `buttonText` is set
     buttonClick?: () => void
     buttonText?: ReactNode
+    buttonRef?: Ref<HTMLButtonElement>
 }
 
 export const OFListHeader = ({
@@ -54,6 +55,7 @@ export const OFListHeader = ({
     buttonProcessing,
     buttonClick,
     buttonText,
+    buttonRef,
 }: OFListHeaderProps) => {
     const { t } = useTranslation()
 
@@ -98,7 +100,7 @@ export const OFListHeader = ({
                 </Fade>
 
                 {buttonText && (
-                    <OFButton onClick={() => buttonClick?.()}>
+                    <OFButton ref={buttonRef} onClick={() => buttonClick?.()}>
                         {buttonText}
                     </OFButton>
                 )}

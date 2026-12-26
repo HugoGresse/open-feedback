@@ -10,6 +10,7 @@ import {
     formatTalksWithScheduledForHoverboardv2,
     type HoverboardScheduleDay,
 } from '../../talks/talksUtils'
+import { requireServerAnswer } from '../../../utils/firebaseUtils'
 import type {
     HoverboardV2Config,
     NewTalk,
@@ -42,8 +43,12 @@ export class Hoverboardv2Api implements ProjectApi {
     getTalks(): Promise<TalksMap> {
         const firestore = this.getFirestore()
 
-        const schedulePromise = getDocs(collection(firestore, 'schedule'))
-        const talksPromise = getDocs(collection(firestore, 'sessions'))
+        const schedulePromise = getDocs(collection(firestore, 'schedule')).then(
+            requireServerAnswer
+        )
+        const talksPromise = getDocs(collection(firestore, 'sessions')).then(
+            requireServerAnswer
+        )
 
         return Promise.all([schedulePromise, talksPromise]).then(
             ([resultSchedule, resultTalks]) => {
@@ -98,7 +103,7 @@ export class Hoverboardv2Api implements ProjectApi {
             (speakersSnapshot) => {
                 const speakers: SpeakersMap = {}
 
-                speakersSnapshot.forEach((doc) => {
+                requireServerAnswer(speakersSnapshot).forEach((doc) => {
                     speakers[doc.id] = doc.data() as Speaker
                     speakers[doc.id].id = doc.id
                 })
