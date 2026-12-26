@@ -29,6 +29,16 @@ describe('findEventDataProblems', () => {
             ['t1'],
         ],
         ['invalidReference', { t1: { ...talk, tags: [['web']] } }, ['t1']],
+        [
+            'invalidHideInFeedback',
+            { t1: { ...talk, hideInFeedback: 'no' } },
+            ['t1'],
+        ],
+        [
+            'invalidHideInFeedback',
+            { t1: { ...talk, hideInFeedback: 1 } },
+            ['t1'],
+        ],
     ])('reports %s', (code, sessions, entries) => {
         expect(findEventDataProblems({ sessions })).toEqual([
             { code, collection: 'sessions', entries },
@@ -63,6 +73,19 @@ describe('findEventDataProblems', () => {
             })
         ).toEqual([])
     })
+})
+
+describe('hideInFeedback', () => {
+    it.each([true, false, 'true', 'FALSE', '', null, undefined])(
+        'accepts %j',
+        (hideInFeedback) => {
+            expect(
+                findEventDataProblems({
+                    sessions: { t1: { ...talk, hideInFeedback } },
+                })
+            ).toEqual([])
+        }
+    )
 })
 
 describe('isValidDocId', () => {

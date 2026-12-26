@@ -7,6 +7,7 @@
 import {
     type EventDataProblem,
     findEventDataProblems,
+    toBoolean,
     toId,
 } from './eventDataProblems'
 
@@ -55,6 +56,7 @@ export const normalizeEventData = (
             id,
             speakers: toReferences(session.speakers),
             tags: toReferences(session.tags),
+            hideInFeedback: toBoolean(session.hideInFeedback),
         }
     })
 

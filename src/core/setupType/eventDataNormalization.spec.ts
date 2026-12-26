@@ -39,6 +39,19 @@ describe('normalizeEventData', () => {
         expect(result.sessions?.['t1'].tags).toEqual([])
     })
 
+    it.each([
+        ['false', false],
+        ['TRUE', true],
+        [true, true],
+        [undefined, undefined],
+    ])('reads hideInFeedback %j as %j', (hideInFeedback, expected) => {
+        const result = normalizeEventData({
+            sessions: { t1: { id: 't1', hideInFeedback } },
+        })
+
+        expect(result.sessions?.['t1'].hideInFeedback).toBe(expected)
+    })
+
     it('leaves non-array speakers/tags untouched', () => {
         const result = normalizeEventData({
             sessions: { t1: { id: 't1' } },

@@ -84,12 +84,48 @@ describe('prepareImport', () => {
             /speak/,
         ],
         ['speakers set to 0', { t1: { ...talk, speakers: 0 } }, /speak/],
+        ['tags set to false', { t1: { ...talk, tags: false } }, /talk tags/],
+        ['tags set to 0', { t1: { ...talk, tags: 0 } }, /talk tags/],
+        [
+            'a track set to false',
+            { t1: { ...talk, trackTitle: false } },
+            /track titles/,
+        ],
+        [
+            'a date set to 0',
+            { t1: { ...talk, startTime: 0 } },
+            /start or end times/,
+        ],
     ])('refuses a file with %s', async (_, sessions, message) => {
         const errors = await errorsOf(prepare(sessions))
 
         expect(errors).toHaveLength(1)
         expect(errors[0]).toMatch(message)
         expect(writeEventData).not.toHaveBeenCalled()
+    })
+
+    it('accepts blank fields', async () => {
+        const blank = { trackTitle: '', tags: '', speakers: null, endTime: '' }
+
+        await expect(
+            prepare({ t1: { ...talk, ...blank } })
+        ).resolves.toMatchObject({ talks: { added: 0, updated: 1 } })
+    })
+
+    it('accepts a file with speakers only', async () => {
+        await expect(
+            prepareImport('proj1', { speakers: { s1: speaker } } as never)
+        ).resolves.toMatchObject({
+            talks: { added: 0, updated: 0 },
+            speakers: { added: 1, updated: 0 },
+        })
+    })
+
+    it('checks the speakers of a file without talks', async () => {
+        const errors = await errorsOf(prepare({}, { s1: { id: 's1' } }))
+
+        expect(errors).toHaveLength(1)
+        expect(errors[0]).toMatch(/speaker names/)
     })
 
     it.each([undefined, 'photo.jpg', 42, ['https://a.b/c.png']])(

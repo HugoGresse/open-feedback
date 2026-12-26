@@ -346,7 +346,8 @@
                 "invalidEntry": "In \"{{collection}}\", these entries are not objects: {{entries}}",
                 "invalidId": "In \"{{collection}}\", these entries have no usable id (missing, longer than 1500 bytes, containing \"/\" or reserved): {{entries}}",
                 "duplicateId": "In \"{{collection}}\", these ids are used more than once: {{entries}}",
-                "invalidReference": "In \"{{collection}}\", the speakers and tags of these entries must be lists of ids or texts: {{entries}}"
+                "invalidReference": "In \"{{collection}}\", the speakers and tags of these entries must be lists of ids or texts: {{entries}}",
+                "invalidHideInFeedback": "In \"{{collection}}\", hideInFeedback must be true or false for these entries: {{entries}}"
             }
         },
         "eventImport": {

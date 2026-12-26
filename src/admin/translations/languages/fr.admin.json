@@ -346,7 +346,8 @@
                 "invalidEntry": "Dans « {{collection}} », ces entrées ne sont pas des objets : {{entries}}",
                 "invalidId": "Dans « {{collection}} », ces entrées n'ont pas d'id utilisable (absent, de plus de 1500 octets, contenant « / » ou réservé) : {{entries}}",
                 "duplicateId": "Dans « {{collection}} », ces ids sont utilisés plusieurs fois : {{entries}}",
-                "invalidReference": "Dans « {{collection}} », les orateurs et les tags de ces entrées doivent être des listes d'ids ou de textes : {{entries}}"
+                "invalidReference": "Dans « {{collection}} », les orateurs et les tags de ces entrées doivent être des listes d'ids ou de textes : {{entries}}",
+                "invalidHideInFeedback": "Dans « {{collection}} », hideInFeedback doit valoir true ou false pour ces entrées : {{entries}}"
             }
         },
         "eventImport": {

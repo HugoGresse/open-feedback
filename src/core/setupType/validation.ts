@@ -63,9 +63,11 @@ interface RawSpeaker {
 const isText = (value: unknown): value is string =>
     typeof value === 'string' && value !== ''
 
+const isBlank = (value: unknown): boolean => value == null || value === ''
+
 // The parser of the feedback app: what it cannot read, it shows without a date
 const isReadableDate = (value: unknown): boolean =>
-    !value || (isText(value) && Boolean(parseEventDateTime(value)))
+    isBlank(value) || (isText(value) && Boolean(parseEventDateTime(value)))
 
 export const validate = async (
     api: ValidationApi
@@ -193,21 +195,18 @@ const validateTalks = (
                     result.talk.startEndTimeValid = false
                 }
                 if (
-                    tempTalk.trackTitle &&
+                    !isBlank(tempTalk.trackTitle) &&
                     typeof tempTalk.trackTitle !== 'string'
                 ) {
                     result.talk.trackTitleValid = false
                 }
 
-                if (
-                    (tempTalk.tags || tempTalk.tags === '') &&
-                    !Array.isArray(tempTalk.tags)
-                ) {
+                if (!isBlank(tempTalk.tags) && !Array.isArray(tempTalk.tags)) {
                     result.talk.tagsValid = false
                 }
 
-                if (tempTalk.speakers != null && tempTalk.speakers !== '') {
-                    if (tempTalk.speakers.constructor !== Array) {
+                if (!isBlank(tempTalk.speakers)) {
+                    if (!Array.isArray(tempTalk.speakers)) {
                         result.talk.speakersValid = false
                     } else {
                         const talkSpeakers = tempTalk.speakers as string[]

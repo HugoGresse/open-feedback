@@ -6,6 +6,7 @@ export type EventDataProblemCode =
     | 'invalidId'
     | 'duplicateId'
     | 'invalidReference'
+    | 'invalidHideInFeedback'
 
 type CollectionName = 'sessions' | 'speakers'
 
@@ -23,6 +24,13 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 export const toId = (id: unknown): string =>
     typeof id === 'string' || typeof id === 'number' ? `${id}` : ''
 
+/** A boolean written as text, as converters from CSV do, is read as one. */
+export const toBoolean = (value: unknown): unknown => {
+    if (typeof value !== 'string') return value
+    const text = value.trim().toLowerCase()
+    return text === 'true' || text === 'false' ? text === 'true' : value
+}
+
 const MAX_ID_BYTES = 1500
 
 /** Firestore's rules for document ids. */
@@ -35,6 +43,9 @@ export const isValidDocId = (id: string): boolean =>
 const isValidReferenceList = (list: unknown): boolean =>
     !Array.isArray(list) ||
     list.every((item) => item === null || item === '' || toId(item) !== '')
+
+const isValidHideInFeedback = (value: unknown): boolean =>
+    value == null || value === '' || typeof toBoolean(value) === 'boolean'
 
 const findDuplicates = (ids: string[]): string[] => {
     const seen = new Set<string>()
@@ -87,6 +98,16 @@ const findCollectionProblems = (
                             isValidReferenceList(entry.speakers) &&
                             isValidReferenceList(entry.tags)
                         )
+                )
+                .map(({ key }) => key),
+        },
+        {
+            code: 'invalidHideInFeedback' as const,
+            entries: objects
+                .filter(
+                    ({ entry }) =>
+                        collection === 'sessions' &&
+                        !isValidHideInFeedback(entry.hideInFeedback)
                 )
                 .map(({ key }) => key),
         },

@@ -35,6 +35,25 @@ export class InvalidEventDataError extends Error {
     }
 }
 
+const VALID_TALK_CHECKS = {
+    idValid: true,
+    titleValid: true,
+    startEndTimeValid: true,
+    trackTitleValid: true,
+    speakersValid: true,
+    tagsValid: true,
+}
+
+// The event may have its talks already: a file with speakers only is fine
+const withOptionalTalks = (result: ValidationResult): ValidationResult =>
+    !result.talksObjectFound && result.speaker.speakerCount > 0
+        ? {
+              ...result,
+              talksObjectFound: true,
+              talk: { ...result.talk, ...VALID_TALK_CHECKS },
+          }
+        : result
+
 const getBlockingErrors = (result: ValidationResult): string[] =>
     result.dataAvailable
         ? getModelErrors(
@@ -58,7 +77,7 @@ export const prepareImport = async (
 ): Promise<ImportPlan> => {
     const data = normalizeEventData(rawData)
     const result = await validate(new JsonImportApi({ jsonData: data }))
-    const errors = getBlockingErrors(result)
+    const errors = getBlockingErrors(withOptionalTalks(result))
     if (errors.length > 0) {
         throw new InvalidEventDataError(errors)
     }
