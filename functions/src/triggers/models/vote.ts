@@ -1,6 +1,10 @@
 import { Timestamp } from 'firebase-admin/firestore'
 import { firestoreIncrement } from '../../helpers/firebaseInit'
-import { type AggregatedVote, getAggregatedTextVotes } from './AggregatedVote'
+import {
+    type AggregatedVote,
+    getAggregatedTextVotes,
+    type UpVoteCount,
+} from './AggregatedVote'
 import type { VoteItemAggregationChange } from './VoteItemAggregationChange'
 
 export const VOTE_STATUS_ACTIVE = 'active'
@@ -100,16 +104,18 @@ export class Vote {
     }
 
     public getVoteItemIncrementAggregation(
-        aggregatedVote?: AggregatedVote
+        aggregatedVote?: AggregatedVote,
+        upVoteCount?: UpVoteCount
     ): VoteItemAggregationChange {
         if (this.isTextVoteItem()) {
-            return this.getTextVoteItemAggregation(aggregatedVote)
+            return this.getTextVoteItemAggregation(aggregatedVote, upVoteCount)
         }
         return this.getBooleanVoteItemAggregation()
     }
 
     private getTextVoteItemAggregation(
-        aggregatedVote?: AggregatedVote
+        aggregatedVote?: AggregatedVote,
+        upVoteCount?: UpVoteCount
     ): VoteItemAggregationChange {
         if (this.isTextPlusVote()) {
             if (
@@ -143,7 +149,8 @@ export class Vote {
             userId: this.voteData.userId,
         }
         // An edit keeps the current up-votes, a new (or re-written after its
-        // deletion) text vote starts with its author's vote
+        // deletion) text vote starts with its author's vote. One shown again
+        // comes with the count of its up-votes.
         const current = getAggregatedTextVotes(
             aggregatedVote,
             this.voteData.voteItemId
@@ -151,7 +158,10 @@ export class Vote {
         const hasPlus = !!current?.text && current.plus !== undefined
         return {
             [this.voteData.voteItemId]: {
-                [this.id]: hasPlus ? voteText : { ...voteText, plus: 1 },
+                [this.id]: {
+                    ...voteText,
+                    ...(upVoteCount ?? (hasPlus ? {} : { plus: 1 })),
+                },
             },
         }
     }

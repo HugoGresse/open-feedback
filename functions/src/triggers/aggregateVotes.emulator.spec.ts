@@ -310,6 +310,127 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 }
             )
 
+            describe('and shown again', () => {
+                const shown: Partial<VoteData> = {
+                    ...hidden,
+                    status: VOTE_STATUS_ACTIVE,
+                    unhiddenAt: at(2),
+                }
+                const withdrawn: Partial<VoteData> = {
+                    ...upVote,
+                    status: VOTE_STATUS_DELETED,
+                }
+                const plus = async () =>
+                    (await results('event'))?.comment.c1.plus
+
+                beforeEach(async () => {
+                    await update('c1', shown)
+                    await create('u1', upVote)
+                    await create('u2', upVote)
+                    await update('c1', { ...hidden, hiddenAt: at(3) })
+                })
+                const showAgain = () =>
+                    update('c1', {
+                        ...shown,
+                        hiddenAt: at(3),
+                        unhiddenAt: at(4),
+                    })
+
+                it('keeps its up-votes', async () => {
+                    await showAgain()
+                    expect(await plus()).toBe(3)
+                })
+
+                it('counts the next up-votes and withdrawals', async () => {
+                    await showAgain()
+                    await update('u1', withdrawn)
+                    expect(await plus()).toBe(2)
+                    await update('u2', withdrawn)
+                    expect(await plus()).toBe(1)
+                    await create('u3', upVote)
+                    expect(await plus()).toBe(2)
+                })
+
+                it('has the up-votes changed while it was hidden', async () => {
+                    await update('u1', withdrawn)
+                    await create('u3', upVote)
+                    await create('u4', upVote)
+                    await showAgain()
+                    expect(await plus()).toBe(4)
+                })
+
+                it('does not count twice an up-vote handled late', async () => {
+                    const added = await save('u3', upVote)
+                    const before = await voteRef('u1').get()
+                    const after = await save('u1', withdrawn)
+                    await showAgain()
+                    await aggregateVotesCreate.run({
+                        params: { ...params, voteId: 'u3' },
+                        data: added,
+                    } as never)
+                    await aggregateVotesUpdate.run({
+                        params: { ...params, voteId: 'u1' },
+                        data: { before, after },
+                    } as never)
+                    expect(await plus()).toBe(3)
+                })
+
+                it('counts an up-vote ignored before the comment left the results', async () => {
+                    await seedResults({
+                        comment: { c1: { text: 'Hello', plus: 3 } },
+                    })
+                    await create('u3', upVote)
+                    expect(await plus()).toBe(3)
+                    await showAgain()
+                    expect(await plus()).toBe(4)
+                })
+
+                it('only counts its own active up-votes', async () => {
+                    await save('u3', withdrawn)
+                    await save('u4', { ...upVote, voteId: 'c2' })
+                    await save('u5', { ...upVote, talkId: 'other' })
+                    await save('u6', { ...upVote, voteItemId: 'fun' })
+                    await save('u7', { voteItemId: 'comment', voteId: 'c1' })
+                    await showAgain()
+                    expect(await plus()).toBe(3)
+                })
+
+                it('keeps its up-votes once edited', async () => {
+                    await showAgain()
+                    await update('c1', {
+                        ...shown,
+                        hiddenAt: at(3),
+                        unhiddenAt: at(4),
+                        text: 'Edited',
+                    })
+                    expect(await results('event')).toMatchObject({
+                        comment: { c1: { text: 'Edited', plus: 3 } },
+                    })
+                })
+
+                it('starts over when its author deleted it, then wrote another one', async () => {
+                    await update('c1', {
+                        ...hidden,
+                        status: VOTE_STATUS_DELETED,
+                    })
+                    await update('c1', { ...shown, text: 'Another' })
+                    expect(await results('event')).toMatchObject({
+                        comment: { c1: { text: 'Another', plus: 1 } },
+                    })
+                })
+
+                it('keeps its up-votes when made private meanwhile', async () => {
+                    await db
+                        .doc('projects/event')
+                        .update({ privateComments: true })
+                    await showAgain()
+                    const talk = await db
+                        .doc('projects/event/privateSessionVotes/talk')
+                        .get()
+                    expect(talk.data()?.comment.c1.plus).toBe(3)
+                })
+            })
+
             it('stays shown when its author edits it as hidden', async () => {
                 const shown: Partial<VoteData> = {
                     ...hidden,
