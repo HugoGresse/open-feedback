@@ -69,6 +69,7 @@
     },
     "baseComponents": {
         "search": "Recherche",
+        "moreOptions": "Plus d'options",
         "imageUrl": "URL de l'image",
         "uploadImage": "Charger l'image",
         "imageHelp": "L'image doit être au format png, jpeg ou svg et faire moins de 20 Mo"

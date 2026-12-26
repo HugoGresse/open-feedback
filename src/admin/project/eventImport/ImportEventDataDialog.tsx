@@ -5,24 +5,24 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import { useTranslation } from 'react-i18next'
-import { useAppDispatch } from '../../../../store'
-import type { EventData } from '../../../../core/setupType/eventDataNormalization'
-import { addNotification } from '../../../notification/notifcationActions'
-import { OFButton } from '../../../baseComponents/button/OFButton.tsx'
+import { useAppDispatch } from '../../../store'
+import type { EventData } from '../../../core/setupType/eventDataNormalization'
+import { addNotification } from '../../notification/notifcationActions'
+import { OFButton } from '../../baseComponents/button/OFButton.tsx'
 import {
     ImportInterruptedError,
     type ImportSummary,
-} from '../../core/actions/importEventData'
+} from '../core/actions/importEventData'
 import {
     importIntoEvent,
     InvalidEventDataError,
     prepareImport,
-} from '../../core/actions/importIntoEvent'
-import type { ImportPlan } from '../../core/actions/importPlan'
+} from '../core/actions/importIntoEvent'
+import type { ImportPlan } from '../core/actions/importPlan'
 import {
     type JSONImportFormValues,
     SetupJSONImportForm,
-} from '../../setupTypeForms/SetupJSONImportForm'
+} from '../setupTypeForms/SetupJSONImportForm'
 import { ImportPlanSummary } from './ImportPlanSummary.tsx'
 import { ImportProgress } from './ImportProgress.tsx'
 

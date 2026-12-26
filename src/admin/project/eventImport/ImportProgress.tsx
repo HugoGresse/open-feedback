@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import { useTranslation } from 'react-i18next'
-import type { ImportSummary } from '../../core/actions/importEventData'
+import type { ImportSummary } from '../core/actions/importEventData'
 
 const STALLED_AFTER_MS = 10_000
 

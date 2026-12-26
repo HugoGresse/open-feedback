@@ -2,7 +2,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
-import type { ImportPlan } from '../../core/actions/importPlan'
+import type { ImportPlan } from '../core/actions/importPlan'
 
 export const ImportPlanSummary = ({ plan }: { plan: ImportPlan }) => {
     const { t } = useTranslation()

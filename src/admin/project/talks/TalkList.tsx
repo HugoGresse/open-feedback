@@ -29,6 +29,7 @@ import type { ProjectDataLoad } from '../utils/useProjectDataLoad'
 import { getListStatus } from '../utils/getListStatus'
 import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
 import { EventDataBlankState } from '../layout/EventDataBlankState.tsx'
+import { useEventDataImport } from '../eventImport/useEventDataImport.tsx'
 import type { Speaker, Talk } from '../../../core/models'
 import type { TalkFormValues } from './TalkAddEditPanel.tsx'
 
@@ -52,6 +53,7 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
         null
     )
     const { t } = useTranslation()
+    const { openImport, importDialog } = useEventDataImport(addButtonRef)
 
     useEffect(() => {
         return () => {
@@ -140,6 +142,14 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                 buttonClick={() => onAddTalkClicked()}
                 buttonRef={addButtonRef}
                 buttonText={t('talks.addTalks')}
+                buttonOptions={
+                    openImport && [
+                        {
+                            label: t('settingsSetup.eventImport.title'),
+                            onClick: openImport,
+                        },
+                    ]
+                }
             />
 
             <TalkAddEditPanel
@@ -167,6 +177,8 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                 }}
             />
 
+            {importDialog}
+
             <ListPlaceholder
                 status={status}
                 errorTitle={t('talks.loadError')}
@@ -178,6 +190,7 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                     description={t('talks.blankDescription')}
                     createText={t('talks.addTalks')}
                     onCreate={onCreateFromBlankState}
+                    onImport={openImport}
                 />
             </ListPlaceholder>
 
