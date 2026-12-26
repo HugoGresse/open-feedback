@@ -37,9 +37,22 @@ service cloud.firestore {
         match /projects/{projectId} {
             allow get: if true;
             allow list: if authenticated() && (isSuperAdmin(request.auth.uid) || isAdmin(resource.data) || isAnOrgViewer(getOrganization(resource.data.organizationId)) );
-            allow create: if authenticated() && (!("organizationId" in request.resource.data) || isAnOrgEditor(getOrganization(request.resource.data.organizationId)));
-            allow update: if authenticated() && (isAdmin(resource.data) || isAnOrgEditor(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
-            allow delete: if authenticated() && (isAdmin(resource.data) || isAnOrgAdmin(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
+            // An unverified email can create its event, as it can sign up: only
+            // editing it needs the verification.
+            allow create: if authenticated() && !isAnonymous() && isOnlyMember(request.resource.data) && (!("organizationId" in request.resource.data) || isAnOrgEditor(getOrganization(request.resource.data.organizationId)));
+            allow update: if authenticated() && (isAdmin(resource.data) || isAnOrgEditor(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount()) && givesNoAccess();
+            // The app deletes through the deleteProject function, which also
+            // lets the organization editors do it.
+            allow delete: if authenticated() && (resource.data.owner == request.auth.uid || isAnOrgAdmin(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
+
+            function isOnlyMember(data) { return data.owner == request.auth.uid && data.members == [request.auth.uid]; }
+            function isUnchanged(field) { return request.resource.data.get(field, null) == resource.data.get(field, null); }
+            // Members are added by the functions, when an invite is accepted.
+            function givesNoAccess() {
+                return isUnchanged('owner')
+                    && isUnchanged('organizationId')
+                    && (isUnchanged('members') || resource.data.members.hasAll(request.resource.data.members));
+            }
 
             // Deprecated
             match /voteItems/{voteItemsId} {
@@ -71,9 +84,34 @@ service cloud.firestore {
 
             match /userVotes/{ref} {
                 allow read: if authenticated() && isSuperAdmin(request.auth.uid) || resource.data.userId == request.auth.uid || isAdmin(projectData(projectId)) || isAnOrgViewer(getOrganization(projectData(projectId).organizationId));
-                allow create: if authenticated() && request.resource.data.userId == request.auth.uid;
-                allow update: if authenticated() && resource.data.userId == request.auth.uid || isAdmin(projectData(projectId));
+                allow create: if authenticated() && isMyVote(request.resource.data) && isShortText(request.resource.data) && request.resource.data.keys().hasOnly(voteFields());
+                allow update: if authenticated() && (
+                    (resource.data.userId == request.auth.uid && isMyVote(request.resource.data) && (isShortText(request.resource.data) || !hasLongerText()) && changedFields().hasOnly(voteFields())) ||
+                    (isAdmin(projectData(projectId)) && changedFields().hasOnly(['status', 'updatedAt', 'hiddenAt', 'unhiddenAt'])));
                 allow delete: if authenticated() && (isAdmin(projectData(projectId)) || isAnOrgAdmin(getOrganization(projectData(projectId).organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
+
+                // The vote window is not checked: a vote cast offline can arrive late.
+                function voteFields() { return ['id', 'projectId', 'talkId', 'voteItemId', 'userId', 'status', 'text', 'voteId', 'voteType', 'createdAt', 'updatedAt']; }
+                function changedFields() { return request.resource.data.diff(resource.data).affectedKeys(); }
+                function isFilledString(value) { return value is string && value.size() > 0; }
+                // Same limit as COMMENT_MAX_LENGTH in src/core/contants.ts
+                function isShortText(vote) { return vote.get('text', '').size() <= 2000; }
+                // A comment over the limit, from before it, can still be shortened or removed
+                function hasLongerText() { return request.resource.data.get('text', '').size() > resource.data.get('text', '').size(); }
+                function isUpVote(vote) { return vote.get('voteType', null) == 'textPlus' && isFilledString(vote.get('voteId', null)); }
+                function isMyVote(vote) {
+                    return vote.userId == request.auth.uid
+                        && vote.projectId == projectId
+                        && vote.get('id', ref) == ref
+                        && isFilledString(vote.talkId)
+                        && isFilledString(vote.voteItemId)
+                        && vote.status in ['active', 'deleted', 'hidden']
+                        && vote.get('text', '') is string
+                        && (isUpVote(vote) || !vote.keys().hasAny(['voteType', 'voteId']))
+                        // Null when the vote was read before the server dated it
+                        && (vote.get('createdAt', null) == null || vote.createdAt is timestamp)
+                        && vote.get('updatedAt', request.time) is timestamp;
+                }
             }
 
             match /speakers/{speakerId} {
@@ -126,7 +164,8 @@ service cloud.firestore {
             function isValidInvite(data) {
                 return data.keys().hasOnly(['createdAt', 'updatedAt', 'destinationUserInfo', 'originUserId', 'originUserName', 'originUserPhotoURL', 'status', 'projectId', 'projectName', 'organizationId', 'organizationName', 'role'])
                     && isValidInviteEmail(data.get('destinationUserInfo', null))
-                    && data.get('originUserId', request.auth.uid) == request.auth.uid
+                    // Its rights are checked again when the invite is applied
+                    && data.get('originUserId', null) == request.auth.uid
                     && data.get('status', 'new') == 'new'
                     && data.get('createdAt', request.time) is timestamp
                     && data.get('updatedAt', request.time) is timestamp
@@ -144,11 +183,27 @@ service cloud.firestore {
             allow list: if authenticated() && (isAnOrgViewer(resource.data) || isSuperAdmin(request.auth.uid) );
             // The creator must be the owner: a stale write (set with merge) on a
             // deleted organization must not recreate it as an ownerless doc.
-            allow create: if authenticated() && request.resource.data.ownerUserId == request.auth.uid;
-            allow update: if authenticated() && ((isAnOrgAdmin(resource.data) && request.resource.data.ownerUserId == resource.data.ownerUserId) || isOrgOwner(resource.data) );
+            allow create: if authenticated() && !isAnonymous() && isOnlyOrgMember(request.resource.data);
+            allow update: if authenticated() && ((isAnOrgAdmin(resource.data) && request.resource.data.ownerUserId == resource.data.ownerUserId) || isOrgOwner(resource.data) ) && addsNoOrgMember();
             // Only through the deleteOrganization function, which checks there
             // are no events left and cleans up the invites, images...
             allow delete: if false;
+
+            function isOnlyOrgMember(data) {
+                return data.ownerUserId == request.auth.uid
+                    && data.adminUserIds == [request.auth.uid]
+                    && data.editorUserIds == [request.auth.uid]
+                    && data.viewerUserIds == [request.auth.uid];
+            }
+            function orgMembers(data) {
+                return data.get('viewerUserIds', [])
+                    .concat(data.get('editorUserIds', []))
+                    .concat(data.get('adminUserIds', []))
+                    .concat([data.get('ownerUserId', null)]);
+            }
+            // Roles and ownership move between members, who are added by the
+            // functions when an invite is accepted.
+            function addsNoOrgMember() { return orgMembers(resource.data).hasAll(orgMembers(request.resource.data)); }
 
             // Private, member-only data (e.g. the organization API key). Never
             // exposed on the org doc itself. Mirrors projects/{id}/private.

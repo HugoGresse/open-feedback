@@ -17,6 +17,8 @@ const fake = vi.hoisted(() => ({
     existingDocs: [] as string[],
     storagePrefixes: [] as string[],
     firestoreDeletes: [] as string[],
+    invites: {} as Record<string, string>,
+    deleteInvite: vi.fn(),
     getProject: vi.fn(),
     deleteFiles: vi.fn(),
 }))
@@ -46,6 +48,20 @@ vi.mock('firebase-admin', () => ({
                     exists: fake.existingDocs.includes(`${name}/${id}`),
                 }),
             }),
+            where: (field: string, _operator: string, value: string) => ({
+                get: async () => ({
+                    docs: Object.entries(name === 'invites' ? fake.invites : {})
+                        .filter(
+                            ([, projectId]) =>
+                                field === 'projectId' && projectId === value
+                        )
+                        .map(([id]) => ({ ref: `${name}/${id}` })),
+                }),
+            }),
+        }),
+        bulkWriter: () => ({
+            delete: fake.deleteInvite,
+            close: async () => undefined,
         }),
     }),
 }))
@@ -61,6 +77,8 @@ beforeEach(() => {
     fake.existingDocs = []
     fake.storagePrefixes = []
     fake.firestoreDeletes = []
+    fake.invites = { i1: 'p1', i2: 'other', i3: 'p1' }
+    fake.deleteInvite.mockReset().mockResolvedValue(undefined)
     fake.getProject.mockReset().mockImplementation(async (id: string) => {
         if (!fake.project) {
             throw new HttpsError('not-found', 'Project has not been found.')
@@ -78,6 +96,7 @@ beforeEach(() => {
 const expectNothingDeleted = () => {
     expect(fake.deleteFiles).not.toHaveBeenCalled()
     expect(fake.firestoreDeletes).toEqual([])
+    expect(fake.deleteInvite).not.toHaveBeenCalled()
 }
 
 describe('deleteProject', () => {
@@ -91,6 +110,31 @@ describe('deleteProject', () => {
             'uploads/p1/',
         ])
         expect(fake.firestoreDeletes).toEqual(['/projects/p1'])
+    })
+
+    it('deletes the invites of the event, not the ones of another', async () => {
+        await callDelete({ projectId: 'p1' })
+
+        expect(fake.deleteInvite.mock.calls).toEqual([
+            ['invites/i1'],
+            ['invites/i3'],
+        ])
+    })
+
+    it('keeps the event when an invite cannot be deleted', async () => {
+        let isOtherInviteDeleted = false
+        fake.deleteInvite
+            .mockRejectedValueOnce(new Error('firestore down'))
+            .mockImplementationOnce(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 10))
+                isOtherInviteDeleted = true
+            })
+
+        await expect(callDelete({ projectId: 'p1' })).rejects.toThrow(
+            'firestore down'
+        )
+        expect(isOtherInviteDeleted).toBe(true)
+        expect(fake.firestoreDeletes).toEqual([])
     })
 
     it('keeps the legacy folder of an organization with the same id', async () => {
@@ -179,5 +223,6 @@ describe('deleteProject', () => {
         )
         expect(fake.deleteFiles).toHaveBeenCalledTimes(2)
         expect(fake.firestoreDeletes).toEqual([])
+        expect(fake.deleteInvite).not.toHaveBeenCalled()
     })
 })

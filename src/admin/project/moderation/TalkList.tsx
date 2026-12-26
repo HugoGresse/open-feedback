@@ -26,7 +26,7 @@ import { getListStatus } from '../utils/getListStatus'
 import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
 import { ModerationBlankState } from './ModerationBlankState.tsx'
 import { getPage } from './getPage'
-import { getCommentedTalks } from './getCommentedTalks'
+import { getCommentedTalks, getTalkComments } from './getCommentedTalks'
 import { SimpleDialog } from '../../baseComponents/layouts/SimpleDialog.tsx'
 import { TranslatedTypography } from '../../baseComponents/TranslatedTypography.tsx'
 import { VOTE_STATUS_ACTIVE, VOTE_STATUS_HIDDEN } from '../../../core/contants'
@@ -114,7 +114,7 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                             talk={talk}
                             key={talk.id}
                             speakers={speakersMap}
-                            votes={votesWithTalkId[talk.id]}
+                            votes={getTalkComments(votesWithTalkId, talk.id)}
                             onSpeakerClicked={changeFilter}
                             onVoteExpandClick={setSelectedVote}
                             onVoteHideClick={setChangingVote}

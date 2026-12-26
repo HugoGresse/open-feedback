@@ -9,7 +9,11 @@ import { Text } from '../../../baseComponents/ui/Text.tsx'
 import { GridItem } from '../../layout/Grid.tsx'
 import { TalkVoteTextResult } from './TalkVoteTextResult.tsx'
 import { Trans, useTranslation } from 'react-i18next'
-import { VOTE_STATUS_HIDDEN, VOTE_TYPE_TEXT_PLUS } from '../../../core/contants'
+import {
+    COMMENT_MAX_LENGTH,
+    VOTE_STATUS_HIDDEN,
+    VOTE_TYPE_TEXT_PLUS,
+} from '../../../core/contants'
 import { arePrivateCommentsSelector } from '../../project/projectSelectors'
 import { useAppSelector } from '../../../store'
 import type { Vote, VoteItem, VoteStatus } from '../../../core/models'
@@ -100,6 +104,7 @@ export const TalkVoteText = ({
                     <textarea
                         className={styles.textarea}
                         rows={1}
+                        maxLength={COMMENT_MAX_LENGTH}
                         aria-labelledby={titleId}
                         placeholder={t('comment.placeholder')}
                         onChange={onTextChange}

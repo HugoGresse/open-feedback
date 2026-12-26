@@ -1,3 +1,4 @@
+import { COMMENT_MAX_LENGTH } from '../../../src/core/contants'
 import { stringGenerator } from '../../utils/generateString'
 import { FeedbackApp } from '../../support/FeedbackApp'
 import { VOTE_ITEM_TYPES } from '../../support/AdminApp.VotingForm'
@@ -159,7 +160,9 @@ describe('Single talk', function () {
         const inputText = stringGenerator()
         const textEdited = stringGenerator()
 
-        cy.get(voteTextAreaSelector).type(inputText)
+        cy.get(voteTextAreaSelector)
+            .should('have.attr', 'maxlength', String(COMMENT_MAX_LENGTH))
+            .type(inputText)
         cy.contains('Save').click()
         cy.get('.comments').should('contain', inputText)
         // Saved: the edit updates the saved vote

@@ -41,10 +41,15 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         })
         afterAll(() => deleteApp(app))
 
+        const voteItems = [
+            { id: 'bool', type: 'boolean' },
+            { id: 'text', type: 'text' },
+            { id: 'other.text', type: 'text' },
+        ]
         const project = () => db.collection('projects').doc('event')
         const setPrivate = (privateComments: boolean) =>
-            project().set({ privateComments }, { merge: true })
-        const removeSetting = () => project().set({ name: 'no setting' })
+            project().set({ voteItems, privateComments }, { merge: true })
+        const removeSetting = () => project().set({ voteItems })
         const read = async (collection: string, talkId = 'talk') =>
             (await project().collection(collection).doc(talkId).get()).data()
         const readPublic = (talkId?: string) => read('sessionVotes', talkId)
@@ -71,7 +76,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         const saveVote = (id: string, data: Partial<VoteData>) =>
             project().collection('userVotes').doc(id).set(voteData(data))
         const aggregate = (id: string, data: Partial<VoteData>) =>
-            incrementVoteAggregate(db, new Vote(id, voteData(data)))
+            incrementVoteAggregate(db, 'event', new Vote(id, voteData(data)))
         const castVote = async (id: string, data: Partial<VoteData>) => {
             await saveVote(id, data)
             await aggregate(id, data)

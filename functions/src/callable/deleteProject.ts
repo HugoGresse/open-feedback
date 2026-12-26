@@ -2,6 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https'
 // @ts-expect-error: no type declaration for firebase tools
 import firebaseTools from 'firebase-tools'
 import { assertUserAuthenticated } from '../helpers/assertUserAuthenticated'
+import { deleteInvites } from '../helpers/deleteInvites'
 import { getProject } from '../helpers/getProject'
 import type { Project } from '../types/Project'
 import { getOrganization } from '../helpers/getOrganization'
@@ -40,10 +41,11 @@ export const deleteProject = onCall(
             `User ${uid} has requested to delete projectId ${projectId} (${project.name}) and was granted`
         )
 
-        // Storage first: if it fails, the event is still there and the
-        // deletion can be retried (once the Firestore doc is gone, nothing
-        // points to the files anymore).
+        // Storage and invites first: if it fails, the event is still there and
+        // the deletion can be retried (once the Firestore doc is gone, nothing
+        // points to them anymore).
         await deleteProjectStorage(project.id)
+        await deleteInvites('projectId', project.id)
         await deleteProjectFirestore(project.id)
         return 'Delete successful'
     }
