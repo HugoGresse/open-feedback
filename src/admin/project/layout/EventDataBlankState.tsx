@@ -13,6 +13,8 @@ export interface EventDataBlankStateProps {
     description: string
     createText: string
     onCreate: () => void
+    /** Offers to import a JSON file too. */
+    onImport?: () => void
 }
 
 /**
@@ -24,6 +26,7 @@ export const EventDataBlankState = ({
     description,
     createText,
     onCreate,
+    onImport,
 }: EventDataBlankStateProps) => {
     const { t } = useTranslation()
     const project = useAppSelector(getSelectedProjectSelector)
@@ -50,6 +53,14 @@ export const EventDataBlankState = ({
     return (
         <OFBlankState title={title} description={description}>
             <OFButton onClick={onCreate}>{createText}</OFButton>
+            {onImport && (
+                <OFButton
+                    style={{ design: 'text', marginLeft: 8 }}
+                    onClick={onImport}
+                >
+                    {t('settingsSetup.eventImport.title')}
+                </OFButton>
+            )}
         </OFBlankState>
     )
 }

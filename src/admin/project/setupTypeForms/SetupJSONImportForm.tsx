@@ -34,13 +34,17 @@ const JsonCopyButton = styled(OFButton)({
     top: 10,
 })
 
+const listEntries = (entries: string[]): string =>
+    entries.slice(0, 5).join(', ') + (entries.length > 5 ? '…' : '')
+
 export interface JSONImportFormValues {
     jsonText: string
 }
 
 interface SetupJSONImportFormProps {
     onBack?: (values: JSONImportFormValues) => void
-    onSubmit: (config: { jsonData: EventData }) => void
+    /** The form can be submitted again once a returned promise settles. */
+    onSubmit: (config: { jsonData: EventData }) => void | Promise<void>
     submitText?: string
     backText?: string
     initialValues: JSONImportFormValues
@@ -63,7 +67,9 @@ export const SetupJSONImportForm = ({
         <Formik
             initialValues={initialValues}
             validate={(values: JSONImportFormValues) => {
-                const { data, error } = parseEventJson(values.jsonText)
+                const { data, error, problems } = parseEventJson(
+                    values.jsonText
+                )
                 if (!values.jsonText || !values.jsonText.trim()) {
                     return { jsonText: t('settingsSetup.jsonImport.required') }
                 }
@@ -74,13 +80,23 @@ export const SetupJSONImportForm = ({
                         }),
                     }
                 }
+                if (problems.length > 0) {
+                    return {
+                        jsonText: problems
+                            .map(({ code, collection, entries }) =>
+                                t(`settingsSetup.jsonImport.problems.${code}`, {
+                                    collection,
+                                    entries: listEntries(entries),
+                                })
+                            )
+                            .join('\n'),
+                    }
+                }
                 return {}
             }}
             onSubmit={(values) => {
                 const { data } = parseEventJson(values.jsonText)
-                if (data) {
-                    onSubmit({ jsonData: data })
-                }
+                return data ? onSubmit({ jsonData: data }) : undefined
             }}
         >
             {({ isSubmitting, values, errors, setFieldValue }) => {
@@ -115,10 +131,15 @@ export const SetupJSONImportForm = ({
                             accept="application/json,.json"
                             style={{ display: 'none' }}
                             data-testid="json-file-input"
-                            onChange={(e) => readFile(e.target.files?.[0])}
+                            onChange={(e) => {
+                                readFile(e.target.files?.[0])
+                                // So the same file, once fixed, can be picked again
+                                e.target.value = ''
+                            }}
                         />
                         <Button
                             variant="outlined"
+                            disabled={isSubmitting}
                             startIcon={<UploadIcon />}
                             onClick={() => fileInputRef.current?.click()}
                         >
@@ -133,6 +154,7 @@ export const SetupJSONImportForm = ({
                         </Typography>
                         <TextField
                             name="jsonText"
+                            disabled={isSubmitting}
                             multiline
                             minRows={8}
                             maxRows={20}
@@ -147,6 +169,9 @@ export const SetupJSONImportForm = ({
                             error={Boolean(errors.jsonText)}
                             helperText={errors.jsonText as string}
                             slotProps={{
+                                formHelperText: {
+                                    sx: { whiteSpace: 'pre-line' },
+                                },
                                 htmlInput: {
                                     style: {
                                         fontFamily: 'monospace',

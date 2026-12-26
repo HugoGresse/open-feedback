@@ -28,6 +28,7 @@ import type { ProjectDataLoad } from '../utils/useProjectDataLoad'
 import { getListStatus } from '../utils/getListStatus'
 import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
 import { EventDataBlankState } from '../layout/EventDataBlankState.tsx'
+import { useEventDataImport } from '../eventImport/useEventDataImport.tsx'
 import type { Speaker, TalksMap } from '../../../core/models'
 
 interface SpeakerToRemoveData {
@@ -50,6 +51,7 @@ export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
         useState<SpeakerToRemoveData | null>()
     const [isRemovingSpeaker, setIsRemovingSpeaker] = useState(false)
     const { t } = useTranslation()
+    const { openImport, importDialog } = useEventDataImport(addButtonRef)
 
     const speakerNotReadableCheck = () => {
         if (projectApi.isReadOnly()) {
@@ -131,6 +133,14 @@ export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                 buttonClick={onAddSpeakerClicked}
                 buttonRef={addButtonRef}
                 buttonText={t('speakers.addButton')}
+                buttonOptions={
+                    openImport && [
+                        {
+                            label: t('settingsSetup.eventImport.title'),
+                            onClick: openImport,
+                        },
+                    ]
+                }
             />
 
             <SpeakerAddEditPanel
@@ -188,6 +198,8 @@ export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                     )}
             </SimpleDialog>
 
+            {importDialog}
+
             <ListPlaceholder
                 status={status}
                 errorTitle={t('speakers.loadError')}
@@ -199,6 +211,7 @@ export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                     description={t('speakers.blankDescription')}
                     createText={t('speakers.addButton')}
                     onCreate={onCreateFromBlankState}
+                    onImport={openImport}
                 />
             </ListPlaceholder>
 

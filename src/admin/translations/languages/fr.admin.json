@@ -69,6 +69,7 @@
     },
     "baseComponents": {
         "search": "Recherche",
+        "moreOptions": "Plus d'options",
         "imageUrl": "URL de l'image",
         "uploadImage": "Charger l'image",
         "imageHelp": "L'image doit être au format png, jpeg ou svg et faire moins de 20 Mo"
@@ -340,7 +341,34 @@
             "uploadFile": "Téléverser un fichier JSON",
             "orPaste": "ou collez le JSON ci-dessous",
             "required": "Téléversez un fichier ou collez votre JSON.",
-            "invalidJson": "Le JSON n'a pas pu être analysé : {{error}}"
+            "invalidJson": "Le JSON n'a pas pu être analysé : {{error}}",
+            "problems": {
+                "invalidEntry": "Dans « {{collection}} », ces entrées ne sont pas des objets : {{entries}}",
+                "invalidId": "Dans « {{collection}} », ces entrées n'ont pas d'id utilisable (absent, de plus de 1500 octets, contenant « / » ou réservé) : {{entries}}",
+                "duplicateId": "Dans « {{collection}} », ces ids sont utilisés plusieurs fois : {{entries}}",
+                "invalidReference": "Dans « {{collection}} », les orateurs et les tags de ces entrées doivent être des listes d'ids ou de textes : {{entries}}",
+                "invalidHideInFeedback": "Dans « {{collection}} », hideInFeedback doit valoir true ou false pour ces entrées : {{entries}}"
+            }
+        },
+        "eventImport": {
+            "importButton": "Importer des présentations et orateurs",
+            "title": "Importer un fichier JSON",
+            "description": "Ajoutez à cet évènement les présentations et orateurs d'un fichier JSON, ou mettez à jour ceux qu'il contient déjà. Rien n'est supprimé.",
+            "review": "Vérifier l'import",
+            "confirmIntro": "Voici ce que l'import va faire :",
+            "talks": "Présentations : {{added}} ajoutée(s), {{updated}} mise(s) à jour",
+            "speakers": "Orateurs : {{added}} ajouté(s), {{updated}} mis à jour",
+            "keepsData": "Une présentation ou un orateur est mis à jour quand son id est déjà dans l'évènement : les champs remplis dans le fichier remplacent les champs actuels, les autres sont conservés. Une liste vide ([]) compte comme remplie : elle vide la liste actuelle. Les présentations et orateurs absents du fichier ne sont pas supprimés, et les votes sont conservés.",
+            "missingSpeakers": "Orateurs associés à des présentations mais absents du fichier et de l'évènement : {{total}}",
+            "confirm": "Importer",
+            "nothingWritten": "Rien n'a été importé.",
+            "interrupted": "L'import s'est arrêté avant la fin : {{talks}} présentation(s) et {{speakers}} orateur(s) ont été enregistrés. Vous pouvez réimporter sans risque : ils seront mis à jour, sans doublon.",
+            "success": "Import terminé. Présentations : {{talks}}, orateurs : {{speakers}}.",
+            "formerVotes": "Présentations ajoutées dont l'id a déjà des votes, d'une présentation supprimée (elles récupéreront ces votes) : {{total}}",
+            "withoutPhoto": "Des orateurs n'ont pas de photo, ou une photo qui n'est pas un lien http(s).",
+            "nothingMoreWritten": "Rien n'a été enregistré cette fois. Ce qu'une tentative précédente a enregistré est toujours dans l'évènement.",
+            "progress": "Déjà enregistrés : {{talks}} présentation(s), {{speakers}} orateur(s).",
+            "stalled": "Le serveur ne répond pas, la connexion est-elle perdue ? L'import continuera à son retour, tant que cette page reste ouverte. Si vous la quittez, réimportez le fichier plus tard : ce qui est enregistré sera mis à jour, sans doublon."
         },
         "setupMode": "Mode de configuration",
         "validateConfig": "VALIDER LA CONFIG",

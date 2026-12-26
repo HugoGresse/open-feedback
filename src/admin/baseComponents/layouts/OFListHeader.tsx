@@ -4,6 +4,10 @@ import { OFInput } from '../form/input/OFInput.tsx'
 import Fade from '@mui/material/Fade'
 import CircularProgress from '@mui/material/CircularProgress'
 import { OFButton } from '../button/OFButton.tsx'
+import {
+    OFSplitButton,
+    type OFSplitButtonOption,
+} from '../button/OFSplitButton.tsx'
 import { styled } from '@mui/material/styles'
 import { Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
@@ -45,6 +49,8 @@ export interface OFListHeaderProps {
     buttonClick?: () => void
     buttonText?: ReactNode
     buttonRef?: Ref<HTMLButtonElement>
+    /** Other ways to do what the button does, in a menu next to it. */
+    buttonOptions?: OFSplitButtonOption[]
 }
 
 export const OFListHeader = ({
@@ -56,6 +62,7 @@ export const OFListHeader = ({
     buttonClick,
     buttonText,
     buttonRef,
+    buttonOptions = [],
 }: OFListHeaderProps) => {
     const { t } = useTranslation()
 
@@ -99,7 +106,17 @@ export const OFListHeader = ({
                     <Progress size={30} />
                 </Fade>
 
-                {buttonText && (
+                {buttonText && buttonOptions.length > 0 && (
+                    <OFSplitButton
+                        buttonRef={buttonRef}
+                        onClick={() => buttonClick?.()}
+                        options={buttonOptions}
+                        optionsLabel={t('baseComponents.moreOptions')}
+                    >
+                        {buttonText}
+                    </OFSplitButton>
+                )}
+                {buttonText && buttonOptions.length === 0 && (
                     <OFButton ref={buttonRef} onClick={() => buttonClick?.()}>
                         {buttonText}
                     </OFButton>
