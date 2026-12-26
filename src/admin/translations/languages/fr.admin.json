@@ -77,6 +77,7 @@
         "back": "Retour",
         "cancel": "Annuler",
         "copy": "Copier",
+        "retry": "Réessayer",
         "save": "Sauvegarder",
         "download": "Télécharger",
         "close": "Fermer",
@@ -129,7 +130,11 @@
         "totalVoters": "Votant",
         "votes": "Votes",
         "votesPerHour": "Vote par heure",
-        "votesPerUser": "Vote par utilisateur"
+        "votesPerUser": "Vote par utilisateur",
+        "voteSummaryDate": "Chiffres du {{date}}. Ouvrir cette page les actualise, au plus toutes les 15 minutes.",
+        "voteSummaryError": "Les votes n'ont pas pu être chargés.",
+        "voteSummaryRefreshing": "Chiffres du {{date}}, actualisation en cours…",
+        "voteSummaryRefreshError": "L'actualisation a échoué, ces chiffres datent du {{date}}."
     },
     "defaultVotingForm": {
         "fun": "Drôle/original 😃",

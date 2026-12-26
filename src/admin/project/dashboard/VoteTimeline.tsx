@@ -4,6 +4,7 @@ import { getVotesByDaySelector } from './dashboardSelectors'
 import { DashboardCard } from './utils/DashboardCard.tsx'
 import InsertChartOutlined from '@mui/icons-material/InsertChartOutlined'
 import { NoData } from './utils/NoData.tsx'
+import { VoteSummaryLoader } from './utils/VoteSummaryLoader.tsx'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import { OFButton } from '../../baseComponents/button/OFButton.tsx'
@@ -24,7 +25,7 @@ export interface VoteTimelineProps {
 
 export const VoteTimeline = ({ dinoStartDelay }: VoteTimelineProps) => {
     const voteByDay = useAppSelector(getVotesByDaySelector)
-    const [selectedIndex, setSelectedIndex] = useState(-1)
+    const [selectedIndex, setSelectedIndex] = useState(0)
     const { t } = useTranslation()
 
     const voteByDayKeys = Object.keys(voteByDay)
@@ -35,11 +36,9 @@ export const VoteTimeline = ({ dinoStartDelay }: VoteTimelineProps) => {
         }
     }
 
-    if (selectedIndex === -1 && voteByDayKeys.length > 0) {
-        setSelectedIndex(0)
-    }
-
-    const selectedDate = voteByDayKeys[selectedIndex]
+    // A refresh may return fewer days
+    const index = Math.max(0, Math.min(selectedIndex, voteByDayKeys.length - 1))
+    const selectedDate = voteByDayKeys[index]
 
     const votes = voteByDay[selectedDate]
     const dateTime = DateTime.fromISO(selectedDate)
@@ -52,37 +51,39 @@ export const VoteTimeline = ({ dinoStartDelay }: VoteTimelineProps) => {
                 <Typography variant="body1">
                     {votes && dateTime.toLocaleString(dateFormat)}
                     <OFButton
-                        disabled={selectedIndex === 0 || !votes}
+                        disabled={index === 0}
                         style={{
                             design: 'text',
                             minWidth: '20px',
                             marginTop: -2,
                         }}
-                        onClick={() => changeDate(selectedIndex - 1)}
+                        onClick={() => changeDate(index - 1)}
                     >
                         <ArrowLeftIcon />
                     </OFButton>
                     <OFButton
-                        disabled={selectedIndex + 1 >= voteByDayKeys.length}
+                        disabled={index + 1 >= voteByDayKeys.length}
                         style={{
                             design: 'text',
                             minWidth: '20px',
                             marginTop: -2,
                         }}
-                        onClick={() => changeDate(selectedIndex + 1)}
+                        onClick={() => changeDate(index + 1)}
                     >
                         <ArrowRightIcon />
                     </OFButton>
                 </Typography>
             }
         >
-            <NoData datas={voteByDayKeys} dinoStartDelay={dinoStartDelay}>
-                {votes && (
-                    <Box sx={{ height: 300 }}>
-                        <VoteTimelineGraph votes={votes} />
-                    </Box>
-                )}
-            </NoData>
+            <VoteSummaryLoader>
+                <NoData datas={voteByDayKeys} dinoStartDelay={dinoStartDelay}>
+                    {votes && (
+                        <Box sx={{ height: 300 }}>
+                            <VoteTimelineGraph votes={votes} />
+                        </Box>
+                    )}
+                </NoData>
+            </VoteSummaryLoader>
         </DashboardCard>
     )
 }
