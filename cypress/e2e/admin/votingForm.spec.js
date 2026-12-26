@@ -84,6 +84,43 @@ describe('Test voting form edition', function () {
         feedback.assertVoteItem(10, null, VOTE_ITEM_TYPES.separator)
     })
 
+    it('Drag an item after editing one far below it', function () {
+        // The list scrolls: the first and the last items do not fit together
+        cy.viewport(1000, 600)
+        app.create(data.projectName)
+        app.votingForm.open()
+
+        app.votingForm.assertVoteItemLength(9)
+        app.votingForm.addVoteItem(data.voteItem1)
+        app.votingForm.getInput(9).should('have.focus')
+
+        // moveVoteItem fails when the list scrolls back to the edited item
+        app.votingForm.moveVoteItem(0, 2)
+        app.votingForm.assertVoteItem(2, 'Fun 😃', VOTE_ITEM_TYPES.chip)
+        app.votingForm.getInput(9).should('not.have.focus')
+    })
+
+    it('Enter goes to the next language, the next item, then adds one', function () {
+        app.create(data.projectName)
+        app.settings.open()
+        app.settings.addLanguage('Deutsch - German - de')
+        app.settings.addLanguage('Français - French - fr')
+
+        app.votingForm.open()
+        app.votingForm.assertVoteItemLength(27)
+
+        app.votingForm.getInput(7).type('{enter}')
+        app.votingForm.getInput(7, 1).should('have.focus').type('{enter}')
+        app.votingForm.getInput(7, 2).should('have.focus').type('{enter}')
+        app.votingForm.getInput(8).should('have.focus').type('{enter}')
+        app.votingForm.getInput(8, 1).should('have.focus').type('{enter}')
+        app.votingForm.getInput(8, 2).should('have.focus').type('{enter}')
+
+        app.votingForm.assertVoteItemLength(30)
+        app.votingForm.getInput(9).should('have.focus').type(data.voteItem1)
+        app.votingForm.assertVoteItem(9, data.voteItem1, VOTE_ITEM_TYPES.chip)
+    })
+
     it('Reset voting form to default', function () {
         app.create(data.projectName)
         app.openTalks()

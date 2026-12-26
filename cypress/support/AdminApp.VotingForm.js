@@ -74,6 +74,15 @@ export class VotingForm {
             })
     }
 
+    // inputPos: 0 for the name of the item, then its translations
+    getInput(position, inputPos = 0) {
+        return cy
+            .get('li[data-testid=VoteItem]')
+            .eq(position)
+            .find('input[type=text]')
+            .eq(inputPos)
+    }
+
     removeVoteItem(position) {
         cy.get('li[data-testid=VoteItem]')
             .eq(position)
@@ -115,6 +124,11 @@ export class VotingForm {
             const target = getHandleCenter($rows[toPosition])
 
             triggerOnHandle('pointerdown')
+            // A real press then moves the focus to the handle, trigger() does not
+            getRows()
+                .eq(fromPosition)
+                .find('button[aria-label="drag to reorder"]')
+                .focus()
             // The drag started: a copy of the row follows the pointer
             getRows().should('have.length', $rows.length + 1)
 

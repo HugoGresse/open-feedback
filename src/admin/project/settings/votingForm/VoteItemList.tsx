@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined'
 import { VoteItem } from './VoteItem.tsx'
 import { useAppDispatch, useAppSelector } from '../../../../store'
@@ -53,7 +53,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
     const voteItems = useAppSelector(getSortedVoteItemsSelector)
     const isSaving = useAppSelector(isSavingVotingFormSelector)
     const shouldConfirmSave = useAppSelector(shouldConfirmSaveSelector)
-    const [focusId, setFocusId] = useState<string | undefined>()
+    const nameInputs = useRef(new Map<string, HTMLInputElement>())
     const [isTypeChangeDialogOpen, setTypeChangedDialog] =
         useState<boolean>(false)
     const [activeId, setActiveId] = useState<string | null>(null)
@@ -81,7 +81,6 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
             return
         }
         dispatch(saveVoteItems())
-        setFocusId(undefined)
     }
 
     const handleDragStart = (event: DragStartEvent) => {
@@ -178,10 +177,16 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                 onDelete={() =>
                                     dispatch(onVoteItemDelete(item))
                                 }
-                                onFocus={() => setFocusId(item.id)}
-                                focusId={focusId}
+                                inputRef={(input: HTMLInputElement | null) => {
+                                    if (input) {
+                                        nameInputs.current.set(item.id, input)
+                                    } else {
+                                        nameInputs.current.delete(item.id)
+                                    }
+                                }}
                                 onEnterPressed={() => {
                                     if (index >= voteItems.length - 1) {
+                                        // Takes the focus when it is mounted
                                         dispatch(
                                             addVoteItem(
                                                 undefined,
@@ -189,7 +194,9 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                             )
                                         )
                                     } else {
-                                        setFocusId(voteItems[index + 1].id)
+                                        nameInputs.current
+                                            .get(voteItems[index + 1].id)
+                                            ?.focus()
                                     }
                                 }}
                             />
@@ -205,8 +212,6 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                 onLanguagesChange={() => {}}
                                 onTypeChange={() => {}}
                                 onDelete={() => {}}
-                                onFocus={() => {}}
-                                focusId={undefined}
                                 onEnterPressed={() => {}}
                                 noBorderBottom={true}
                             />
