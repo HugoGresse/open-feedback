@@ -1,0 +1,7 @@
+.button {
+    padding: 5px;
+    color: var(--of-text-dimmed);
+}
+.button svg {
+    font-size: 20px;
+}

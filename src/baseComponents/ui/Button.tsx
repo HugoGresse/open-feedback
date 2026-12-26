@@ -4,25 +4,34 @@ import type {
     ReactNode,
 } from 'react'
 import { classNames } from '../../utils/classNames'
+import { Spinner } from './Loader.tsx'
 import styles from './Button.module.css'
 
 interface ButtonOwnProps {
     variant?: 'text' | 'contained'
-    color?: 'primary' | 'secondary'
+    color?: 'primary' | 'secondary' | 'inherit'
     icon?: ReactNode
 }
 
 type ButtonProps = ButtonOwnProps &
     // A link when it has an href
     (
-        | (ButtonHTMLAttributes<HTMLButtonElement> & { href?: undefined })
-        | (AnchorHTMLAttributes<HTMLAnchorElement> & { href: string })
+        | (ButtonHTMLAttributes<HTMLButtonElement> & {
+              href?: undefined
+              /** Ignores the clicks, but keeps the focus. */
+              loading?: boolean
+          })
+        | (AnchorHTMLAttributes<HTMLAnchorElement> & {
+              href: string
+              loading?: undefined
+          })
     )
 
 export const Button = ({
     variant = 'text',
     color = 'primary',
     icon,
+    loading,
     className,
     children,
     ...props
@@ -33,16 +42,30 @@ export const Button = ({
         styles.button,
         styles[variant],
         styles[color],
+        loading && styles.loading,
         className
     )
     const content = (
         <>
             {icon && <span className={styles.icon}>{icon}</span>}
             {children}
+            {loading && (
+                <span className={styles.spinner} aria-hidden="true">
+                    <Spinner
+                        style={{ width: 16, height: 16, color: 'inherit' }}
+                    />
+                </span>
+            )}
         </>
     )
     return props.href === undefined ? (
-        <button type="button" {...props} className={classes}>
+        <button
+            type="button"
+            {...props}
+            className={classes}
+            aria-disabled={loading || undefined}
+            onClick={loading ? undefined : props.onClick}
+        >
             {content}
         </button>
     ) : (

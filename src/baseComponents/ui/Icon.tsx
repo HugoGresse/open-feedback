@@ -33,6 +33,9 @@ export const DownloadIcon = createIcon('M5 20h14v-2H5zM19 9h-4V3H9v6H5l7 7z')
 export const ErrorIcon = createIcon(
     'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m1 15h-2v-2h2zm0-4h-2V7h2z'
 )
+export const FlagIcon = createIcon(
+    'm14 6-1-2H5v17h2v-7h5l1 2h7V6zm4 8h-4l-1-2H7V6h5l1 2h5z'
+)
 export const InfoIcon = createIcon(
     'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m1 15h-2v-6h2zm0-8h-2V7h2z'
 )

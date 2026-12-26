@@ -33,6 +33,7 @@ describe('send', () => {
 
         const [url, init] = fetchMock.mock.calls[0]
         expect(url).toBe('https://mailgun.test')
+        expect(init.signal).toBeInstanceOf(AbortSignal)
         expect(init.headers.Authorization).toBe(
             `Basic ${Buffer.from('api:key').toString('base64')}`
         )
@@ -103,5 +104,14 @@ describe('send', () => {
             subject,
             to: ['guest@example.com'],
         })
+    })
+
+    it('logs no address when asked to hide them', async () => {
+        await send(config, email({ hideRecipientsInLogs: true }))
+
+        expect(sentForm().get('to')).toBe('guest@example.com')
+        expect(JSON.stringify(vi.mocked(console.info).mock.calls)).not.toMatch(
+            'guest@example.com'
+        )
     })
 })

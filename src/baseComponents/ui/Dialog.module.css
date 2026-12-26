@@ -24,6 +24,10 @@
     color: var(--of-text-primary, #212121);
     text-align: start;
 }
+.small {
+    width: fit-content;
+    max-width: min(444px, calc(100% - 64px));
+}
 .dialog:not([open]) {
     display: none;
 }

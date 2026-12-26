@@ -6,6 +6,7 @@ import {
     useId,
     useRef,
 } from 'react'
+import { classNames } from '../../utils/classNames'
 import { Text } from './Text.tsx'
 import styles from './Dialog.module.css'
 
@@ -31,6 +32,10 @@ interface DialogProps {
     title: ReactNode
     children?: ReactNode
     actions?: ReactNode
+    /** Small: as wide as its content, for a short message. */
+    size?: 'small' | 'medium'
+    /** Id of the element that describes the dialog. */
+    describedBy?: string
     /** Where to set the `--of-*` variables, outside of FeedbackTheme. */
     style?: CSSProperties
 }
@@ -45,6 +50,8 @@ export const Dialog = ({
     title,
     children,
     actions,
+    size = 'medium',
+    describedBy,
     style,
 }: DialogProps) => {
     const titleId = useId()
@@ -73,14 +80,25 @@ export const Dialog = ({
         }
     }, [open])
 
+    // On every render: the button with the focus may be gone, once used
+    useEffect(() => {
+        if (open && document.activeElement === document.body) {
+            paperRef.current?.focus()
+        }
+    })
+
     const isBackdrop = (event: MouseEvent) => event.target === ref.current
 
     return (
         <dialog
             ref={ref}
-            className={styles.dialog}
+            className={classNames(
+                styles.dialog,
+                size === 'small' && styles.small
+            )}
             style={style}
             aria-labelledby={titleId}
+            aria-describedby={describedBy}
             onClose={() => {
                 // Also fired after a close asked by the parent
                 if (open && !ref.current?.open) {

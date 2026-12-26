@@ -157,6 +157,10 @@ export const functions = {
     deleteAnonymousUser: callable<{ idToken: string }, string>(
         'deleteAnonymousUser'
     ),
+    reportComment: callable<
+        { projectId: string; talkId: string; voteId: string },
+        { status: 'sent' | 'alreadyReported' | 'quotaReached' }
+    >('reportComment'),
     refreshVoteSummary: callable<{ projectId: string }, DatedVoteSummary>(
         'refreshVoteSummary',
         // Longer than the function may run

@@ -38,6 +38,10 @@
     --button-color: var(--of-secondary, #3673ff);
     --button-color-hover: var(--of-secondary-dark, #2550b2);
 }
+/* The color of the text around it */
+:where(.inherit) {
+    --button-color: currentcolor;
+}
 
 :where(.contained) {
     padding: 6px 16px;
@@ -88,6 +92,27 @@
     outline-color: #fff;
     outline-offset: 0;
     box-shadow: 0 0 0 4px #212121;
+}
+
+/* After the states above: it has none of them */
+.button.loading {
+    position: relative;
+    background-color: color-mix(
+        in srgb,
+        var(--of-text-primary, #212121) 12%,
+        transparent
+    );
+    box-shadow: none;
+    color: transparent;
+    cursor: default;
+}
+.button.loading:focus-visible {
+    box-shadow: 0 0 0 4px #212121;
+}
+.spinner {
+    position: absolute;
+    display: flex;
+    color: color-mix(in srgb, var(--of-text-primary, #212121) 30%, transparent);
 }
 
 :where(.icon) {
