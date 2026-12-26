@@ -19,7 +19,9 @@ import { getVoteItems } from '../../settings/votingForm/votingFormActions.tsx'
 import { projectEditToState } from './projectEditToState'
 
 export const editProject =
-    (projectData: Partial<Omit<Project, 'id'>>): AppThunk<Promise<void>> =>
+    (
+        projectData: ProjectEditData & Pick<Partial<Project>, 'languages'>
+    ): AppThunk<Promise<void>> =>
     (dispatch, getState) => {
         const currentProject = getSelectedProjectSelector(getState())
         const projectId = getSelectedProjectIdOrThrowSelector(getState())

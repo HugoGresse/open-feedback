@@ -252,10 +252,14 @@ describe('User votes rules', () => {
             )
         })
 
-        test('cannot change its voter nor its event', async () => {
+        test.each<[string, VoteFields]>([
+            ['voter', { userId: 'member' }],
+            ['event', { projectId: 'other' }],
+            ['text', { text: 'Rewritten' }],
+            ['talk', { talkId: 'other' }],
+        ])('cannot change its %s', async (_, fields) => {
             await seedVote(comment())
-            await assertFails(update({ userId: 'member' }))
-            await assertFails(update({ projectId: 'other' }))
+            await assertFails(update(fields))
         })
     })
 })

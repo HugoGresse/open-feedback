@@ -6,7 +6,14 @@ import {
     initializeTestEnvironment,
     type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { arrayUnion, doc, setDoc, updateDoc } from 'firebase/firestore'
+import {
+    arrayRemove,
+    arrayUnion,
+    deleteField,
+    doc,
+    setDoc,
+    updateDoc,
+} from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
 
 type TokenOptions = NonNullable<
@@ -107,8 +114,11 @@ describe('Event owner and members rules', () => {
     })
 
     describe('update', () => {
-        const update = (uid: string, fields: Record<string, unknown>) =>
-            updateDoc(doc(as(uid), 'projects/event'), fields)
+        const update = (
+            uid: string,
+            fields: Record<string, unknown>,
+            token?: TokenOptions
+        ) => updateDoc(doc(as(uid, token), 'projects/event'), fields)
 
         beforeEach(async () => {
             await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -126,10 +136,6 @@ describe('Event owner and members rules', () => {
                     })
                 )
                 await setDoc(doc(db, 'projects/legacy'), { owner: 'alice' })
-                await setDoc(
-                    doc(db, 'projects/ownerNotListed'),
-                    newEvent({ members: ['member', 'other'] })
-                )
             })
         })
 
@@ -139,6 +145,9 @@ describe('Event owner and members rules', () => {
                 await assertSucceeds(update(uid, { name: 'Renamed' }))
                 await assertSucceeds(
                     update(uid, { members: ['alice', 'member'] })
+                )
+                await assertSucceeds(
+                    update(uid, { members: arrayRemove('member') })
                 )
             }
         )
@@ -152,13 +161,23 @@ describe('Event owner and members rules', () => {
             }
         )
 
-        // getMemberIds adds the owner to the list the member screen writes
-        test('removing a member can put the owner in the members', async () => {
-            await assertSucceeds(
-                updateDoc(doc(as('alice'), 'projects/ownerNotListed'), {
-                    members: ['member', 'alice'],
+        test('the event stays in its organization, or without one', async () => {
+            await assertFails(update('alice', { organizationId: 'other' }))
+            await assertFails(
+                update('alice', { organizationId: deleteField() })
+            )
+            await assertFails(
+                updateDoc(doc(as('alice'), 'projects/legacy'), {
+                    organizationId: 'org',
                 })
             )
+        })
+
+        test('only an account with a verified email or a phone can edit', async () => {
+            const fields = { name: 'Renamed' }
+            await assertSucceeds(update('alice', fields, phoneToken))
+            await assertFails(update('alice', fields, emailToken(false)))
+            await assertFails(update('stranger', fields))
         })
 
         test('an event without members can still be edited', async () => {

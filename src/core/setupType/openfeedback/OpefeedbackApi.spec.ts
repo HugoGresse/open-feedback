@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // A Firestore reference is its path here; a read resolves with the documents
 // of `firestore.docs`, or rejects while `firestore.failing` holds the path.
 const firestore = vi.hoisted(() => ({
-    docs: {} as Record<string, { id: string; title: string }[]>,
+    docs: {} as Record<string, { id: unknown; title: string }[]>,
     failing: new Set<string>(),
     reads: [] as string[],
 }))
@@ -91,6 +91,14 @@ describe('OpenfeedbackApi', () => {
             t1: { id: 't1', title: 'First' },
         })
         expect(firestore.reads).toEqual([talk, speakers])
+    })
+
+    it('identifies a talk by its document, not by an id stored in it', async () => {
+        firestore.docs[talk] = [{ id: 12, title: 'First' }]
+
+        await expect(
+            new OpenfeedbackApi('p1', 'public' as never).getTalk('t1')
+        ).resolves.toEqual({ t1: { id: 't1', title: 'First' } })
     })
 
     it('reads again what failed to prefetch', async () => {

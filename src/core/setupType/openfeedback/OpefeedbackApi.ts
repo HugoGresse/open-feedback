@@ -91,8 +91,8 @@ export class OpenfeedbackApi implements ProjectApi {
                 talkDoc.exists()
                     ? {
                           [talkDoc.id]: {
-                              id: talkDoc.id,
                               ...(talkDoc.data() as NewTalk),
+                              id: talkDoc.id,
                           },
                       }
                     : {}

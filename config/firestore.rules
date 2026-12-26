@@ -40,16 +40,16 @@ service cloud.firestore {
             // An unverified email can create its event, as it can sign up: only
             // editing it needs the verification.
             allow create: if authenticated() && !isAnonymous() && isOnlyMember(request.resource.data) && (!("organizationId" in request.resource.data) || isAnOrgEditor(getOrganization(request.resource.data.organizationId)));
-            allow update: if authenticated() && (isAdmin(resource.data) || isAnOrgEditor(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount()) && addsNoMember();
+            allow update: if authenticated() && (isAdmin(resource.data) || isAnOrgEditor(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount()) && givesNoAccess();
             allow delete: if authenticated() && (isAdmin(resource.data) || isAnOrgAdmin(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
 
             function isOnlyMember(data) { return data.owner == request.auth.uid && data.members == [request.auth.uid]; }
+            function isUnchanged(field) { return request.resource.data.get(field, null) == resource.data.get(field, null); }
             // Members are added by the functions, when an invite is accepted.
-            // The member screen writes the whole list, always with the owner.
-            function addsNoMember() {
-                return request.resource.data.get('owner', null) == resource.data.get('owner', null)
-                    && (request.resource.data.get('members', null) == resource.data.get('members', null)
-                        || resource.data.get('members', []).concat([resource.data.owner]).hasAll(request.resource.data.members));
+            function givesNoAccess() {
+                return isUnchanged('owner')
+                    && isUnchanged('organizationId')
+                    && (isUnchanged('members') || resource.data.members.hasAll(request.resource.data.members));
             }
 
             // Deprecated
@@ -85,7 +85,7 @@ service cloud.firestore {
                 allow create: if authenticated() && isMyVote(request.resource.data) && request.resource.data.keys().hasOnly(voteFields());
                 allow update: if authenticated() && (
                     (resource.data.userId == request.auth.uid && isMyVote(request.resource.data) && changedFields().hasOnly(voteFields())) ||
-                    (isAdmin(projectData(projectId)) && !changedFields().hasAny(['userId', 'projectId'])));
+                    (isAdmin(projectData(projectId)) && changedFields().hasOnly(['status', 'updatedAt', 'hiddenAt', 'unhiddenAt'])));
                 allow delete: if authenticated() && (isAdmin(projectData(projectId)) || isAnOrgAdmin(getOrganization(projectData(projectId).organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
 
                 // The vote window is not checked: a vote cast offline can arrive late.
