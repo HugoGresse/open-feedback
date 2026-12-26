@@ -71,7 +71,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         const saveVote = (id: string, data: Partial<VoteData>) =>
             project().collection('userVotes').doc(id).set(voteData(data))
         const aggregate = (id: string, data: Partial<VoteData>) =>
-            incrementVoteAggregate(db, new Vote(id, voteData(data)))
+            incrementVoteAggregate(db, 'event', new Vote(id, voteData(data)))
         const castVote = async (id: string, data: Partial<VoteData>) => {
             await saveVote(id, data)
             await aggregate(id, data)

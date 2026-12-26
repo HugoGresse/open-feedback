@@ -72,6 +72,20 @@ const createProject = (app, name, owner, organizationId = null) => {
     return app.collection('projects').add(project)
 }
 
+// Seeded with the rules disabled: the create rule only lets the creator own it
+const seedProject = async (name, owner, organizationId = null) => {
+    let projectRef
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+        projectRef = await createProject(
+            context.firestore(),
+            name,
+            owner,
+            organizationId
+        )
+    })
+    return projectRef
+}
+
 const updateProject = (app, projectId, organizationId = null) => {
     const project = {
         updatedAt: Date.now(),
@@ -115,6 +129,7 @@ const addFullDataToProject = async (app, projectId, userId) => {
         .add({
             userId: userId,
             projectId,
+            talkId: 'talk',
             voteItemId: 'toto',
             status: 'active',
         })
@@ -379,8 +394,7 @@ describe('Firestore rules', () => {
             const editorApp = createApp(UID_EDITOR)
 
             await createOrg(editorApp, 'FirstOrg', [], [UID_EDITOR])
-            const projectRef = await createProject(
-                editorApp,
+            const projectRef = await seedProject(
                 'First project',
                 UID_ADMIN,
                 'FirstOrg'
@@ -414,8 +428,7 @@ describe('Firestore rules', () => {
             const editorApp = createApp(UID_EDITOR)
 
             await createOrg(editorApp, 'FirstOrg', [], [UID_ADMIN, UID_EDITOR])
-            const projectRef = await createProject(
-                editorApp,
+            const projectRef = await seedProject(
                 'First project',
                 UID_ADMIN,
                 'FirstOrg'
@@ -1202,13 +1215,14 @@ describe('Firestore rules', () => {
             const projectId = project.id
             await addFullDataToProject(adminApp, projectId, UID_ADMIN)
 
-            const addViewerAsMemberOnProject = adminApp
-                .collection('projects')
-                .doc(projectId)
-                .update({
-                    members: [UID_ADMIN, UID_VIEWER],
-                })
-            await assertSucceeds(addViewerAsMemberOnProject)
+            // As the functions do when an invite is accepted
+            await testEnv.withSecurityRulesDisabled((context) =>
+                context
+                    .firestore()
+                    .collection('projects')
+                    .doc(projectId)
+                    .update({ members: [UID_ADMIN, UID_VIEWER] })
+            )
 
             // Check userVotes
             const userVotes = await viewerApp
@@ -1306,8 +1320,8 @@ describe('Firestore rules', () => {
         it('cannot list or read projects if not super admin', async () => {
             const app = createApp()
 
-            createProject(app, 'First project', UID_VIEWER)
-            createProject(app, 'Second project with another user', UID_ADMIN)
+            await seedProject('First project', UID_VIEWER)
+            await seedProject('Second project with another user', UID_ADMIN)
 
             const listOrg = app.collection('projects').get()
 
@@ -1316,8 +1330,8 @@ describe('Firestore rules', () => {
         it('cannot get or create a super admin', async () => {
             const app = createApp(UID_ADMIN)
 
-            createProject(app, 'First project', UID_VIEWER)
-            createProject(app, 'Second project with another user', UID_EDITOR)
+            await seedProject('First project', UID_VIEWER)
+            await seedProject('Second project with another user', UID_EDITOR)
 
             const superAdminCreationRequest = createSuperAdmin(app, UID_ADMIN)
             await assertFails(superAdminCreationRequest)

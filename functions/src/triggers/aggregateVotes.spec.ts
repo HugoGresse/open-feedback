@@ -49,6 +49,7 @@ describe('incrementVoteAggregate', () => {
         }
         const result = await incrementVoteAggregate(
             getMockedFirestore(),
+            'p1',
             new Vote('1', input)
         )
         expect(result).toEqual({ [input.voteItemId]: FieldValue.increment(1) })
@@ -65,6 +66,7 @@ describe('incrementVoteAggregate', () => {
         }
         const result = await incrementVoteAggregate(
             getMockedFirestore(),
+            'p1',
             new Vote('1', input)
         )
         expect(result).toEqual({ [input.voteItemId]: FieldValue.increment(-1) })
@@ -87,7 +89,7 @@ describe('incrementVoteAggregate', () => {
             updatedAt: {},
             ...data,
         })
-        await incrementVoteAggregate(firestoreDb, vote)
+        await incrementVoteAggregate(firestoreDb, 'p1', vote)
 
         expect(writeTalkComments).toHaveBeenCalledWith(
             firestoreDb,
@@ -115,7 +117,7 @@ describe('incrementVoteAggregate', () => {
         })
 
         await expect(
-            incrementVoteAggregate(getMockedFirestore(), vote)
+            incrementVoteAggregate(getMockedFirestore(), 'p1', vote)
         ).resolves.toEqual(new Error('not a valid path'))
         expect(error).toHaveBeenCalledOnce()
         error.mockRestore()
