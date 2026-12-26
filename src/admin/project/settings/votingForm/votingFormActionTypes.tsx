@@ -11,13 +11,25 @@ export const SAVE_VOTEITEMS_SUCCESS = 'admin/voteItems/save/success'
 export const SAVE_VOTEITEMS_ERROR = 'admin/voteItems/save/error'
 export const SAVE_VOTEITEM_CONFIRM = 'admin/voteItems/save/confirm'
 
-export type SaveVoteItemsSuccessAction = {
-    type: typeof SAVE_VOTEITEMS_SUCCESS
+/** A step of a save. */
+interface SaveVoteItemsAction<Type extends string> {
+    type: Type
+    /** What is saved: the same array in every action of a save. */
     payload: VoteItem[]
+    /** The id of the project or of the organization they belong to. */
+    documentId: string
 }
 
+export type SaveVoteItemsSuccessAction = SaveVoteItemsAction<
+    typeof SAVE_VOTEITEMS_SUCCESS
+>
+
 export type VotingFormAction =
-    | { type: typeof GET_VOTEITEMS_SUCCESS; payload: VoteItem[] | undefined }
+    | {
+          type: typeof GET_VOTEITEMS_SUCCESS
+          payload: VoteItem[] | undefined
+          documentId: string | null
+      }
     | { type: typeof EDIT_VOTEITEM; payload: VoteItem }
     | {
           type: typeof REORDER_VOTEITEMS
@@ -26,7 +38,7 @@ export type VotingFormAction =
     | { type: typeof DELETE_VOTEITEM; payload: VoteItem }
     | { type: typeof DELETE_ALL_VOTEITEMS }
     | { type: typeof ADD_VOTEITEM; payload: VoteItem }
-    | { type: typeof SAVE_VOTEITEMS_ONGOING }
+    | SaveVoteItemsAction<typeof SAVE_VOTEITEMS_ONGOING>
     | SaveVoteItemsSuccessAction
-    | { type: typeof SAVE_VOTEITEMS_ERROR; payload: unknown }
+    | (SaveVoteItemsAction<typeof SAVE_VOTEITEMS_ERROR> & { error: unknown })
     | { type: typeof SAVE_VOTEITEM_CONFIRM }

@@ -1,9 +1,9 @@
 import {
-    useEffect,
-    useState,
+    useRef,
+    type ChangeEvent,
     type CSSProperties,
     type KeyboardEvent,
-    type ChangeEvent,
+    type Ref,
 } from 'react'
 import { OFInput } from '../../../baseComponents/form/input/OFInput.tsx'
 import DeleteIcon from '@mui/icons-material/Delete'
@@ -44,8 +44,10 @@ interface VoteItemProps {
     onDelete: () => void
     onEnterPressed: () => void
     onTypeChange: (_type: VoteItemType) => void
-    onFocus: () => void
-    focusId?: string
+    /** The input of the item's name, not the ones of its translations. */
+    inputRef?: Ref<HTMLInputElement>
+    /** Gives the focus to the item's name when the item is mounted. */
+    autoFocus?: boolean
     noBorderBottom?: boolean
 }
 
@@ -77,13 +79,13 @@ export const VoteItem = ({
     onDelete,
     onEnterPressed,
     onTypeChange,
-    onFocus,
-    focusId,
+    inputRef,
+    autoFocus,
     noBorderBottom,
 }: VoteItemProps) => {
     const { t } = useTranslation()
     const types = getTypes(t)
-    const [focusedLangIndex, setFocusLangIndex] = useState<number>(-1)
+    const langInputs = useRef<(HTMLInputElement | null)[]>([])
 
     const {
         attributes,
@@ -94,12 +96,6 @@ export const VoteItem = ({
         isDragging,
     } = useSortable({ id })
 
-    useEffect(() => {
-        if (focusId !== item.id && focusedLangIndex >= 0) {
-            setFocusLangIndex(-1)
-        }
-    }, [focusId, focusedLangIndex, item.id])
-
     const isSeparator = item.type === VOTE_TYPE_SEPARATOR
 
     const style: CSSProperties = {
@@ -108,31 +104,21 @@ export const VoteItem = ({
         opacity: isDragging ? 0.5 : 1,
     }
 
-    const handleInputKeyPress = (event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === 'Enter') {
-            if (languages.length > 0) {
-                setFocusLangIndex(0)
-            } else {
-                onEnterPressed()
-            }
-            event.preventDefault()
-        }
-    }
-
-    const handleLangInputKeyPress = (
-        event: KeyboardEvent<HTMLInputElement>
+    // Enter goes through the languages of the item, then leaves it. The focus
+    // moves here, never while rendering: a drag renders every row, and an input
+    // taking the focus back would scroll the list under the dragged item.
+    const handleEnter = (
+        event: KeyboardEvent<HTMLInputElement>,
+        nextLangIndex: number
     ) => {
-        if (event.key === 'Enter') {
-            if (focusedLangIndex >= languages.length - 1) {
-                setFocusLangIndex(-1)
-                onEnterPressed()
-            } else if (languages.length > 0) {
-                setFocusLangIndex(focusedLangIndex + 1)
-            } else {
-                setFocusLangIndex(-1)
-                onEnterPressed()
-            }
-            event.preventDefault()
+        if (event.key !== 'Enter') {
+            return
+        }
+        event.preventDefault()
+        if (nextLangIndex < languages.length) {
+            langInputs.current[nextLangIndex]?.focus()
+        } else {
+            onEnterPressed()
         }
     }
 
@@ -155,31 +141,6 @@ export const VoteItem = ({
         }
     }
 
-    const handleInputFocus = () => {
-        onFocus()
-        if (focusedLangIndex >= 0) {
-            setFocusLangIndex(-1)
-        }
-    }
-
-    const handleLangInputFocus = (index: number) => {
-        onFocus()
-        setFocusLangIndex(index)
-    }
-
-    const shouldFocusInput = (input: HTMLInputElement | null): boolean => {
-        return Boolean(input && focusId === item.id && focusedLangIndex === -1)
-    }
-
-    const shouldFocusLangInput = (
-        input: HTMLInputElement | null,
-        index: number
-    ): boolean => {
-        return Boolean(
-            input && focusId === item.id && focusedLangIndex === index
-        )
-    }
-
     return (
         <OFListItem
             ref={setNodeRef}
@@ -194,15 +155,15 @@ export const VoteItem = ({
         >
             <Grid size={{ xs: 12, sm: 6 }} sx={{ paddingRight: '12px' }}>
                 <OFInput
-                    value={item.name}
-                    inputRef={(input: HTMLInputElement | null) => {
-                        if (shouldFocusInput(input)) input?.focus()
-                    }}
+                    // null for a separator: React would keep the previous text
+                    value={item.name ?? ''}
+                    inputRef={inputRef}
                     disabled={isSeparator}
-                    autoFocus={!item.name}
+                    autoFocus={autoFocus}
                     onChange={handleInputChange}
-                    onFocus={handleInputFocus}
-                    onKeyPress={handleInputKeyPress}
+                    onKeyPress={(event: KeyboardEvent<HTMLInputElement>) =>
+                        handleEnter(event, 0)
+                    }
                 />
                 {!isSeparator &&
                     languages.map((langTag, index) => (
@@ -210,18 +171,16 @@ export const VoteItem = ({
                             key={langTag}
                             value={item.languages?.[langTag] || ''}
                             inputRef={(input: HTMLInputElement | null) => {
-                                if (shouldFocusLangInput(input, index))
-                                    input?.focus()
+                                langInputs.current[index] = input
                             }}
                             sx={{ marginTop: '8px' }}
                             disabled={isSeparator}
                             onChange={(event: ChangeEvent<HTMLInputElement>) =>
                                 handleLangInputChange(langTag, event)
                             }
-                            onFocus={() => handleLangInputFocus(index)}
                             onKeyPress={(
                                 event: KeyboardEvent<HTMLInputElement>
-                            ) => handleLangInputKeyPress(event)}
+                            ) => handleEnter(event, index + 1)}
                             startAdornment={
                                 <InputLangAdornment
                                     tooltipContent={`${

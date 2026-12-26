@@ -74,6 +74,48 @@ export class VotingForm {
             })
     }
 
+    // inputPos: 0 for the name of the item, then its translations
+    getInput(position, inputPos = 0) {
+        return cy
+            .get('li[data-testid=VoteItem]')
+            .eq(position)
+            .find('input[type=text]')
+            .eq(inputPos)
+    }
+
+    getHandle(position) {
+        return cy
+            .get('li[data-testid=VoteItem]')
+            .eq(position)
+            .find('button[aria-label="drag to reorder"]')
+    }
+
+    getNewItemButton() {
+        return cy.get('button[aria-label="new vote item"]')
+    }
+
+    // dnd-kit only listens to real keyboard events
+    pressKeyOnHandle(position, code, options) {
+        this.getHandle(position).trigger('keydown', {
+            eventConstructor: 'KeyboardEvent',
+            key: code === 'Space' ? ' ' : code,
+            code,
+            // The copy of the item covers the handle
+            force: true,
+            scrollBehavior: false,
+            ...options,
+        })
+    }
+
+    // Picks an item up with the mouse, without moving it
+    pickUpVoteItem(position) {
+        this.getHandle(position).trigger('pointerdown', {
+            eventConstructor: 'PointerEvent',
+            isPrimary: true,
+            button: 0,
+        })
+    }
+
     removeVoteItem(position) {
         cy.get('li[data-testid=VoteItem]')
             .eq(position)
@@ -98,25 +140,30 @@ export class VotingForm {
             return { clientX: left + width / 2, clientY: top + height / 2 }
         }
         const triggerOnHandle = (eventName, options) =>
-            getRows()
-                .eq(fromPosition)
-                .find('button[aria-label="drag to reorder"]')
-                .trigger(eventName, {
-                    eventConstructor: 'PointerEvent',
-                    isPrimary: true,
-                    button: 0,
-                    scrollBehavior: false,
-                    ...options,
-                })
+            this.getHandle(fromPosition).trigger(eventName, {
+                eventConstructor: 'PointerEvent',
+                isPrimary: true,
+                button: 0,
+                scrollBehavior: false,
+                ...options,
+            })
 
         getRows().then(($rows) => {
             const draggedRow = $rows[fromPosition]
             draggedRow.scrollIntoView({ block: 'center' })
             const target = getHandleCenter($rows[toPosition])
+            const getListTop = () =>
+                draggedRow.parentElement.getBoundingClientRect().top
+            const listTop = getListTop()
 
             triggerOnHandle('pointerdown')
             // The drag started: a copy of the row follows the pointer
             getRows().should('have.length', $rows.length + 1)
+            // A real press then moves the focus to the handle, without scrolling:
+            // trigger() does not move it, and focus() of Cypress may scroll
+            this.getHandle(fromPosition).then(($handle) => {
+                $handle[0].focus({ preventScroll: true })
+            })
 
             triggerOnHandle('pointermove', { ...target, force: true })
             // The dragged item is over the target row, which makes room for it
@@ -127,6 +174,9 @@ export class VotingForm {
                         target.clientY,
                         1
                     )
+                })
+                .then(() => {
+                    expect(getListTop(), 'list not scrolled').to.equal(listTop)
                 })
 
             triggerOnHandle('pointerup', { force: true })

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined'
 import { VoteItem } from './VoteItem.tsx'
 import { useAppDispatch, useAppSelector } from '../../../../store'
@@ -17,6 +17,7 @@ import {
 } from './votingFormActions'
 import {
     DndContext,
+    type DragCancelEvent,
     type DragEndEvent,
     DragOverlay,
     type DragStartEvent,
@@ -32,16 +33,21 @@ import {
     verticalListSortingStrategy,
     sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable'
+import { isKeyboardEvent } from '@dnd-kit/utilities'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
 import { OFListHeader } from '../../../baseComponents/layouts/OFListHeader'
 import { OFListItem } from '../../../baseComponents/layouts/OFListItem.tsx'
 import { useTranslation } from 'react-i18next'
-import { VOTE_TYPE_BOOLEAN } from '../../../../core/contants'
+import {
+    VOTE_TYPE_BOOLEAN,
+    VOTE_TYPE_SEPARATOR,
+} from '../../../../core/contants'
 import { SimpleDialog } from '../../../baseComponents/layouts/SimpleDialog'
 import { TranslatedTypography } from '../../../baseComponents/TranslatedTypography'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { OFButton } from '../../../baseComponents/button/OFButton'
+import { useEscapeCancelsDrag } from './useEscapeCancelsDrag'
 
 export interface VoteItemListProps {
     languages: string[]
@@ -53,7 +59,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
     const voteItems = useAppSelector(getSortedVoteItemsSelector)
     const isSaving = useAppSelector(isSavingVotingFormSelector)
     const shouldConfirmSave = useAppSelector(shouldConfirmSaveSelector)
-    const [focusId, setFocusId] = useState<string | undefined>()
+    const nameInputs = useRef(new Map<string, HTMLInputElement>())
     const [isTypeChangeDialogOpen, setTypeChangedDialog] =
         useState<boolean>(false)
     const [activeId, setActiveId] = useState<string | null>(null)
@@ -81,11 +87,27 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
             return
         }
         dispatch(saveVoteItems())
-        setFocusId(undefined)
     }
+
+    useEscapeCancelsDrag(activeId !== null)
 
     const handleDragStart = (event: DragStartEvent) => {
         setActiveId(event.active.id as string)
+    }
+
+    const finishDrag = ({ activatorEvent }: DragEndEvent | DragCancelEvent) => {
+        setActiveId(null)
+
+        // Pressing the mouse moved the focus to the handle. Left there, the next
+        // Enter or Space would pick the item up again, with the keyboard.
+        const focused = document.activeElement
+        if (
+            !isKeyboardEvent(activatorEvent) &&
+            focused instanceof HTMLElement &&
+            focused.contains(activatorEvent.target as Node)
+        ) {
+            focused.blur()
+        }
     }
 
     const handleDragEnd = (event: DragEndEvent) => {
@@ -97,7 +119,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
             )
         }
 
-        setActiveId(null)
+        finishDrag(event)
     }
 
     const activeVoteItem = useMemo(() => {
@@ -134,6 +156,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                     collisionDetection={closestCenter}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
+                    onDragCancel={finishDrag}
                 >
                     <SortableContext
                         items={voteItems.map((item) => item.id)}
@@ -145,6 +168,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                 id={item.id}
                                 item={item}
                                 languages={languages}
+                                autoFocus={!item.name}
                                 onChange={(newValue: string) =>
                                     dispatch(
                                         onVoteItemChange({
@@ -178,24 +202,40 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                 onDelete={() =>
                                     dispatch(onVoteItemDelete(item))
                                 }
-                                onFocus={() => setFocusId(item.id)}
-                                focusId={focusId}
+                                inputRef={(input: HTMLInputElement | null) => {
+                                    if (input) {
+                                        nameInputs.current.set(item.id, input)
+                                    } else {
+                                        nameInputs.current.delete(item.id)
+                                    }
+                                }}
                                 onEnterPressed={() => {
-                                    if (index >= voteItems.length - 1) {
+                                    // The name of a separator is disabled
+                                    const nextItem = voteItems
+                                        .slice(index + 1)
+                                        .find(
+                                            ({ type }) =>
+                                                type !== VOTE_TYPE_SEPARATOR
+                                        )
+                                    if (nextItem) {
+                                        nameInputs.current
+                                            .get(nextItem.id)
+                                            ?.focus()
+                                    } else {
+                                        // Takes the focus when it is mounted
                                         dispatch(
                                             addVoteItem(
                                                 undefined,
                                                 VOTE_TYPE_BOOLEAN
                                             )
                                         )
-                                    } else {
-                                        setFocusId(voteItems[index + 1].id)
                                     }
                                 }}
                             />
                         ))}
                     </SortableContext>
                     <DragOverlay>
+                        {/* No autoFocus: this copy must not take the focus */}
                         {activeVoteItem && activeId ? (
                             <VoteItem
                                 id={activeId}
@@ -205,8 +245,6 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                 onLanguagesChange={() => {}}
                                 onTypeChange={() => {}}
                                 onDelete={() => {}}
-                                onFocus={() => {}}
-                                focusId={undefined}
                                 onEnterPressed={() => {}}
                                 noBorderBottom={true}
                             />

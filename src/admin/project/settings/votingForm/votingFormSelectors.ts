@@ -8,8 +8,19 @@ const getVotingForm = (state: RootState): VotingFormState =>
 
 export const getVoteItemsSelector = (state: RootState): VoteItem[] =>
     getVotingForm(state).voteItems
+/** Whether a save is running and nothing changed since it started. */
+export const isFormBeingSavedSelector = (
+    state: RootState,
+    documentId: string
+): boolean => {
+    const votingForm = getVotingForm(state)
+    return (
+        votingForm.documentId === documentId &&
+        votingForm.ongoingSave?.formItems === votingForm.voteItems
+    )
+}
 export const isSavingVotingFormSelector = (state: RootState): boolean =>
-    getVotingForm(state).ongoingSave
+    getVotingForm(state).ongoingSave !== null
 export const shouldConfirmSaveSelector = (state: RootState): boolean =>
     getVotingForm(state).shouldConfirmSave
 
