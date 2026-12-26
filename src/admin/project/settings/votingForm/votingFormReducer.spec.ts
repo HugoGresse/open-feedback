@@ -208,6 +208,36 @@ describe('votingFormReducer, end of a save', () => {
         expect(state.voteItems).toEqual([edited, b])
     })
 
+    it('keeps what was typed after leaving and coming back during a save', () => {
+        const saved = { ...a, name: 'typed before saving' }
+        const addedBeforeSaving = item('c', { position: 2 })
+        const addedAfterComingBack = item('d', { position: 3 })
+        const edited = { ...b, name: 'typed after coming back' }
+        const { start, success } = save('p1', saved, b, addedBeforeSaving)
+
+        const state = run(
+            load('p1', saved, b, addedBeforeSaving),
+            start,
+            selectProject('p2'),
+            selectProject('p1'),
+            // Read before the end of the save: without its changes
+            load('p1', a, b),
+            edit(edited),
+            add(addedAfterComingBack),
+            success
+        )
+
+        expect(state.voteItems).toHaveLength(4)
+        expect(state.voteItems).toEqual(
+            expect.arrayContaining([
+                saved,
+                edited,
+                addedBeforeSaving,
+                addedAfterComingBack,
+            ])
+        )
+    })
+
     it('keeps the form as it is when the save failed', () => {
         const edited = { ...a, name: 'typed while saving' }
         const { start, error } = save('p1', a, b)

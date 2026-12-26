@@ -29,6 +29,8 @@ interface OngoingSave {
 
 export interface VotingFormState {
     voteItems: VoteItem[]
+    /** The items as they were last loaded, before any edit. */
+    loadedItems: VoteItem[]
     /** The project or the organization the items belong to. */
     documentId: string | null
     ongoingSave: OngoingSave | null
@@ -37,6 +39,7 @@ export interface VotingFormState {
 
 const initState: VotingFormState = {
     voteItems: [],
+    loadedItems: [],
     documentId: null,
     ongoingSave: null,
     shouldConfirmSave: false,
@@ -57,14 +60,19 @@ const mergeSavedVoteItems = (
 
     const savedById = new Map(savedItems.map((item) => [item.id, item]))
     const unchangedItems = new Set(formItems)
+    const formIds = new Set(formItems.map((item) => item.id))
 
-    return voteItems.flatMap((item) => {
-        if (!unchangedItems.has(item)) {
-            return [item]
-        }
-        // Not saved: it had no name
-        return savedById.get(item.id) ?? []
-    })
+    return [
+        ...voteItems.flatMap((item) => {
+            if (!unchangedItems.has(item)) {
+                return [item]
+            }
+            // Not saved: it had no name
+            return savedById.get(item.id) ?? []
+        }),
+        // The form was loaded again without the items this save adds
+        ...savedItems.filter((item) => !formIds.has(item.id)),
+    ]
 }
 
 export const votingFormReducer = (
@@ -76,9 +84,15 @@ export const votingFormReducer = (
             // called on project switch
             return initState
         case GET_VOTEITEMS_SUCCESS: {
-            const { payload, documentId } = action
+            const { documentId } = action
+            const loadedItems = action.payload || []
             if (documentId !== state.documentId) {
-                return { ...initState, documentId, voteItems: payload || [] }
+                return {
+                    ...initState,
+                    documentId,
+                    loadedItems,
+                    voteItems: loadedItems,
+                }
             }
             if (state.ongoingSave) {
                 // The payload is older than what is being saved
@@ -91,7 +105,8 @@ export const votingFormReducer = (
             }
             return {
                 ...state,
-                voteItems: payload || [],
+                loadedItems,
+                voteItems: loadedItems,
             }
         }
         case EDIT_VOTEITEM: {
@@ -198,10 +213,14 @@ export const votingFormReducer = (
             return {
                 ...state,
                 ongoingSave: null,
-                // No ongoing save: the project was left, then selected again
-                voteItems: ongoingSave
-                    ? mergeSavedVoteItems(state.voteItems, ongoingSave)
-                    : payload,
+                voteItems: mergeSavedVoteItems(
+                    state.voteItems,
+                    // No ongoing save: the project was left, then loaded again
+                    ongoingSave ?? {
+                        savedItems: payload,
+                        formItems: state.loadedItems,
+                    }
+                ),
             }
         }
         case SAVE_VOTEITEMS_ERROR:
