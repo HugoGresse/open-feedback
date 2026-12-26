@@ -1,0 +1,107 @@
+import { FieldValue } from 'firebase-admin/firestore'
+import type { AggregatedVote } from './models/AggregatedVote'
+import {
+    getComments,
+    getTextVoteItemIds,
+    hasComments,
+    mergeComments,
+    PRIVATE_VOTES_COLLECTION,
+    PUBLIC_VOTES_COLLECTION,
+} from './models/talkComments'
+import {
+    getLatestTextVote,
+    normalizeVoteTimestamps,
+    type Vote,
+} from './models/vote'
+
+// The attempts wait about 30 s in all: a vote function has 60 s
+const TRANSACTION_OPTIONS = { maxAttempts: 8 }
+
+/**
+ * Applies a text vote to the comments of a talk, first moving them to the
+ * document the `privateComments` setting of the event asks for when they are
+ * not in it yet. Without a vote, only moves them.
+ *
+ * Reading the event and the comment in the transaction locks them: neither the
+ * setting nor the comment can change before the write, so a switch always sees
+ * the comment, and one just deleted or hidden does not come back. The talk
+ * documents are only locked for a move, to keep votes on a busy talk cheap.
+ */
+export const writeTalkComments = (
+    firestoreDb: FirebaseFirestore.Firestore,
+    projectId: string,
+    talkId: string,
+    vote?: Vote
+): Promise<void> => {
+    const projectRef = firestoreDb.collection('projects').doc(projectId)
+    const publicRef = projectRef.collection(PUBLIC_VOTES_COLLECTION).doc(talkId)
+    const privateRef = projectRef
+        .collection(PRIVATE_VOTES_COLLECTION)
+        .doc(talkId)
+    const commentId = vote?.getCommentId()
+    const commentRefs = commentId
+        ? [projectRef.collection('userVotes').doc(commentId)]
+        : []
+
+    return firestoreDb.runTransaction(async (transaction) => {
+        const [project, comment] = await transaction.getAll(
+            projectRef,
+            ...commentRefs
+        )
+        if (!project.exists) {
+            return
+        }
+        const { privateComments } = project.data() ?? {}
+        const isPrivate = Boolean(privateComments)
+        const [target, source] = isPrivate
+            ? [privateRef, publicRef]
+            : [publicRef, privateRef]
+
+        // The comments of a talk are never in both documents: without the
+        // setting, one comment in the target saves votes the read of the source
+        const isNeverSwitched = privateComments === undefined
+        let targetVotes: AggregatedVote | undefined =
+            vote && isNeverSwitched ? (await target.get()).data() : undefined
+        const isTargetUpToDate = hasComments(targetVotes)
+
+        // The source first: once it has no comments, they are all in the target
+        const sourceVotes = isTargetUpToDate
+            ? undefined
+            : (await source.get()).data()
+        if (getTextVoteItemIds(sourceVotes).length > 0) {
+            const [targetDoc, sourceDoc] = await transaction.getAll(
+                target,
+                source
+            )
+            const comments = getComments(sourceDoc.data())
+            targetVotes = mergeComments(targetDoc.data(), comments)
+            if (hasComments(comments)) {
+                transaction.set(target, comments, { merge: true })
+            }
+            const movedItemIds = getTextVoteItemIds(sourceDoc.data())
+            if (!isPrivate) {
+                transaction.delete(source)
+            } else if (movedItemIds.length > 0) {
+                transaction.set(
+                    source,
+                    Object.fromEntries(
+                        movedItemIds.map((id) => [id, FieldValue.delete()])
+                    ),
+                    { merge: true }
+                )
+            }
+        } else if (vote && !isTargetUpToDate) {
+            targetVotes = (await target.get()).data()
+        }
+
+        const change =
+            vote &&
+            getLatestTextVote(
+                vote,
+                comment?.exists ? normalizeVoteTimestamps(comment) : undefined
+            )?.getVoteItemIncrementAggregation(targetVotes)
+        if (change && Object.keys(change).length > 0) {
+            transaction.set(target, change, { merge: true })
+        }
+    }, TRANSACTION_OPTIONS)
+}

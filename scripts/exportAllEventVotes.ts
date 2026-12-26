@@ -37,13 +37,16 @@ const exportAllEventVotes = async (projectId: string) => {
 
     for (const session of sessionsWithSpeakersName) {
         console.log(`Exporting session ${session.id}`)
-        const sessionVotes = (await db
-            .collection('projects')
-            .doc(projectId)
-            .collection('sessionVotes')
-            .doc(session.id)
-            .get()
-            .then((doc) => doc.data())) as any
+        const event = db.collection('projects').doc(projectId)
+        // The comments of an event with privateComments are in the second one
+        const votes = await db.getAll(
+            event.collection('sessionVotes').doc(session.id),
+            event.collection('privateSessionVotes').doc(session.id)
+        )
+        const sessionVotes: any = Object.assign(
+            {},
+            ...votes.map((doc) => doc.data())
+        )
 
         finalExport.push({
             sessionId: session.id,

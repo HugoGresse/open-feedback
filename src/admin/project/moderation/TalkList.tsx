@@ -18,6 +18,7 @@ import {
     getTextVotesSelector,
     isTextVotesLoadedSelector,
 } from './moderationSelectors'
+import { getSelectedProjectSelector } from '../core/projectSelectors'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import type { ProjectDataLoad } from '../utils/useProjectDataLoad'
@@ -44,6 +45,9 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
     const speakersMap = useAppSelector(getSpeakersListSelector)
     const isVotesLoaded = useAppSelector(isTextVotesLoadedSelector)
     const votesError = useAppSelector(getTextVotesErrorSelector)
+    const isPrivate = useAppSelector(
+        (state) => !!getSelectedProjectSelector(state)?.privateComments
+    )
     const { t } = useTranslation()
 
     const [currentPage, setPage] = useState(1)
@@ -69,6 +73,9 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
         visibleCount: commentedTalks.length,
     })
 
+    const unhideDescription = isPrivate
+        ? 'moderation.unhideDialogDescriptionPrivate'
+        : 'moderation.unhideDialogDescription'
     const isChangingVoteHide =
         changingVote && changingVote.status === VOTE_STATUS_ACTIVE
 
@@ -171,7 +178,7 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                     i18nKey={
                         isChangingVoteHide
                             ? 'moderation.hideDialogDescription'
-                            : 'moderation.unhideDialogDescription'
+                            : unhideDescription
                     }
                 />
             </SimpleDialog>

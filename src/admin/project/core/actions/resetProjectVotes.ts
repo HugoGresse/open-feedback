@@ -1,12 +1,47 @@
 import type { TFunction } from 'i18next'
 import type { AppThunk } from '../../../../store'
 import { fireStoreMainInstance } from '../../../../firebase.ts'
-import { collection, deleteDoc, doc, getDocs } from 'firebase/firestore'
+import {
+    collection,
+    deleteDoc,
+    doc,
+    getDocs,
+    writeBatch,
+} from 'firebase/firestore'
+import {
+    fetchPrivateComments,
+    PRIVATE_VOTES,
+    PUBLIC_VOTES,
+} from '../../votes/talkVotes'
 
 export type ResetVotesProgressUpdate = (
     totalDocs: number,
     deletingDocsCount?: number
 ) => void
+
+/**
+ * Private first: making the comments public creates the public document of a
+ * talk and deletes its private one, so a talk is always in one of the lists.
+ */
+const getTalkVotesCollections = async (projectId: string): Promise<string[]> =>
+    (await fetchPrivateComments(projectId)) === undefined
+        ? [PUBLIC_VOTES]
+        : [PRIVATE_VOTES, PUBLIC_VOTES]
+
+/** In one batch: the comments may be moving from one to the other. */
+const deleteTalkVotes = (
+    projectId: string,
+    talkId: string,
+    collections: string[]
+): Promise<void> => {
+    const batch = writeBatch(fireStoreMainInstance)
+    for (const name of collections) {
+        batch.delete(
+            doc(fireStoreMainInstance, `projects/${projectId}/${name}`, talkId)
+        )
+    }
+    return batch.commit()
+}
 
 export const resetProjectVotes =
     (
@@ -31,18 +66,18 @@ export const resetProjectVotes =
         })
         progressUpdates(userVotes.length)
 
-        const sessionVotes = await getDocs(
-            collection(
-                fireStoreMainInstance,
-                `projects/${projectId}/sessionVotes`
+        const talkIds = new Set<string>()
+        for (const name of await getTalkVotesCollections(projectId)) {
+            const snapshot = await getDocs(
+                collection(
+                    fireStoreMainInstance,
+                    `projects/${projectId}/${name}`
+                )
             )
-        ).then(async (snapshot) => {
-            const ids: string[] = []
-            snapshot.forEach((doc) => ids.push(doc.id))
-            return ids
-        })
+            snapshot.forEach((doc) => talkIds.add(doc.id))
+        }
 
-        const totalCount = userVotes.length + sessionVotes.length
+        const totalCount = userVotes.length + talkIds.size
         progressUpdates(totalCount)
 
         let deleteCount = 0
@@ -59,16 +94,21 @@ export const resetProjectVotes =
             progressUpdates(totalCount, deleteCount)
         }
 
-        for (const id of sessionVotes) {
-            await deleteDoc(
-                doc(
-                    fireStoreMainInstance,
-                    `projects/${projectId}/sessionVotes`,
-                    id
-                )
-            )
+        // Read again: the setting may have been switched in the meantime
+        const talkVotesCollections = await getTalkVotesCollections(projectId)
+        for (const id of talkIds) {
+            await deleteTalkVotes(projectId, id, talkVotesCollections)
             deleteCount += 1
             progressUpdates(totalCount, deleteCount)
+        }
+
+        // The setting may have been used for the first time during that loop,
+        // which did not delete the private votes
+        const lastCollections = await getTalkVotesCollections(projectId)
+        if (lastCollections.length > talkVotesCollections.length) {
+            for (const id of talkIds) {
+                await deleteTalkVotes(projectId, id, lastCollections)
+            }
         }
 
         // Again: it may have been computed from the votes not deleted yet.

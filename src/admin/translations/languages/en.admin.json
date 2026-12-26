@@ -365,6 +365,19 @@
         "languages": "Additional languages (for the voting form)",
         "disableSoloTalkRedirect": "Force redirect to the talk if only one talk listed",
         "hideVotesUntilUserVote": "Hide the vote results of a talk during the vote window until the user loads the talk again after voting on it: the results don't appear right after a vote, only on the next visit or page refresh (add ?displayVotes=true to the URL to display the votes directly)",
+        "privateComments": {
+            "label": "Private comments: only the organizers (the members of this event and of its organization) can read the comments. Attendees only see their own comment.",
+            "enable": {
+                "title": "Make the comments private?",
+                "description": "The comments already posted will disappear from the feedback app, usually within a minute. Feedback pages that are already open may show them until they are reloaded, and someone may already have read or copied them.\n\nOnly the members of this event and of its organization will read the comments, in the moderation and the exports.\n\nAttendees can still write, edit and delete their own comment. They no longer see the other comments nor up-vote them. The existing up-votes are kept.",
+                "confirm": "Make private"
+            },
+            "disable": {
+                "title": "Make the comments public?",
+                "description": "Everyone will be able to read all the comments in the feedback app, including the ones written while attendees were told that only the organizers would read them. Feedback pages that are already open keep saying so until they are reloaded.\n\nThe comments come back with their up-votes, usually within a minute. The comments hidden in the moderation stay hidden.",
+                "confirm": "Make public"
+            }
+        },
         "liveUserVotes": "Realtime user votes (users votes will be displayed live, without reloading the talk page)",
         "displayFullDates": "Show full dates (day of the week + date + month) instead of just the day of the week and date in the list of conversations."
     },
@@ -479,6 +492,7 @@
         "hideDialogDescription": "Hiding the vote will prevent everyone except the OpenFeedback member to see the vote. The user will still be able to update it but it will not be visible again until you decide to.",
         "unhideDialogTitle": "Unhidding a vote",
         "unhideDialogDescription": "Unhiding the vote so it will be visible publicly.",
+        "unhideDialogDescriptionPrivate": "Unhide the vote so that the event organizers read it with the other comments. The comments of this event are private.",
         "unhideDialogConfirm": "Unhide the vote",
         "hideVoteFail": "Failed to hide the vote, ",
         "unhideVoteFail": "Failed to unhide the vote, ",

@@ -1,7 +1,11 @@
 import type { FastifyInstance } from 'fastify'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mockFirebaseAdminApp } from '../../../testUtils/firestoreMock'
-import { mockWhere } from 'firestore-vitest/mocks/firestore'
+import {
+    type FakeFirestoreDatabase,
+    mockGetAll,
+    mockWhere,
+} from 'firestore-vitest/mocks/firestore'
 
 // Event (project) doc as stored in Firestore, with the public-data URL and the
 // vote items + a seeded sessionVotes subcollection.
@@ -29,6 +33,18 @@ const seededProject = {
                 q2: 22,
             },
         ],
+    },
+}
+
+// The same votes on an event with private comments, stored apart from the counts.
+const [votes] = seededProject._collections.sessionVotes
+const privateProject = {
+    ...seededProject,
+    id: 'proj_private',
+    privateComments: true,
+    _collections: {
+        sessionVotes: [{ id: votes.id, q2: votes.q2 }],
+        privateSessionVotes: [{ id: votes.id, q1: votes.q1 }],
     },
 }
 
@@ -97,7 +113,7 @@ describe('/events/:projectId/votes', () => {
     let fastify: FastifyInstance
 
     beforeEach(async () => {
-        mockFirebaseAdminApp({ projects: [seededProject] })
+        mockFirebaseAdminApp({ projects: [seededProject, privateProject] })
         stubFetch()
         const { createFastifyAPI } = await import('../../api')
         fastify = await createFastifyAPI()
@@ -136,7 +152,72 @@ describe('/events/:projectId/votes', () => {
         // Count-type votes serialize as JSON numbers, not strings.
         expect(typeof body.sessions[0].Score).toBe('number')
         expect(typeof body.sessions[0].Quality).toBe('string')
+        // No second read per talk on an event which never had private comments
+        expect(mockGetAll.mock.calls).toEqual([[expect.anything()]])
     })
+
+    it.each([
+        ['ofproj_test-key', () => mockKeyResolves('projects', privateProject)],
+        ['oforg_test-key', () => mockOrgKey()],
+    ])('exports private comments with %s', async (key, mockKey) => {
+        mockKey()
+
+        const response = await fastify.inject({
+            method: 'GET',
+            url: '/events/proj_private/votes',
+            headers: { 'x-api-key': key },
+        })
+
+        expect(response.statusCode).toBe(200)
+        expect(JSON.parse(response.body).sessions[0]).toEqual(expectedRow)
+        expect(mockGetAll.mock.calls).toEqual([
+            [expect.anything(), expect.anything()],
+        ])
+    })
+
+    it.each([
+        { name: 'the event data downloads', switchOn: 'fetch' },
+        { name: 'the public votes are read', switchOn: 'getAll' },
+    ])(
+        'exports the comments made private while $name',
+        async ({ switchOn }) => {
+            const stored: Record<string, unknown> =
+                structuredClone(seededProject)
+            const makePrivate = () => {
+                stored.privateComments = true
+                stored._collections = privateProject._collections
+            }
+            mockFirebaseAdminApp({
+                projects: [stored],
+            } as unknown as FakeFirestoreDatabase)
+            vi.resetModules()
+            const { createFastifyAPI } = await import('../../api')
+            await fastify.close()
+            fastify = await createFastifyAPI()
+            // The key resolves to the event as it was before the switch
+            mockProjectKey()
+            if (switchOn === 'fetch') {
+                vi.stubGlobal('fetch', async () => {
+                    makePrivate()
+                    return {
+                        ok: true,
+                        status: 200,
+                        json: async () => openFeedbackJson,
+                    }
+                })
+            } else {
+                mockGetAll.mockImplementationOnce(makePrivate)
+            }
+
+            const response = await fastify.inject({
+                method: 'GET',
+                url: '/events/proj_123/votes',
+                headers: { 'x-api-key': 'ofproj_test-key' },
+            })
+
+            expect(JSON.parse(response.body).sessions[0]).toEqual(expectedRow)
+        }
+    )
 
     it('rejects a project key for a different event with 404', async () => {
         mockProjectKey({ ...seededProject, id: 'proj_other' })

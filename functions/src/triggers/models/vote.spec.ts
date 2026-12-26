@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { FieldValue } from 'firebase-admin/firestore'
 import { type AggregatedVote, getAggregatedTextVotes } from './AggregatedVote'
-import { VOTE_STATUS_ACTIVE, VOTE_TYPE_TEXT_PLUS, Vote } from './vote'
+import {
+    getLatestTextVote,
+    VOTE_STATUS_ACTIVE,
+    VOTE_STATUS_DELETED,
+    VOTE_TYPE_TEXT_PLUS,
+    Vote,
+    type VoteData,
+} from './vote'
 
 const textVote = {
     text: 'nice talk',
@@ -93,5 +100,59 @@ describe('Vote.getVoteItemIncrementAggregation for a text vote', () => {
         expect(vote.getVoteItemIncrementAggregation({ vi1: 3 })).toEqual({
             vi1: { t1: { ...written, plus: 1 } },
         })
+    })
+})
+
+describe('getLatestTextVote', () => {
+    const commentData = (fields: Partial<VoteData> = {}): VoteData => ({
+        projectId: 'p1',
+        talkId: 's1',
+        voteItemId: 'vi1',
+        userId: 'u1',
+        text: 'first version',
+        status: VOTE_STATUS_ACTIVE,
+        createdAt: {},
+        updatedAt: {},
+        ...fields,
+    })
+    const comment = new Vote('t1', commentData())
+    const upVote = new Vote(
+        'v1',
+        commentData({
+            userId: 'u2',
+            text: undefined,
+            voteId: 't1',
+            voteType: VOTE_TYPE_TEXT_PLUS,
+        })
+    )
+
+    it('writes the current text of an edited comment', () => {
+        const current = commentData({ text: 'edited' })
+        expect(getLatestTextVote(comment, current)?.voteData).toEqual(current)
+    })
+
+    it.each<[string, Partial<VoteData>]>([
+        ['deleted', { status: VOTE_STATUS_DELETED }],
+        ['hidden', { status: 'hidden' as VoteData['status'] }],
+        ['moved to another talk', { talkId: 's2' }],
+    ])('removes a comment since then %s', (_, change) => {
+        expect(
+            getLatestTextVote(comment, commentData(change))?.isActive()
+        ).toBe(false)
+    })
+
+    it('counts an up-vote only while its comment is there', () => {
+        expect(getLatestTextVote(upVote, commentData())).toBe(upVote)
+        expect(
+            getLatestTextVote(
+                upVote,
+                commentData({ status: VOTE_STATUS_DELETED })
+            )
+        ).toBeUndefined()
+    })
+
+    it('changes nothing for a comment that is gone', () => {
+        expect(getLatestTextVote(comment, undefined)).toBeUndefined()
+        expect(getLatestTextVote(upVote, undefined)).toBeUndefined()
     })
 })
