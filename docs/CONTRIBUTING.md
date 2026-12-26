@@ -25,10 +25,11 @@ _To learn React, check out the [React documentation](https://reactjs.org/)._
 
 ### Setup and run test
 
-1. Create a `.env.test.local` based on the `.env` file and set `REACT_APP_EMULATORS` to `true`.
-2. `npm run cy:start` start the build with test env
-3. `npm run cy:open` open cypress
-4. Run the test within the Cypress console
+1. Create a `.env.test.local` based on the `.env` file and set `VITE_EMULATORS` to `true`. The emulators run with its `VITE_PROJECT_ID`: the functions only count the votes of that project.
+2. `npm ci && npm run build` in `functions`: the emulator runs the last build
+3. `npm run cy:start` start the build with test env
+4. `npm run cy:open` open cypress
+5. Run the test within the Cypress console
 
 ## Bundle size
 
