@@ -34,32 +34,31 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 .set({ owner: 'owner', members: ['owner'] })
         })
 
-        const apply = (inviterId: string) =>
+        const apply = () =>
             applyInvites(
                 'invite',
                 { type: InvitationType.ProjectInvitationType, id: 'event' },
-                'guest',
-                inviterId
+                'guest'
             )
-        const addInvite = () =>
-            db.doc('invites/invite').set({ status: 'emailSent' })
+        const addInvite = (originUserId: string, status = 'emailSent') =>
+            db.doc('invites/invite').set({ status, originUserId })
         const members = async () =>
             (await db.doc('projects/event').get()).data()?.members
         const invite = async () => (await db.doc('invites/invite').get()).data()
 
         it('adds the guest and completes the invite', async () => {
-            await addInvite()
+            await addInvite('owner')
 
-            await apply('owner')
+            await apply()
 
             expect(await members()).toEqual(['owner', 'guest'])
             expect(await invite()).toMatchObject({ status: 'completed' })
         })
 
         it('adds nobody when the author is not in the event', async () => {
-            await addInvite()
+            await addInvite('formerMember')
 
-            await apply('formerMember')
+            await apply()
 
             expect(await members()).toEqual(['owner'])
             expect(await invite()).toMatchObject({
@@ -68,10 +67,39 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
             })
         })
 
-        it('adds nobody from an invite cancelled meanwhile', async () => {
-            await expect(apply('owner')).rejects.toThrow('NOT_FOUND')
-
+        it('adds nobody from an invite cancelled or completed meanwhile', async () => {
+            await apply()
             expect(await members()).toEqual(['owner'])
+
+            await addInvite('owner', 'completed')
+            await apply()
+            expect(await members()).toEqual(['owner'])
+        })
+
+        it('completes several invites to the same event at once', async () => {
+            const guests = ['g1', 'g2', 'g3', 'g4', 'g5']
+            await Promise.all(
+                guests.map((guest) =>
+                    db
+                        .doc(`invites/${guest}`)
+                        .set({ status: 'emailSent', originUserId: 'owner' })
+                )
+            )
+
+            await Promise.all(
+                guests.map((guest) =>
+                    applyInvites(
+                        guest,
+                        {
+                            type: InvitationType.ProjectInvitationType,
+                            id: 'event',
+                        },
+                        guest
+                    )
+                )
+            )
+
+            expect((await members()).sort()).toEqual([...guests, 'owner'])
         })
     }
 )

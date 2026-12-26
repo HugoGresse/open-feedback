@@ -19,6 +19,15 @@ import send from '../../email/send'
 
 const test = firebaseFunctionsTest()
 
+// Both documents at once: the mocked reads do not tell which one they get
+const pendingInviteAndItsProject = {
+    data: () => ({
+        status: 'emailSent',
+        originUserId: 'inviter',
+        owner: 'inviter',
+    }),
+}
+
 describe('userInviteCreated', () => {
     const invite = {
         id: '001',
@@ -119,16 +128,10 @@ describe('userInviteCreated', () => {
             email: invite.destinationUserInfo,
             emailVerified: true,
         })
+        get.mockResolvedValue(pendingInviteAndItsProject)
         get.mockResolvedValueOnce([
-            {
-                id: invite.id,
-                data: () => ({
-                    projectId: 'projectId1',
-                    originUserId: 'inviter',
-                }),
-            },
+            { id: invite.id, data: () => ({ projectId: 'projectId1' }) },
         ])
-        get.mockResolvedValueOnce({ data: () => ({ owner: 'inviter' }) })
         vi.mocked(send).mockResolvedValue(new Response())
 
         const snapshot = makeDocumentSnapshot2(invite, `invites/${invite.id}`)
@@ -240,22 +243,21 @@ describe('checkPendingInviteAndProcessThem', () => {
     it('check pending invites and assert process', async () => {
         const { get, update } = getFirestoreMocksAndInit()
 
-        const originUserId = 'inviter'
         const snapshot = {
-            data: () => ({ projectId: '12', originUserId }),
+            data: () => ({ projectId: '12' }),
         }
         const snapshot2 = {
-            data: () => ({ projectId: '33', originUserId }),
+            data: () => ({ projectId: '33' }),
         }
-        get.mockResolvedValue({ data: () => ({ owner: originUserId }) })
+        get.mockResolvedValue(pendingInviteAndItsProject)
         get.mockResolvedValueOnce([snapshot, snapshot2])
 
         await checkPendingInviteAndProcessThem(user)
 
         expect(
             get,
-            'invites has been queried, then the project of each'
-        ).toHaveBeenCalledTimes(3)
+            'invites has been queried, then each invite and its project'
+        ).toHaveBeenCalledTimes(5)
         expect(
             update,
             'projects and invites has been updated once each for each invite'

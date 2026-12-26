@@ -11,8 +11,7 @@ export const deleteInvites = async (
         .where(targetField, '==', targetId)
         .get()
     const writer = db.bulkWriter()
-    invites.forEach((invite) => {
-        void writer.delete(invite.ref)
-    })
-    await writer.close()
+    // close() never rejects: only each delete tells that it failed.
+    const deletions = invites.docs.map((invite) => writer.delete(invite.ref))
+    await Promise.all([...deletions, writer.close()])
 }

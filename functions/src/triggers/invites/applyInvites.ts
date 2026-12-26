@@ -10,13 +10,13 @@ export const INVITER_ERROR =
 
 /**
  * Adds the user to the target of the invite and completes the invite, or marks
- * it as errored when its author has no longer the right to invite to it.
+ * it as errored when its author has no longer the right to invite to it. An
+ * invite cancelled or completed meanwhile is left as it is.
  */
 export const applyInvites = async (
     invitationId: string,
     target: InviteTarget,
-    invitedUserId: string,
-    inviterId: unknown
+    invitedUserId: string
 ) => {
     const targetUpdate = formatUpdate(target.type, invitedUserId, target.role)
     const db = admin.firestore()
@@ -24,23 +24,27 @@ export const applyInvites = async (
     const inviteRef = db.collection('invites').doc(invitationId)
 
     try {
-        // One transaction: a user is never added by an invite cancelled
-        // meanwhile.
-        const isApplied = await db.runTransaction(async (transaction) => {
-            const targetDoc = await transaction.get(targetRef)
-            if (!canInvite(target.type, targetDoc.data(), inviterId)) {
-                return false
+        await db.runTransaction(async (transaction) => {
+            const invite = (await transaction.get(inviteRef)).data()
+            if (invite?.status !== 'emailSent') {
+                return
             }
-            transaction.update(targetRef, targetUpdate)
+            const targetDoc = await transaction.get(targetRef)
+            const isAllowed = canInvite(
+                target.type,
+                targetDoc.data(),
+                invite.originUserId
+            )
+            if (isAllowed) {
+                transaction.update(targetRef, targetUpdate)
+            }
             transaction.update(inviteRef, {
                 updatedAt: serverTimestamp(),
-                status: 'completed',
+                ...(isAllowed
+                    ? { status: 'completed' }
+                    : { status: 'error', error: INVITER_ERROR }),
             })
-            return true
         })
-        if (!isApplied) {
-            await markInviteAsErrored(invitationId, INVITER_ERROR)
-        }
     } catch (error) {
         console.log(error)
         await markInviteAsErrored(invitationId, JSON.stringify(error))

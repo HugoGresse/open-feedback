@@ -34,7 +34,6 @@ vi.mock('firebase-tools', () => ({
         firestore: {
             delete: async (path: string) => {
                 fake.firestoreDeletes.push(path)
-                expect(fake.deleteInvite).not.toHaveBeenCalled()
             },
         },
     },
@@ -50,13 +49,14 @@ vi.mock('firebase-admin', () => ({
                 }),
             }),
             where: (field: string, _operator: string, value: string) => ({
-                get: async () =>
-                    Object.entries(name === 'invites' ? fake.invites : {})
+                get: async () => ({
+                    docs: Object.entries(name === 'invites' ? fake.invites : {})
                         .filter(
                             ([, projectId]) =>
                                 field === 'projectId' && projectId === value
                         )
                         .map(([id]) => ({ ref: `${name}/${id}` })),
+                }),
             }),
         }),
         bulkWriter: () => ({
@@ -77,8 +77,8 @@ beforeEach(() => {
     fake.existingDocs = []
     fake.storagePrefixes = []
     fake.firestoreDeletes = []
-    fake.invites = {}
-    fake.deleteInvite.mockReset()
+    fake.invites = { i1: 'p1', i2: 'other', i3: 'p1' }
+    fake.deleteInvite.mockReset().mockResolvedValue(undefined)
     fake.getProject.mockReset().mockImplementation(async (id: string) => {
         if (!fake.project) {
             throw new HttpsError('not-found', 'Project has not been found.')
@@ -113,8 +113,6 @@ describe('deleteProject', () => {
     })
 
     it('deletes the invites of the event, not the ones of another', async () => {
-        fake.invites = { i1: 'p1', i2: 'other', i3: 'p1' }
-
         await callDelete({ projectId: 'p1' })
 
         expect(fake.deleteInvite.mock.calls).toEqual([
@@ -123,20 +121,13 @@ describe('deleteProject', () => {
         ])
     })
 
-    it('still succeeds when the invites cannot be deleted', async () => {
-        const logError = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined)
-        fake.invites = { i1: 'p1' }
-        fake.deleteInvite.mockImplementation(() => {
-            throw new Error('firestore down')
-        })
+    it('keeps the event when an invite cannot be deleted', async () => {
+        fake.deleteInvite.mockRejectedValueOnce(new Error('firestore down'))
 
-        await expect(callDelete({ projectId: 'p1' })).resolves.toBe(
-            'Delete successful'
+        await expect(callDelete({ projectId: 'p1' })).rejects.toThrow(
+            'firestore down'
         )
-        expect(fake.firestoreDeletes).toEqual(['/projects/p1'])
-        expect(logError).toHaveBeenCalled()
+        expect(fake.firestoreDeletes).toEqual([])
     })
 
     it('keeps the legacy folder of an organization with the same id', async () => {

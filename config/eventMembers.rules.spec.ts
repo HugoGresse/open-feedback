@@ -1,9 +1,6 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import {
     assertFails,
     assertSucceeds,
-    initializeTestEnvironment,
     type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
 import {
@@ -16,21 +13,15 @@ import {
     updateDoc,
 } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
-
-type TokenOptions = NonNullable<
-    Parameters<RulesTestEnvironment['authenticatedContext']>[1]
->
+import {
+    anonymousToken,
+    createRulesTestEnv,
+    emailToken,
+    phoneToken,
+    type TokenOptions,
+} from './rulesTestUtils'
 
 let testEnv: RulesTestEnvironment
-
-const emailToken = (email_verified: boolean): TokenOptions => ({
-    email_verified,
-    firebase: { sign_in_provider: 'password' },
-})
-const phoneToken: TokenOptions = { firebase: { sign_in_provider: 'phone' } }
-const anonymousToken: TokenOptions = {
-    firebase: { sign_in_provider: 'anonymous' },
-}
 
 const as = (uid: string, token = emailToken(true)) =>
     testEnv.authenticatedContext(uid, token).firestore()
@@ -45,16 +36,7 @@ const newEvent = (fields: Record<string, unknown> = {}) => ({
 
 describe('Event owner and members rules', () => {
     beforeAll(async () => {
-        testEnv = await initializeTestEnvironment({
-            // Its own: the other rules specs clear their database meanwhile
-            projectId: 'demo-event-members-rules',
-            firestore: {
-                rules: fs.readFileSync(
-                    path.join(__dirname, 'firestore.rules'),
-                    'utf8'
-                ),
-            },
-        })
+        testEnv = await createRulesTestEnv('demo-event-members-rules')
     })
     afterAll(() => testEnv.cleanup())
     beforeEach(() => testEnv.clearFirestore())
@@ -233,9 +215,12 @@ describe('Event owner and members rules', () => {
             await assertSucceeds(remove('alice', undefined, 'personal'))
         })
 
-        test('the owner needs a verified email or a phone', async () => {
-            await assertFails(remove('alice', emailToken(false)))
-            await assertSucceeds(remove('alice', phoneToken))
-        })
+        test.each(['alice', 'orgAdmin'])(
+            '%s needs a verified email or a phone',
+            async (uid) => {
+                await assertFails(remove(uid, emailToken(false)))
+                await assertSucceeds(remove(uid, phoneToken))
+            }
+        )
     })
 })

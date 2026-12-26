@@ -84,14 +84,17 @@ export const getFirestoreMocksAndInit = () => {
     const runTransaction = async (
         callback: (transaction: Transaction) => Promise<unknown>
     ) => {
-        const writes: Promise<unknown>[] = []
+        const writes: (() => Promise<unknown>)[] = []
         const result = await callback({
             get: (ref) => ref.get(),
             update: (ref, data) => {
-                writes.push(ref.update(data))
+                writes.push(() => ref.update(data))
             },
         })
-        await Promise.all(writes)
+        // On commit, and none after one that fails
+        for (const write of writes) {
+            await write()
+        }
         return result
     }
 

@@ -700,7 +700,13 @@ describe('Firestore rules', () => {
             const createOrganization = app
                 .collection('organizations')
                 .doc('NewOrg')
-                .set({ name: 'NewOrg', ownerUserId: UID_OWNER })
+                .set({
+                    name: 'NewOrg',
+                    ownerUserId: UID_OWNER,
+                    adminUserIds: [UID_ADMIN],
+                    editorUserIds: [UID_ADMIN],
+                    viewerUserIds: [UID_ADMIN],
+                })
             await assertFails(createOrganization)
         })
 

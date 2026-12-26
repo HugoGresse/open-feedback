@@ -20,9 +20,13 @@ describe('applyInvites', () => {
     })
     const completed = { status: 'completed', updatedAt: serverTimestamp() }
 
-    const mockTarget = (data: Record<string, unknown> | undefined) => {
+    type Data = Record<string, unknown> | undefined
+    const pendingInvite = { status: 'emailSent', originUserId: INVITER_ID }
+    const mockDocs = (target: Data, invite: Data = pendingInvite) => {
         const mocks = getFirestoreMocksAndInit()
-        mocks.get.mockResolvedValue({ data: () => data })
+        mocks.get
+            .mockResolvedValueOnce({ data: () => invite })
+            .mockResolvedValueOnce({ data: () => target })
         return mocks
     }
 
@@ -34,10 +38,11 @@ describe('applyInvites', () => {
         ['owner', { owner: INVITER_ID }],
         ['member', { owner: 'someone', members: ['someone', INVITER_ID] }],
     ])('applies the invite of an event %s', async (_, project) => {
-        const { update, doc } = mockTarget(project)
+        const { collection, update, doc } = mockDocs(project)
 
-        await applyInvites(INVITE_ID, projectTarget, USER_ID, INVITER_ID)
+        await applyInvites(INVITE_ID, projectTarget, USER_ID)
 
+        expect(collection.mock.calls).toEqual([['projects'], ['invites']])
         expect(doc).toHaveBeenCalledWith(projectTarget.id)
         expect(doc).toHaveBeenCalledWith(INVITE_ID)
         expect(update.mock.calls).toEqual([
@@ -53,15 +58,16 @@ describe('applyInvites', () => {
     ])(
         'applies the %s invite of an organization admin',
         async (role, fields) => {
-            const { update, doc } = mockTarget({ adminUserIds: [INVITER_ID] })
+            const { collection, update, doc } = mockDocs({
+                adminUserIds: [INVITER_ID],
+            })
 
-            await applyInvites(
-                INVITE_ID,
-                organizationTarget(role),
-                USER_ID,
-                INVITER_ID
-            )
+            await applyInvites(INVITE_ID, organizationTarget(role), USER_ID)
 
+            expect(collection.mock.calls).toEqual([
+                ['organizations'],
+                ['invites'],
+            ])
             expect(doc).toHaveBeenCalledWith('orgId1')
             expect(update.mock.calls).toEqual([
                 [
@@ -100,9 +106,12 @@ describe('applyInvites', () => {
         ],
         ['a missing target', projectTarget, undefined, INVITER_ID],
     ])('marks as errored %s', async (_, target, data, inviterId) => {
-        const { update } = mockTarget(data)
+        const { update } = mockDocs(data, {
+            ...pendingInvite,
+            originUserId: inviterId,
+        })
 
-        await applyInvites(INVITE_ID, target, USER_ID, inviterId)
+        await applyInvites(INVITE_ID, target, USER_ID)
 
         expect(update.mock.calls).toEqual([
             [
@@ -116,16 +125,34 @@ describe('applyInvites', () => {
     })
 
     it('marks the invite as errored when the update fails', async () => {
-        const { update } = mockTarget({ owner: INVITER_ID })
+        const { update } = mockDocs({ owner: INVITER_ID })
         update.mockRejectedValueOnce('projects update rejected!')
 
-        await applyInvites(INVITE_ID, projectTarget, USER_ID, INVITER_ID)
+        await applyInvites(INVITE_ID, projectTarget, USER_ID)
 
-        expect(update).toHaveBeenLastCalledWith({
-            updatedAt: serverTimestamp(),
-            status: 'error',
-            error: '"projects update rejected!"',
-        })
+        expect(update.mock.calls.slice(1)).toEqual([
+            [
+                {
+                    updatedAt: serverTimestamp(),
+                    status: 'error',
+                    error: '"projects update rejected!"',
+                },
+            ],
+        ])
+    })
+
+    it.each([
+        ['cancelled', undefined],
+        ['completed', { ...pendingInvite, status: 'completed' }],
+        ['errored', { ...pendingInvite, status: 'error' }],
+    ])('leaves as it is an invite already %s', async (_, invite) => {
+        const { get, update } = getFirestoreMocksAndInit()
+        get.mockResolvedValueOnce({ data: () => invite })
+        get.mockResolvedValueOnce({ data: () => ({ owner: INVITER_ID }) })
+
+        await applyInvites(INVITE_ID, projectTarget, USER_ID)
+
+        expect(update).not.toHaveBeenCalled()
     })
 
     it.each([
@@ -133,15 +160,10 @@ describe('applyInvites', () => {
         ['NOT A ROLE', 'Unknown role to process organization invite'],
         [undefined, 'Missing role for invite'],
     ])('never applies the organization role %s', async (role, message) => {
-        const { update } = mockTarget({ adminUserIds: [INVITER_ID] })
+        const { update } = mockDocs({ adminUserIds: [INVITER_ID] })
 
         await expect(
-            applyInvites(
-                INVITE_ID,
-                organizationTarget(role),
-                USER_ID,
-                INVITER_ID
-            )
+            applyInvites(INVITE_ID, organizationTarget(role), USER_ID)
         ).rejects.toThrow(message)
         expect(update).not.toHaveBeenCalled()
     })

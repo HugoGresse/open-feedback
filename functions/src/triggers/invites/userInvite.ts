@@ -15,9 +15,9 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore'
 // deprecated functions.config()):
 // > firebase functions:shell
 // - for event/project
-// > userInviteCreated({projectId: "", projectName: "", originUserName: "", destinationUserInfo: ""})
+// > userInviteCreated({projectId: "", projectName: "", originUserId: "", originUserName: "", destinationUserInfo: ""})
 // - for organization
-// > userInviteCreated({organizationId: "", organizationName: "", originUserName: "", destinationUserInfo: ""})
+// > userInviteCreated({organizationId: "", organizationName: "", role: "Viewer", originUserId: "", originUserName: "", destinationUserInfo: ""})
 export const userInviteCreated = onDocumentCreated(
     '/invites/{inviteId}',
     async (event) => {
@@ -118,16 +118,10 @@ export const checkPendingInviteAndProcessThem = async (
 
     const promises: Promise<unknown>[] = []
     querySnapshot.forEach((snapshot) => {
-        const invite = snapshot.data()
-        const target = getInviteTarget(invite)
+        const target = getInviteTarget(snapshot.data())
         promises.push(
             target
-                ? applyInvites(
-                      snapshot.id,
-                      target,
-                      user.uid,
-                      invite.originUserId
-                  )
+                ? applyInvites(snapshot.id, target, user.uid)
                 : markInviteAsErrored(snapshot.id, INVALID_TARGET_ERROR)
         )
     })

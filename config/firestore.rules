@@ -41,7 +41,8 @@ service cloud.firestore {
             // editing it needs the verification.
             allow create: if authenticated() && !isAnonymous() && isOnlyMember(request.resource.data) && (!("organizationId" in request.resource.data) || isAnOrgEditor(getOrganization(request.resource.data.organizationId)));
             allow update: if authenticated() && (isAdmin(resource.data) || isAnOrgEditor(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount()) && givesNoAccess();
-            // Same as the deleteProject function: not by a simple member.
+            // The app deletes through the deleteProject function, which also
+            // lets the organization editors do it.
             allow delete: if authenticated() && (resource.data.owner == request.auth.uid || isAnOrgAdmin(getOrganization(resource.data.organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
 
             function isOnlyMember(data) { return data.owner == request.auth.uid && data.members == [request.auth.uid]; }

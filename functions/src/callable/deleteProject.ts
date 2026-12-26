@@ -41,13 +41,12 @@ export const deleteProject = onCall(
             `User ${uid} has requested to delete projectId ${projectId} (${project.name}) and was granted`
         )
 
-        // Storage first: if it fails, the event is still there and the
-        // deletion can be retried (once the Firestore doc is gone, nothing
-        // points to the files anymore).
+        // Storage and invites first: if it fails, the event is still there and
+        // the deletion can be retried (once the Firestore doc is gone, nothing
+        // points to them anymore).
         await deleteProjectStorage(project.id)
+        await deleteInvites('projectId', project.id)
         await deleteProjectFirestore(project.id)
-        // Last: no invite can be added once the event is gone.
-        await deleteProjectInvites(project.id)
         return 'Delete successful'
     }
 )
@@ -76,16 +75,6 @@ const deleteProjectFirestore = async (projectId: string) => {
         .then(() => {
             console.log(`Firestore deleted for project ${projectId}`)
         })
-}
-
-// The event is already gone, so the deletion cannot be retried: a failed
-// cleanup is logged, the deletion still succeeded.
-const deleteProjectInvites = async (projectId: string) => {
-    try {
-        await deleteInvites('projectId', projectId)
-    } catch (error) {
-        console.error(`Invites not deleted for project ${projectId}`, error)
-    }
 }
 
 const assertProjectDeletionGranted = async (project: Project, uid: string) => {
