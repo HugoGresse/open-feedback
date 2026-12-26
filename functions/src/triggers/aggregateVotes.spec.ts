@@ -4,6 +4,7 @@ import {
     normalizeVoteTimestamps,
     Vote,
     VOTE_STATUS_DELETED,
+    VOTE_STATUS_HIDDEN,
     VOTE_STATUS_ACTIVE,
     VOTE_TYPE_TEXT_PLUS,
     type VoteData,
@@ -19,11 +20,16 @@ vi.mock('./writeTalkComments', () => ({
     writeTalkComments: vi.fn(() => Promise.resolve()),
 }))
 
-// Without get: counting a vote needs no read
 const getMockedFirestore = () =>
     ({
         collection: vi.fn(() => ({
             doc: vi.fn(() => ({
+                path: 'projects/p1',
+                get: async () => ({
+                    data: () => ({
+                        voteItems: [{ id: 'vi1', type: 'boolean' }],
+                    }),
+                }),
                 collection: vi.fn(() => ({
                     doc: vi.fn(() => ({
                         set: (data: Record<string, unknown>) => {
@@ -434,6 +440,21 @@ describe('getVoteUpdates', () => {
                 { status: VOTE_STATUS_DELETED }
             )
         ).toEqual([])
+    })
+
+    it('ignores a vote that was not counted, before nor after', () => {
+        expect(
+            update(
+                { status: VOTE_STATUS_HIDDEN },
+                { status: VOTE_STATUS_DELETED }
+            )
+        ).toEqual([])
+    })
+
+    it('removes a hidden vote', () => {
+        expect(update({}, { status: VOTE_STATUS_HIDDEN })).toEqual([
+            voteData({ status: VOTE_STATUS_DELETED }),
+        ])
     })
 
     it('aggregates the edit of an active text vote', () => {

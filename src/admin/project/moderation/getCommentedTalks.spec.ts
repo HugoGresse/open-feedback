@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Talk } from '../../../core/models'
-import { getCommentedTalks } from './getCommentedTalks'
+import { getCommentedTalks, getTalkComments } from './getCommentedTalks'
 import type { ModerationTextVote } from './moderationActionTypes'
 
 test('keeps the talks with at least one comment, each once', () => {
@@ -15,4 +15,14 @@ test('keeps the talks with at least one comment, each once', () => {
             deletedTalk: [{ voteId: 'v2' } as ModerationTextVote],
         }).map((talk) => talk.id)
     ).toEqual(['commented'])
+})
+
+test('reads a talk id that is the name of an object property', () => {
+    const talk = { id: 'constructor', title: 'Constructors' } as Talk
+    expect(getCommentedTalks([talk], {})).toEqual([])
+    expect(getTalkComments({}, talk.id)).toEqual([])
+
+    const comments = [{ voteId: 'v1' } as ModerationTextVote]
+    expect(getCommentedTalks([talk], { constructor: comments })).toEqual([talk])
+    expect(getTalkComments({ constructor: comments }, talk.id)).toBe(comments)
 })

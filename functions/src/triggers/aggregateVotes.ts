@@ -3,13 +3,16 @@ import {
     hasSameTarget,
     normalizeVoteTimestamps,
     Vote,
+    VOTE_STATUS_ACTIVE,
     VOTE_STATUS_DELETED,
 } from './models/vote'
+import { keepHidden } from './keepHidden'
 import {
     onDocumentCreated,
     onDocumentUpdated,
 } from 'firebase-functions/v2/firestore'
 import { PUBLIC_VOTES_COLLECTION } from './models/talkComments'
+import { readVoteItemType, VOTE_ITEM_TYPE_BOOLEAN } from './voteItemTypes'
 import { writeTalkComments } from './writeTalkComments'
 
 export const aggregateVotesCreate = onDocumentCreated(
@@ -19,63 +22,71 @@ export const aggregateVotesCreate = onDocumentCreated(
         if (!snapshot) {
             return
         }
+        const vote = new Vote(snapshot.id, normalizeVoteTimestamps(snapshot))
+        if (!vote.isActive()) {
+            return
+        }
         return incrementVoteAggregate(
             admin.firestore(),
             event.params.projectId,
-            new Vote(snapshot.id, normalizeVoteTimestamps(snapshot))
+            vote
         )
     }
 )
 
 export const aggregateVotesUpdate = onDocumentUpdated(
     '/projects/{projectId}/userVotes/{voteId}',
-    (event) => {
+    async (event) => {
         const change = event.data
         if (!change) {
             return
         }
         const firestoreDb = admin.firestore()
         const { projectId } = event.params
-        // Applied one after the other, both may change the same talk
-        return getVoteUpdates(
-            new Vote(change.before.id, normalizeVoteTimestamps(change.before)),
-            new Vote(change.after.id, normalizeVoteTimestamps(change.after))
-        ).reduce<Promise<unknown>>(
-            (previous, vote) =>
-                previous.then(() =>
-                    incrementVoteAggregate(firestoreDb, projectId, vote)
-                ),
-            Promise.resolve()
+        const after = new Vote(
+            change.after.id,
+            normalizeVoteTimestamps(change.after)
         )
+        const updates = getVoteUpdates(
+            new Vote(change.before.id, normalizeVoteTimestamps(change.before)),
+            after
+        )
+        // Applied one after the other, both may change the same talk
+        for (const vote of updates) {
+            await incrementVoteAggregate(firestoreDb, projectId, vote)
+        }
+        await keepHidden(firestoreDb, change.after.ref, after)
     }
 )
 
 /**
  * The votes to aggregate for an update of a user vote, from its state before
- * and after. Every client write changes the document (updatedAt), so an
- * update that changes neither the status nor what the vote targets is not
- * counted again, and a vote moved to another talk, item or text vote is
- * removed from its previous one.
+ * and after: only what it adds to the results, or removes from them. A vote
+ * moved to another talk, item or text vote is removed from its previous one.
  */
 export const getVoteUpdates = (before: Vote, after: Vote): Vote[] => {
-    if (!hasSameTarget(before.voteData, after.voteData)) {
-        const removedVote = new Vote(before.id, {
-            ...before.voteData,
-            status: VOTE_STATUS_DELETED,
-        })
-        return [
-            ...(before.isActive() ? [removedVote] : []),
-            ...(after.isActive() ? [after] : []),
-        ]
+    if (
+        before.isActive() &&
+        after.isActive() &&
+        hasSameTarget(before.voteData, after.voteData)
+    ) {
+        // Every client write changes the document (updatedAt), only the edit
+        // of a comment changes the results
+        return after.isComment() ? [after] : []
     }
-    if (before.voteData.status !== after.voteData.status) {
-        return [after]
-    }
-    // Same status: only the edit of an active text vote changes the results
-    if (after.isActive() && after.isTextVoteItem() && !after.isTextPlusVote()) {
-        return [after]
-    }
-    return []
+    // Removing a comment twice changes nothing, unlike a count. One hidden, then
+    // edited by its author, may still be in the results.
+    const isRemoved =
+        before.isActive() ||
+        (before.isComment() && before.voteData.status === VOTE_STATUS_ACTIVE)
+    const removedVote = new Vote(before.id, {
+        ...before.voteData,
+        status: VOTE_STATUS_DELETED,
+    })
+    return [
+        ...(isRemoved ? [removedVote] : []),
+        ...(after.isActive() ? [after] : []),
+    ]
 }
 
 /** `projectId` is the event the vote is stored in, not the one it names. */
@@ -99,14 +110,32 @@ export const incrementVoteAggregate = async (
                 vote
             )
         }
-        return await firestoreDb
-            .collection('projects')
-            .doc(projectId)
+        const projectRef = firestoreDb.collection('projects').doc(projectId)
+        const talkRef = projectRef
             .collection(PUBLIC_VOTES_COLLECTION)
             .doc(String(talkId))
-            .set(vote.getVoteItemIncrementAggregation(), { merge: true })
+        if (!(await isCounted(projectRef, talkRef, vote))) {
+            return
+        }
+        return await talkRef.set(vote.getVoteItemIncrementAggregation(), {
+            merge: true,
+        })
     } catch (err) {
         console.error('Error aggregating a vote', err)
         return err
     }
+}
+
+const isCounted = async (
+    projectRef: FirebaseFirestore.DocumentReference,
+    talkRef: FirebaseFirestore.DocumentReference,
+    vote: Vote
+): Promise<boolean> => {
+    const { voteItemId } = vote.voteData
+    const type = await readVoteItemType(projectRef, voteItemId)
+    if (type) {
+        return type === VOTE_ITEM_TYPE_BOOLEAN
+    }
+    // The event no longer has this vote item: only its count, if any, changes
+    return typeof (await talkRef.get()).data()?.[voteItemId] === 'number'
 }

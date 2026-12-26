@@ -12,6 +12,7 @@ import {
     type SelectProjectAction,
 } from '../core/projectActionTypes'
 import { VOTE_STATUS_ACTIVE, VOTE_STATUS_HIDDEN } from '../../../core/contants'
+import { getTalkComments } from './getCommentedTalks'
 
 export interface AdminModerationState {
     data: {
@@ -58,8 +59,9 @@ export const adminModerationReducer = (
                     ...state.data,
                     textVotes: {
                         ...state.data.textVotes,
-                        [payload.talkId]: (
-                            state.data.textVotes[payload.talkId] ?? []
+                        [payload.talkId]: getTalkComments(
+                            state.data.textVotes,
+                            payload.talkId
                         ).map((vote) =>
                             vote.voteId === payload.voteId
                                 ? { ...vote, status: VOTE_STATUS_HIDDEN }
@@ -77,8 +79,9 @@ export const adminModerationReducer = (
                     ...state.data,
                     textVotes: {
                         ...state.data.textVotes,
-                        [payload.talkId]: (
-                            state.data.textVotes[payload.talkId] ?? []
+                        [payload.talkId]: getTalkComments(
+                            state.data.textVotes,
+                            payload.talkId
                         ).map((vote) =>
                             vote.voteId === payload.voteId
                                 ? { ...vote, status: VOTE_STATUS_ACTIVE }

@@ -14,16 +14,14 @@ import {
     updateDoc,
     where,
 } from 'firebase/firestore'
+import { groupBy } from 'es-toolkit'
 import { getSelectedProjectIdSelector } from '../core/projectSelectors'
 import { VOTE_STATUS_ACTIVE, VOTE_STATUS_HIDDEN } from '../../../core/contants'
 import { addNotification } from '../../notification/notifcationActions'
 import type { AppThunk } from '../../../store'
 import type { AggregatedTextVote, Vote } from '../../../core/models'
 import { fetchProjectTalkVotes } from '../votes/talkVotes'
-import type {
-    ModerationTextVote,
-    ModerationTextVotes,
-} from './moderationActionTypes'
+import type { ModerationTextVote } from './moderationActionTypes'
 
 /**
  * We first get all "active" votes from the aggregation and a second action get the hidden ones. This
@@ -39,10 +37,9 @@ export const getTextUserVotes =
         }
 
         return fetchProjectTalkVotes(projectId)
-            .then((talkVotes) => {
-                const talksWithComments: ModerationTextVotes = {}
-                Object.entries(talkVotes).forEach(([talkId, talk]) => {
-                    const comments = Object.values(talk)
+            .then((talkVotes) =>
+                Object.entries(talkVotes).flatMap(([talkId, talk]) =>
+                    Object.values(talk)
                         .filter(
                             (
                                 voteItemsVotes
@@ -68,15 +65,9 @@ export const getTextUserVotes =
                                         }) as ModerationTextVote
                                 )
                         )
-
-                    if (comments.length > 0) {
-                        talksWithComments[talkId] = comments
-                    }
-                })
-
-                return talksWithComments
-            })
-            .then((talksWithActiveComments) => {
+                )
+            )
+            .then((activeComments) => {
                 return getDocs(
                     query(
                         collection(
@@ -90,23 +81,21 @@ export const getTextUserVotes =
                     )
                 )
                     .then((snapshot) => {
-                        let vote: Vote
-                        snapshot.forEach((doc) => {
-                            vote = doc.data() as Vote
-                            if (!talksWithActiveComments[vote.talkId]) {
-                                talksWithActiveComments[vote.talkId] = []
-                            }
-
-                            // Firestore boundary: Vote timestamps are read back as Timestamp
-                            talksWithActiveComments[vote.talkId].push({
-                                voteId: doc.id,
-                                ...vote,
-                            } as unknown as ModerationTextVote)
-                        })
+                        const hiddenComments = snapshot.docs.map(
+                            (doc) =>
+                                // Firestore boundary: Vote timestamps are read back as Timestamp
+                                ({
+                                    voteId: doc.id,
+                                    ...(doc.data() as Vote),
+                                }) as unknown as ModerationTextVote
+                        )
 
                         dispatch({
                             type: GET_TEXT_VOTES_SUCCESS,
-                            payload: talksWithActiveComments,
+                            payload: groupBy(
+                                [...activeComments, ...hiddenComments],
+                                (comment) => comment.talkId
+                            ),
                         })
                     })
                     .catch((err: unknown) => {

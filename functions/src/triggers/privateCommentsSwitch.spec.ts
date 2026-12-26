@@ -41,10 +41,15 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         })
         afterAll(() => deleteApp(app))
 
+        const voteItems = [
+            { id: 'bool', type: 'boolean' },
+            { id: 'text', type: 'text' },
+            { id: 'other.text', type: 'text' },
+        ]
         const project = () => db.collection('projects').doc('event')
         const setPrivate = (privateComments: boolean) =>
-            project().set({ privateComments }, { merge: true })
-        const removeSetting = () => project().set({ name: 'no setting' })
+            project().set({ voteItems, privateComments }, { merge: true })
+        const removeSetting = () => project().set({ voteItems })
         const read = async (collection: string, talkId = 'talk') =>
             (await project().collection(collection).doc(talkId).get()).data()
         const readPublic = (talkId?: string) => read('sessionVotes', talkId)

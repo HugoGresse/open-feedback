@@ -1,5 +1,8 @@
 import { FieldValue } from 'firebase-admin/firestore'
-import type { AggregatedVote } from './models/AggregatedVote'
+import {
+    type AggregatedVote,
+    getAggregatedTextVotes,
+} from './models/AggregatedVote'
 import {
     getComments,
     getTextVoteItemIds,
@@ -13,6 +16,7 @@ import {
     normalizeVoteTimestamps,
     type Vote,
 } from './models/vote'
+import { getVoteItemTypes, VOTE_ITEM_TYPE_TEXT } from './voteItemTypes'
 
 // The attempts wait about 30 s in all: a vote function has 60 s
 const TRANSACTION_OPTIONS = { maxAttempts: 8 }
@@ -51,7 +55,8 @@ export const writeTalkComments = (
         if (!project.exists) {
             return
         }
-        const { privateComments } = project.data() ?? {}
+        const projectData = project.data()
+        const privateComments = projectData?.privateComments
         const isPrivate = Boolean(privateComments)
         const [target, source] = isPrivate
             ? [privateRef, publicRef]
@@ -96,6 +101,7 @@ export const writeTalkComments = (
 
         const change =
             vote &&
+            isCommentChange(vote, getVoteItemTypes(projectData), targetVotes) &&
             getLatestTextVote(
                 vote,
                 comment?.exists ? normalizeVoteTimestamps(comment) : undefined
@@ -104,4 +110,21 @@ export const writeTalkComments = (
             transaction.set(target, change, { merge: true })
         }
     }, TRANSACTION_OPTIONS)
+}
+
+/**
+ * Whether a text vote is about a text item of the event, or else a comment
+ * already in the results: one of an item deleted since can still be hidden.
+ */
+const isCommentChange = (
+    vote: Vote,
+    voteItemTypes: Map<string, string>,
+    votes: AggregatedVote | undefined
+): boolean => {
+    const { voteItemId } = vote.voteData
+    if (voteItemTypes.get(voteItemId) === VOTE_ITEM_TYPE_TEXT) {
+        return true
+    }
+    const comments = getAggregatedTextVotes(votes, voteItemId) ?? {}
+    return Object.hasOwn(comments, vote.getCommentId() ?? '')
 }

@@ -9,7 +9,11 @@ import TextField from '@mui/material/TextField'
 import Button from '@mui/material/Button'
 import { TalkVoteTextResult } from './TalkVoteTextResult.tsx'
 import { Trans, useTranslation } from 'react-i18next'
-import { VOTE_STATUS_HIDDEN, VOTE_TYPE_TEXT_PLUS } from '../../../core/contants'
+import {
+    COMMENT_MAX_LENGTH,
+    VOTE_STATUS_HIDDEN,
+    VOTE_TYPE_TEXT_PLUS,
+} from '../../../core/contants'
 import { HEX_COLORS } from '../../../constants/colors'
 import Typography from '@mui/material/Typography'
 import { arePrivateCommentsSelector } from '../../project/projectSelectors'
@@ -156,6 +160,9 @@ export const TalkVoteText = ({
                     placeholder={t('comment.placeholder')}
                     onChange={onTextChange}
                     value={data.comment}
+                    slotProps={{
+                        htmlInput: { maxLength: COMMENT_MAX_LENGTH },
+                    }}
                 />
             </Paper>
             {arePrivateComments && (

@@ -5,6 +5,7 @@ import { aggregateVotesCreate, aggregateVotesUpdate } from './aggregateVotes'
 import {
     VOTE_STATUS_ACTIVE,
     VOTE_STATUS_DELETED,
+    VOTE_STATUS_HIDDEN,
     VOTE_TYPE_TEXT_PLUS,
     type VoteData,
 } from './models/vote'
@@ -25,7 +26,14 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
 
         beforeEach(async () => {
             await db.recursiveDelete(db.collection('projects'))
-            await db.doc('projects/event').set({ name: 'Event' })
+            await db.doc('projects/event').set({
+                name: 'Event',
+                voteItems: [
+                    { id: 'fun', type: 'boolean' },
+                    { id: 'comment', type: 'text' },
+                    { id: 'part', type: 'title' },
+                ],
+            })
             await db.doc('projects/other').set({ name: 'Other' })
         })
 
@@ -88,6 +96,239 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 comment: { c1: { text: 'Edited', plus: 2 } },
             })
             expect(await results('other')).toBeUndefined()
+        })
+
+        const comment = { voteItemId: 'comment', text: 'Hello' }
+        const upVote = {
+            voteItemId: 'comment',
+            voteType: VOTE_TYPE_TEXT_PLUS,
+            voteId: 'c1',
+        } as const
+        const seedResults = (votes: Record<string, unknown>) =>
+            db.doc('projects/event/sessionVotes/talk').set(votes)
+
+        describe('a vote only changes the results by what it counts for', () => {
+            const VOTE: Partial<VoteData> = {}
+            const DELETED: Partial<VoteData> = { status: VOTE_STATUS_DELETED }
+            const HIDDEN: Partial<VoteData> = { status: VOTE_STATUS_HIDDEN }
+
+            it.each([
+                ['deleted', [DELETED], undefined],
+                ['deleted, then cast', [DELETED, VOTE], 1],
+                ['hidden, then deleted', [HIDDEN, DELETED], undefined],
+                ['cast, hidden, cast again', [VOTE, HIDDEN, VOTE], 1],
+                ['cast, hidden, deleted', [VOTE, HIDDEN, DELETED], 0],
+                ['cast, deleted, hidden', [VOTE, DELETED, HIDDEN], 0],
+                ['cast twice', [VOTE, VOTE], 1],
+            ])('%s', async (_, [first, ...next], count) => {
+                await create('v1', first)
+                for (const state of next) {
+                    await update('v1', state)
+                }
+                expect((await results('event'))?.fun).toBe(count)
+            })
+
+            it('up-votes included', async () => {
+                await create('c1', comment)
+                await create('u1', { ...upVote, status: VOTE_STATUS_DELETED })
+                await create('u2', upVote)
+                await update('u2', { ...upVote, status: VOTE_STATUS_HIDDEN })
+                await update('u2', upVote)
+
+                expect((await results('event'))?.comment.c1.plus).toBe(2)
+            })
+        })
+
+        describe('a vote of the wrong kind changes nothing', () => {
+            it('on a text item', async () => {
+                await create('c1', comment)
+                await create('v1', { voteItemId: 'comment' })
+                await update('v1', {
+                    voteItemId: 'comment',
+                    status: VOTE_STATUS_DELETED,
+                })
+
+                expect(await results('event')).toMatchObject({
+                    comment: { c1: { text: 'Hello', plus: 1 } },
+                })
+            })
+
+            it('on a boolean item', async () => {
+                await create('v1', {})
+                await create('v2', { text: 'Hello' })
+                await create('u1', {
+                    voteType: VOTE_TYPE_TEXT_PLUS,
+                    voteId: 'v2',
+                })
+                await update('v2', {
+                    text: 'Hello',
+                    status: VOTE_STATUS_DELETED,
+                })
+
+                expect(await results('event')).toEqual({ fun: 1 })
+            })
+
+            it.each([{}, { text: 'Hello' }])(
+                'on an item that takes no votes: %j',
+                async (vote) => {
+                    await create('v1', { voteItemId: 'part', ...vote })
+                    expect(await results('event')).toBeUndefined()
+                }
+            )
+
+            it('and a vote that changes kind leaves the results', async () => {
+                await create('v1', {})
+                await update('v1', { text: 'Hello' })
+                expect(await results('event')).toEqual({ fun: 0 })
+                await update('v1', {})
+                expect(await results('event')).toEqual({ fun: 1 })
+
+                await create('c1', comment)
+                await update('c1', { voteItemId: 'comment', text: '' })
+                expect(await results('event')).toEqual({
+                    fun: 1,
+                    comment: { c1: {} },
+                })
+            })
+        })
+
+        describe('a vote item deleted since', () => {
+            it('ignores the first votes', async () => {
+                await create('v1', { voteItemId: 'gone' })
+                await create('c1', { voteItemId: 'gone', text: 'Hello' })
+                expect(await results('event')).toBeUndefined()
+            })
+
+            it('keeps its count right', async () => {
+                await seedResults({ gone: 4 })
+                await create('v1', { voteItemId: 'gone' })
+                await create('v2', { voteItemId: 'gone' })
+                await update('v1', {
+                    voteItemId: 'gone',
+                    status: VOTE_STATUS_DELETED,
+                })
+                expect(await results('event')).toEqual({ gone: 5 })
+            })
+
+            it('lets the moderation hide and show a comment', async () => {
+                const gone = { voteItemId: 'gone', text: 'Hello' }
+                await seedResults({ gone: { c1: { text: 'Hello', plus: 1 } } })
+                await save('c1', gone)
+
+                await update('c1', { ...gone, status: VOTE_STATUS_HIDDEN })
+                expect(await results('event')).toEqual({ gone: { c1: {} } })
+                await update('c1', gone)
+                expect(await results('event')).toMatchObject({
+                    gone: { c1: { text: 'Hello' } },
+                })
+            })
+        })
+
+        describe('a comment hidden by the moderation', () => {
+            const at = (minutes: number) =>
+                Timestamp.fromMillis(1_700_000_000_000 + minutes * 60_000)
+            const hidden: Partial<VoteData> = {
+                ...comment,
+                status: VOTE_STATUS_HIDDEN,
+                hiddenAt: at(1),
+            }
+            const status = async () =>
+                (await voteRef('c1').get()).data()?.status
+
+            beforeEach(async () => {
+                await create('c1', comment)
+                await update('c1', hidden)
+            })
+
+            it('stays hidden when its author edits it as active', async () => {
+                await update('c1', {
+                    ...hidden,
+                    text: 'Edited',
+                    status: VOTE_STATUS_ACTIVE,
+                })
+
+                expect(await results('event')).toEqual({ comment: { c1: {} } })
+                expect((await voteRef('c1').get()).data()).toMatchObject({
+                    text: 'Edited',
+                    status: VOTE_STATUS_HIDDEN,
+                })
+            })
+
+            it.each([at(2), null])(
+                'comes back when the organizers show it (dated %j)',
+                async (unhiddenAt) => {
+                    await update('c1', {
+                        ...hidden,
+                        status: VOTE_STATUS_ACTIVE,
+                        unhiddenAt,
+                    })
+
+                    expect(await results('event')).toMatchObject({
+                        comment: { c1: { text: 'Hello', plus: 1 } },
+                    })
+                    expect(await status()).toBe(VOTE_STATUS_ACTIVE)
+                }
+            )
+
+            it('can be hidden a second time', async () => {
+                const hiddenTwice: Partial<VoteData> = {
+                    ...hidden,
+                    unhiddenAt: at(2),
+                    hiddenAt: at(3),
+                }
+                await update('c1', {
+                    ...hiddenTwice,
+                    hiddenAt: at(1),
+                    status: VOTE_STATUS_ACTIVE,
+                })
+                await update('c1', hiddenTwice)
+                await update('c1', {
+                    ...hiddenTwice,
+                    status: VOTE_STATUS_ACTIVE,
+                })
+
+                expect(await results('event')).toEqual({ comment: { c1: {} } })
+                expect(await status()).toBe(VOTE_STATUS_HIDDEN)
+            })
+
+            it('can be removed when it was shown before this rule', async () => {
+                const shownAgain: Partial<VoteData> = {
+                    ...hidden,
+                    status: VOTE_STATUS_ACTIVE,
+                }
+                await seedResults({ comment: { c1: { text: 'Hello' } } })
+                await save('c1', shownAgain)
+
+                await update('c1', {
+                    ...shownAgain,
+                    status: VOTE_STATUS_DELETED,
+                })
+                expect(await results('event')).toEqual({ comment: { c1: {} } })
+            })
+
+            it('can be deleted by its author', async () => {
+                await update('c1', { ...hidden, status: VOTE_STATUS_DELETED })
+                expect(await status()).toBe(VOTE_STATUS_DELETED)
+            })
+
+            it('is not hidden again once the organizers showed it', async () => {
+                const before = await voteRef('c1').get()
+                const after = await save('c1', {
+                    ...hidden,
+                    status: VOTE_STATUS_ACTIVE,
+                })
+                await save('c1', {
+                    ...hidden,
+                    status: VOTE_STATUS_ACTIVE,
+                    unhiddenAt: at(2),
+                })
+                await aggregateVotesUpdate.run({
+                    params: { ...params, voteId: 'c1' },
+                    data: { before, after },
+                } as never)
+
+                expect(await status()).toBe(VOTE_STATUS_ACTIVE)
+            })
         })
     }
 )

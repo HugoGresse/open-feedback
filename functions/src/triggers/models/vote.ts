@@ -1,11 +1,16 @@
+import { Timestamp } from 'firebase-admin/firestore'
 import { firestoreIncrement } from '../../helpers/firebaseInit'
 import { type AggregatedVote, getAggregatedTextVotes } from './AggregatedVote'
 import type { VoteItemAggregationChange } from './VoteItemAggregationChange'
 
 export const VOTE_STATUS_ACTIVE = 'active'
 export const VOTE_STATUS_DELETED = 'deleted'
+export const VOTE_STATUS_HIDDEN = 'hidden'
 
-export type VoteStatus = typeof VOTE_STATUS_ACTIVE | typeof VOTE_STATUS_DELETED
+export type VoteStatus =
+    | typeof VOTE_STATUS_ACTIVE
+    | typeof VOTE_STATUS_DELETED
+    | typeof VOTE_STATUS_HIDDEN
 export const VOTE_TYPE_TEXT_PLUS = 'textPlus'
 
 export interface VoteData {
@@ -20,6 +25,9 @@ export interface VoteData {
     voteId?: string // only for textPlus vote
     voteType?: typeof VOTE_TYPE_TEXT_PLUS | undefined
     status: VoteStatus
+    // Written by the moderation only, the rules refuse them to the voters
+    hiddenAt?: unknown
+    unhiddenAt?: unknown
 }
 
 export class Vote {
@@ -51,8 +59,34 @@ export class Vote {
         return this.voteData.voteType === VOTE_TYPE_TEXT_PLUS
     }
 
+    public isComment(): boolean {
+        return this.isTextVoteItem() && !this.isTextPlusVote()
+    }
+
+    /** Whether the vote is part of the results. */
     public isActive(): boolean {
-        return this.voteData.status === VOTE_STATUS_ACTIVE
+        return (
+            this.voteData.status === VOTE_STATUS_ACTIVE &&
+            !this.isHiddenByModeration()
+        )
+    }
+
+    /**
+     * Whether the organizers hid this comment last, whatever its status: the
+     * page of its author, opened before, can still send it as active.
+     */
+    public isHiddenByModeration(): boolean {
+        const { hiddenAt, unhiddenAt } = this.voteData
+        return (
+            this.isComment() &&
+            hiddenAt instanceof Timestamp &&
+            // Null until the server dates it, see normalizeVoteTimestamps
+            unhiddenAt !== null &&
+            !(
+                unhiddenAt instanceof Timestamp &&
+                unhiddenAt.toMillis() >= hiddenAt.toMillis()
+            )
+        )
     }
 
     /** The id of the text vote written, or up-voted, by this text vote. */
@@ -61,14 +95,7 @@ export class Vote {
     }
 
     public getIncrementValue(): number {
-        switch (this.voteData.status) {
-            case VOTE_STATUS_ACTIVE:
-                return 1
-            case VOTE_STATUS_DELETED:
-                return -1
-            default:
-                return 0
-        }
+        return this.isActive() ? 1 : -1
     }
 
     public getVoteItemIncrementAggregation(
@@ -149,12 +176,16 @@ export class Vote {
     }
 }
 
-/** Whether two states of a vote are about the same talk, item and text vote. */
+/**
+ * Whether two states of a vote are of the same kind, about the same talk, item
+ * and text vote.
+ */
 export const hasSameTarget = (a: VoteData, b: VoteData): boolean =>
     a.talkId === b.talkId &&
     a.voteItemId === b.voteItemId &&
     a.voteId === b.voteId &&
-    a.voteType === b.voteType
+    a.voteType === b.voteType &&
+    !!a.text === !!b.text
 
 /**
  * The change a text vote makes now, from the current state of the comment it
@@ -168,7 +199,7 @@ export const getLatestTextVote = (
     if (!comment) {
         return undefined
     }
-    const isActive = comment.status === VOTE_STATUS_ACTIVE && !!comment.text
+    const isActive = new Vote(vote.id, comment).isActive() && !!comment.text
     if (vote.isTextPlusVote()) {
         return isActive ? vote : undefined
     }
