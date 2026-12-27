@@ -8,14 +8,9 @@ export interface ScaleStep {
     /** From 1. */
     value: number
     label: string
-    /** What stands for the label when there is no room for it. */
-    symbol: string
+    /** Only for a pace: negative before the middle. */
+    distanceToMiddle?: number
 }
-
-const getPaceSymbol = (distanceToMiddle: number) =>
-    distanceToMiddle === 0
-        ? '●'
-        : (distanceToMiddle < 0 ? '‹' : '›').repeat(Math.abs(distanceToMiddle))
 
 /**
  * A rating has numbers. A scale which is best in its middle has arrows instead:
@@ -26,8 +21,7 @@ export const getScaleSteps = ({ labels, best }: ScaleSettings): ScaleStep[] => {
     return labels.map((label, index) => ({
         value: index + 1,
         label,
-        symbol:
-            best === 'middle' ? getPaceSymbol(index - middle) : `${index + 1}`,
+        ...(best === 'middle' && { distanceToMiddle: index - middle }),
     }))
 }
 

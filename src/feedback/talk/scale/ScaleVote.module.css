@@ -73,7 +73,6 @@
     min-width: 32px;
     color: var(--of-text-secondary);
     font-size: 18px;
-    letter-spacing: -1px;
     text-align: center;
 }
 .bar {

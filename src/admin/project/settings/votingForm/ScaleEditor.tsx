@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography'
 import langMap from 'langmap'
 import { useTranslation } from 'react-i18next'
 import type { ScaleSettings } from '../../../../../functions/src/helpers/scaleVotes'
+import { ScaleSymbol } from '../../../../feedback/talk/scale/ScaleSymbol.tsx'
 import { getScaleSteps } from '../../../../feedback/talk/scale/scaleSteps'
 import { isComposingKeyEvent } from '../../../../utils/isComposingKeyEvent'
 import { OFInput } from '../../../baseComponents/form/input/OFInput.tsx'
@@ -188,7 +189,7 @@ export const ScaleEditor = ({
                     ref={labelInputs}
                     sx={{ display: 'grid', gap: 0.5, marginTop: 0.5 }}
                 >
-                    {getScaleSteps(scale).map(({ value, label, symbol }) => (
+                    {getScaleSteps(scale).map(({ value, label, ...symbol }) => (
                         <Box
                             key={value}
                             sx={{
@@ -227,7 +228,10 @@ export const ScaleEditor = ({
                                             marginRight: 0,
                                         }}
                                     >
-                                        {symbol}
+                                        <ScaleSymbol
+                                            value={value}
+                                            {...symbol}
+                                        />
                                     </InputAdornment>
                                 }
                                 onChange={({ target }) =>

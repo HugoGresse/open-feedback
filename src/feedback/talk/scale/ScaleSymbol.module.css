@@ -1,0 +1,16 @@
+.symbol {
+    display: block;
+    height: 1em;
+    margin: 0 auto;
+    /* Its edges can fall between two pixels */
+    overflow: visible;
+}
+.symbol path {
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.symbol circle {
+    fill: currentcolor;
+}

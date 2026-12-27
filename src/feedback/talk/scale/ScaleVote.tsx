@@ -12,6 +12,7 @@ import { Text } from '../../../baseComponents/ui/Text.tsx'
 import { classNames } from '../../../utils/classNames'
 import { VoteButtonBackground } from '../components/VoteButtonBackground.tsx'
 import { ScaleOption } from './ScaleOption.tsx'
+import { ScaleSymbol } from './ScaleSymbol.tsx'
 import { getScaleSteps, hasChoice, type ScaleStep } from './scaleSteps'
 import styles from './ScaleVote.module.css'
 import { useScaleSummary } from './useScaleSummary'
@@ -108,11 +109,15 @@ export const ScaleVote = ({
                     >
                         {isList && (
                             <span className={styles.symbol} aria-hidden="true">
-                                {step.symbol}
+                                <ScaleSymbol {...step} />
                             </span>
                         )}
                         <span className={styles.label} aria-hidden="true">
-                            {scale.showLabels ? step.label : step.symbol}
+                            {scale.showLabels ? (
+                                step.label
+                            ) : (
+                                <ScaleSymbol {...step} />
+                            )}
                         </span>
                         {hasResult && (
                             <span className={styles.count}>
