@@ -241,13 +241,13 @@ describe('a comment its author edited since the page was loaded', () => {
     }
     const edited = { ...vote, text: 'Not read', updatedAt: 'then' }
 
-    beforeEach(() => {
+    const mockStoredStatus = (status: string) => {
         update.mockClear()
         vi.mocked(runTransaction).mockImplementation((_, run) =>
             run({
                 get: async () => ({
                     data: () => ({
-                        status: 'hidden',
+                        status,
                         text: 'Not read',
                         updatedAt: 'then',
                     }),
@@ -255,9 +255,10 @@ describe('a comment its author edited since the page was loaded', () => {
                 update,
             } as never)
         )
-    })
+    }
 
     test('is not shown, its new text is listed to be read', async () => {
+        mockStoredStatus('hidden')
         expect(await moderate(unhideVote)).toEqual([
             { type: VOTE_EDITED_BY_AUTHOR, payload: edited },
             { type: 'error', i18nkey: 'moderation.editedByAuthor' },
@@ -266,9 +267,17 @@ describe('a comment its author edited since the page was loaded', () => {
     })
 
     test('is hidden, and its new text is listed', async () => {
+        mockStoredStatus('active')
         expect(await moderate(hideVote)).toEqual([
             { type: HIDE_VOTE_SUCCESS, payload: edited },
         ])
         expect(update).toHaveBeenCalledOnce()
+    })
+
+    test('is listed as shown when another organizer showed it', async () => {
+        mockStoredStatus('active')
+        expect(await moderate(unhideVote)).toEqual([
+            { type: UNHIDE_VOTE_SUCCESS, payload: edited },
+        ])
     })
 })

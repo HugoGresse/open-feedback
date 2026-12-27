@@ -525,7 +525,7 @@
         "hideVoteFail": "Failed to hide the vote, ",
         "unhideVoteFail": "Failed to unhide the vote, ",
         "deletedByAuthor": "The author deleted this comment: it was removed from the list.",
-        "editedByAuthor": "The author edited this comment: read its new text before you unhide it.",
+        "editedByAuthor": "The author edited this comment: read its whole new text before you unhide it.",
         "loadError": "The comments could not be loaded",
         "blankTitle": "No comments to moderate",
         "blankDescription": "The comments left by voters will show up here, where you can hide the unwanted ones.",

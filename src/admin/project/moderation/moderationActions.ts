@@ -28,6 +28,7 @@ import { addNotification } from '../../notification/notifcationActions'
 import type { AppThunk } from '../../../store'
 import type { AggregatedTextVote, Vote } from '../../../core/models'
 import { fetchProjectTalkVotes } from '../votes/talkVotes'
+import { type CommentModeration, isCommentShown } from './isCommentShown'
 import type {
     ModerationResultAction,
     ModerationTextVote,
@@ -164,12 +165,13 @@ const saveModeration = async (
             async (transaction): Promise<ModerationResult> => {
                 // Firestore boundary: Vote timestamps are read back as Timestamp
                 const stored = (await transaction.get(voteRef)).data() as
-                    | Pick<ModerationTextVote, 'status' | 'text' | 'updatedAt'>
+                    | (Pick<ModerationTextVote, 'text' | 'updatedAt'> &
+                          CommentModeration)
                     | undefined
                 const vote = {
                     ...listedVote,
                     text: stored?.text,
-                    updatedAt: stored?.updatedAt,
+                    updatedAt: stored?.updatedAt ?? listedVote.updatedAt,
                 }
                 const updatedAt = serverTimestamp()
                 if (stored?.status === VOTE_STATUS_DELETED) {
@@ -181,7 +183,9 @@ const saveModeration = async (
                 if (
                     stored &&
                     success === UNHIDE_VOTE_SUCCESS &&
-                    stored.text !== listedVote.text
+                    stored.text !== listedVote.text &&
+                    // Else another organizer showed it: nothing more is published
+                    !isCommentShown(stored)
                 ) {
                     return { type: VOTE_EDITED_BY_AUTHOR, vote }
                 }
