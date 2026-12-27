@@ -57,7 +57,9 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
     const [changingVote, setChangingVote] = useState<ModerationTextVote | null>(
         null
     )
-    const [isVoteStatusChanging, setVoteStatusChange] = useState(false)
+    const [savingVote, setSavingVote] = useState<ModerationTextVote | null>(
+        null
+    )
 
     const commentedTalks = getCommentedTalks(talks, votesWithTalkId)
     const { items, page, pageCount } = getPage(
@@ -142,23 +144,23 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
             </SimpleDialog>
 
             <SimpleDialog
-                onClose={() => {
-                    setChangingVote(null)
-                    setVoteStatusChange(false)
-                }}
+                onClose={() => setChangingVote(null)}
                 onConfirm={async () => {
                     // The dialog is only open while a vote is selected
-                    if (!changingVote) {
+                    if (!changingVote || changingVote === savingVote) {
                         return
                     }
-                    setVoteStatusChange(true)
+                    setSavingVote(changingVote)
                     if (changingVote.status === VOTE_STATUS_HIDDEN) {
                         await dispatch(unhideVote(changingVote))
                     } else {
                         await dispatch(hideVote(changingVote))
                     }
-                    setChangingVote(null)
-                    setVoteStatusChange(false)
+                    // The dialog may be the one of another vote by now
+                    const clearIfSaved = (vote: ModerationTextVote | null) =>
+                        vote === changingVote ? null : vote
+                    setChangingVote(clearIfSaved)
+                    setSavingVote(clearIfSaved)
                 }}
                 title={t(
                     isChangingVoteHide
@@ -172,7 +174,7 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                 )}
                 cancelText={t('common.cancel')}
                 open={!!changingVote}
-                confirmLoading={isVoteStatusChanging}
+                confirmLoading={!!changingVote && changingVote === savingVote}
             >
                 <TranslatedTypography
                     i18nKey={
