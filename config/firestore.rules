@@ -87,7 +87,9 @@ service cloud.firestore {
                 allow create: if authenticated() && isMyVote(request.resource.data) && isShortText(request.resource.data) && request.resource.data.keys().hasOnly(voteFields());
                 allow update: if authenticated() && (
                     (resource.data.userId == request.auth.uid && isMyVote(request.resource.data) && (isShortText(request.resource.data) || !hasLongerText()) && changedFields().hasOnly(voteFields())) ||
-                    (isAdmin(projectData(projectId)) && changedFields().hasOnly(['status', 'updatedAt', 'hiddenAt', 'unhiddenAt'])));
+                    // The deletion of a vote by its author is final. An update that
+                    // keeps it makes the functions remove the vote from the results again.
+                    (isAdmin(projectData(projectId)) && (resource.data.get('status', null) != 'deleted' || request.resource.data.status == 'deleted') && changedFields().hasOnly(['status', 'updatedAt', 'hiddenAt', 'unhiddenAt'])));
                 allow delete: if authenticated() && (isAdmin(projectData(projectId)) || isAnOrgAdmin(getOrganization(projectData(projectId).organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
 
                 // The vote window is not checked: a vote cast offline can arrive late.

@@ -230,6 +230,8 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         it.each([
             [VOTE_STATUS_DELETED, VOTE_STATUS_HIDDEN],
             [VOTE_STATUS_HIDDEN, VOTE_STATUS_DELETED],
+            // What the moderation page saves for a comment already deleted
+            [VOTE_STATUS_DELETED, VOTE_STATUS_DELETED],
         ] as const)(
             'removes a comment left in the results, from %s to %s',
             async (before, after) => {

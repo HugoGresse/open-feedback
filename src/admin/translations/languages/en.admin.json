@@ -593,6 +593,7 @@
         "unhideDialogConfirm": "Unhide the vote",
         "hideVoteFail": "Failed to hide the vote, ",
         "unhideVoteFail": "Failed to unhide the vote, ",
+        "deletedByAuthor": "The author deleted this comment: it was removed from the list.",
         "loadError": "The comments could not be loaded",
         "blankTitle": "No comments to moderate",
         "blankDescription": "The comments left by voters will show up here, where you can hide the unwanted ones.",
