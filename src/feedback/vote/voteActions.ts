@@ -36,6 +36,7 @@ import {
 } from '../../core/contants'
 import { trackUnvote, trackVote } from '../utils/track'
 import { getVoteId } from './getVoteId'
+import { trackVoteWrite } from './trackVoteWrite'
 import { isVoteAllowed } from './actions/isVoteAllowed'
 import type { TFunction } from 'i18next'
 import type { Vote, VoteItem, VotesMap } from '../../core/models'
@@ -108,43 +109,53 @@ export const voteFor = (
             })
         }
 
+        const endWrite = trackVoteWrite(voteContent, existingVote)
         setDoc(
             doc(fireStoreMainInstance, 'projects', projectId, 'userVotes', id),
             voteContent,
             { merge: true }
         )
             .then(() => {
-                dispatch({
-                    type: ADD_VOTE_SUCCESS,
-                    payload: {
-                        voteId: id,
-                    },
-                })
+                if (endWrite(true).isLastWrite) {
+                    dispatch({
+                        type: ADD_VOTE_SUCCESS,
+                        payload: {
+                            voteId: id,
+                        },
+                    })
+                }
                 trackVote(project.name, projectId, voteItem.type)
             })
             .catch((error: unknown) => {
+                const { isLastWrite, savedVote } = endWrite(false)
+                if (!isLastWrite) {
+                    return
+                }
                 dispatch({
                     type: ADD_VOTE_ERROR,
                     payload: {
                         error: `Unable to save the vote, ${error}`,
                         voteId: voteContent.id,
                         // A re-used vote document stays in the user votes
-                        voteToRestore: existingVote,
+                        voteToRestore: savedVote,
                     },
                 })
 
                 if (isHidden) {
                     return
                 }
-                dispatch({
-                    type: INCREMENT_VOTE_LOCALLY,
-                    payload:
-                        existingVote?.text &&
-                        existingVote.status === VOTE_STATUS_ACTIVE
-                            ? // A failed edit puts the previous text back
-                              { vote: existingVote, amount: 1 }
-                            : { vote: voteContent, amount: -1 },
-                })
+                if (savedVote?.status !== VOTE_STATUS_ACTIVE) {
+                    dispatch({
+                        type: INCREMENT_VOTE_LOCALLY,
+                        payload: { vote: voteContent, amount: -1 },
+                    })
+                } else if (savedVote.text) {
+                    // A failed edit puts the previous text back
+                    dispatch({
+                        type: INCREMENT_VOTE_LOCALLY,
+                        payload: { vote: savedVote, amount: 1 },
+                    })
+                }
             })
     }
 }
@@ -154,11 +165,14 @@ export const removeVote = (
     translate: TFunction
 ): AppThunk => {
     return (dispatch, getState) => {
-        // The store entry, voteToDelete may be an older copy (the comment
-        // field keeps the vote loaded before an edit)
-        const previousVote = getCurrentUserVotesSelector(getState())[
-            voteToDelete.id
-        ]
+        // The store entry, voteToDelete may be an older copy
+        const previousVote: Vote | undefined = getCurrentUserVotesSelector(
+            getState()
+        )[voteToDelete.id]
+        if (!previousVote) {
+            // It failed to save: nothing to delete
+            return
+        }
         if (previousVote.pending) {
             // biome-ignore lint/suspicious/noConsole: intentional log
             console.info(
@@ -186,6 +200,10 @@ export const removeVote = (
             },
         })
 
+        const endWrite = trackVoteWrite(
+            { ...previousVote, status: VOTE_STATUS_DELETED },
+            previousVote
+        )
         setDoc(
             doc(
                 fireStoreMainInstance,
@@ -201,25 +219,37 @@ export const removeVote = (
             { merge: true }
         )
             .then(() => {
-                dispatch({
-                    type: REMOVE_VOTE_SUCCESS,
-                    payload: voteToDelete,
-                })
+                if (endWrite(true).isLastWrite) {
+                    dispatch({
+                        type: REMOVE_VOTE_SUCCESS,
+                        payload: voteToDelete,
+                    })
+                }
                 trackUnvote(project.name, project.id)
             })
             .catch((error: unknown) => {
+                const { isLastWrite, savedVote } = endWrite(false)
+                if (!isLastWrite) {
+                    return
+                }
                 dispatch({
                     type: ADD_VOTE_ERROR,
                     payload: {
                         error: `Unable to save the vote, ${error}`,
-                        voteToRestore: previousVote,
+                        voteId: voteToDelete.id,
+                        voteToRestore: savedVote,
                     },
                 })
+
+                // A comment hidden by the moderation is not in the results
+                if (savedVote?.status !== VOTE_STATUS_ACTIVE) {
+                    return
+                }
 
                 dispatch({
                     type: INCREMENT_VOTE_LOCALLY,
                     payload: {
-                        vote: previousVote,
+                        vote: savedVote,
                         amount: 1,
                     },
                 })

@@ -20,6 +20,7 @@ import {
 } from '../voteActionTypes'
 import { INCREMENT_VOTE_LOCALLY } from '../../project/projectActionTypes'
 import { getVoteId } from '../getVoteId'
+import { trackVoteWrite } from '../trackVoteWrite'
 import type { TFunction } from 'i18next'
 import type { Vote, VoteItem } from '../../../core/models'
 import type { AppThunk } from '../../../store'
@@ -96,30 +97,40 @@ export const upVoteOnTextVoteItemVote =
             },
         })
 
+        const endWrite = trackVoteWrite(voteContent, existingVote)
         setDoc(
             doc(fireStoreMainInstance, 'projects', projectId, 'userVotes', id),
             voteContent,
             { merge: true }
         )
             .then(() => {
-                dispatch({
-                    type: ADD_VOTE_SUCCESS,
-                    payload: {
-                        voteId: id,
-                    },
-                })
+                if (endWrite(true).isLastWrite) {
+                    dispatch({
+                        type: ADD_VOTE_SUCCESS,
+                        payload: {
+                            voteId: id,
+                        },
+                    })
+                }
                 trackVote(project.name, projectId, voteItem.type)
             })
             .catch((error: unknown) => {
+                const { isLastWrite, savedVote } = endWrite(false)
+                if (!isLastWrite) {
+                    return
+                }
                 dispatch({
                     type: ADD_VOTE_ERROR,
                     payload: {
                         error: `Unable to save the vote, ${error}`,
                         voteId: voteContent.id,
                         // A re-used up-vote document stays in the user votes
-                        voteToRestore: existingVote,
+                        voteToRestore: savedVote,
                     },
                 })
+                if (savedVote?.status === VOTE_STATUS_ACTIVE) {
+                    return
+                }
                 dispatch({
                     type: INCREMENT_VOTE_LOCALLY,
                     payload: {
@@ -176,6 +187,10 @@ export const removeUpVoteOnTextVoteItemVote =
             },
         })
 
+        const endWrite = trackVoteWrite(
+            { ...previousVote, status: VOTE_STATUS_DELETED },
+            previousVote
+        )
         setDoc(
             doc(
                 fireStoreMainInstance,
@@ -191,20 +206,31 @@ export const removeUpVoteOnTextVoteItemVote =
             { merge: true }
         )
             .then(() => {
-                dispatch({
-                    type: REMOVE_VOTE_SUCCESS,
-                    payload: voteToDelete,
-                })
+                if (endWrite(true).isLastWrite) {
+                    dispatch({
+                        type: REMOVE_VOTE_SUCCESS,
+                        payload: voteToDelete,
+                    })
+                }
                 trackUnvote(project.name, project.id)
             })
             .catch((error: unknown) => {
+                const { isLastWrite, savedVote } = endWrite(false)
+                if (!isLastWrite) {
+                    return
+                }
                 dispatch({
                     type: ADD_VOTE_ERROR,
                     payload: {
                         error: `Unable to save the vote, ${error}`,
-                        voteToRestore: previousVote,
+                        voteId: voteToDelete.id,
+                        voteToRestore: savedVote,
                     },
                 })
+
+                if (savedVote?.status !== VOTE_STATUS_ACTIVE) {
+                    return
+                }
 
                 dispatch({
                     type: INCREMENT_VOTE_LOCALLY,

@@ -8,12 +8,9 @@ import {
 import { Text } from '../../../baseComponents/ui/Text.tsx'
 import { GridItem } from '../../layout/Grid.tsx'
 import { TalkVoteTextResult } from './TalkVoteTextResult.tsx'
+import { findTextVote } from './findTextVote.ts'
 import { Trans, useTranslation } from 'react-i18next'
-import {
-    COMMENT_MAX_LENGTH,
-    VOTE_STATUS_HIDDEN,
-    VOTE_TYPE_TEXT_PLUS,
-} from '../../../core/contants'
+import { COMMENT_MAX_LENGTH, VOTE_STATUS_HIDDEN } from '../../../core/contants'
 import { arePrivateCommentsSelector } from '../../project/projectSelectors'
 import { useAppSelector } from '../../../store'
 import type { Vote, VoteItem, VoteStatus } from '../../../core/models'
@@ -56,10 +53,7 @@ export const TalkVoteText = ({
 
     useEffect(() => {
         if (currentUserVotes && (!data.dataLoaded || !data.vote)) {
-            const foundTextVote = currentUserVotes.find(
-                (vote): vote is Vote & { text: string } =>
-                    !!vote.text && vote.voteType !== VOTE_TYPE_TEXT_PLUS
-            )
+            const foundTextVote = findTextVote(currentUserVotes)
             if (foundTextVote) {
                 setData({
                     dataLoaded: true,
@@ -85,8 +79,10 @@ export const TalkVoteText = ({
             status: null,
             vote: null,
         })
-        if (data.vote) {
-            onVoteChange(voteItem, null, data.vote)
+        // data.vote is no longer a user vote when it failed to save
+        const textVote = findTextVote(currentUserVotes, data.vote?.id)
+        if (textVote) {
+            onVoteChange(voteItem, null, textVote)
         }
     }
 
