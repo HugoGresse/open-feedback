@@ -13,8 +13,10 @@ const OWNER_HEADERS = { Authorization: 'Bearer owner' }
 const POLL_INTERVAL_MS = 200
 const AGGREGATION_TIMEOUT_MS = 20_000
 
+const documentUrl = (path: string) =>
+    `http://127.0.0.1:8080/v1/projects/${Cypress.expose('firebaseProjectId')}/databases/(default)/documents/${path}`
 const testProjectUrl = (path = '') =>
-    `http://127.0.0.1:8080/v1/projects/${Cypress.expose('firebaseProjectId')}/databases/(default)/documents/projects/${Cypress.expose('firestoreTestProjectId')}${path}`
+    documentUrl(`projects/${Cypress.expose('firestoreTestProjectId')}${path}`)
 
 /** A Firestore REST API value, only the kinds the aggregated votes hold. */
 interface FirestoreValue {
@@ -24,6 +26,7 @@ interface FirestoreValue {
     booleanValue?: boolean
     timestampValue?: string
     nullValue?: null
+    arrayValue?: { values?: FirestoreValue[] }
     mapValue?: { fields?: Record<string, FirestoreValue> }
 }
 
@@ -211,6 +214,37 @@ const getTalkUserVotes = (talkId: string): Cypress.Chainable<UserVote[]> =>
                 document ? [decodeFields(document.fields) as UserVote] : []
             )
         )
+
+/**
+ * Writes these fields of a user vote as its author would, creating it when it
+ * doesn't exist: the page under test is not told about it.
+ */
+export const saveUserVote = (
+    voteId: string,
+    fields: Record<string, FirestoreValue>
+) =>
+    cy.request({
+        method: 'PATCH',
+        url: `${testProjectUrl(`/userVotes/${voteId}`)}?${Object.keys(fields)
+            .map(
+                (field) =>
+                    `updateMask.fieldPaths=${encodeURIComponent(toFieldPath(field))}`
+            )
+            .join('&')}`,
+        headers: OWNER_HEADERS,
+        body: { fields },
+    })
+
+/** The stored status of a user vote, null when it has none. */
+export const getUserVoteStatus = (
+    voteId: string
+): Cypress.Chainable<string | null> =>
+    cy
+        .request<{ fields?: Record<string, FirestoreValue> }>({
+            url: testProjectUrl(`/userVotes/${voteId}`),
+            headers: OWNER_HEADERS,
+        })
+        .then(({ body }) => body.fields?.status?.stringValue ?? null)
 
 const isActive = (vote: UserVote) => vote.status === 'active'
 
@@ -415,5 +449,36 @@ export const removeVoteSummary = () =>
     cy.request({
         method: 'DELETE',
         url: testProjectUrl('/private/voteSummary'),
+        headers: OWNER_HEADERS,
+    })
+
+const userIds = (ids: string[]): FirestoreValue => ({
+    arrayValue: { values: ids.map((id) => ({ stringValue: id })) },
+})
+
+/** Creates or replaces an organization owned by someone else. */
+export const saveOrganization = (
+    organizationId: string,
+    { editors, viewers }: { editors: string[]; viewers: string[] }
+) =>
+    cy.request({
+        method: 'PATCH',
+        url: documentUrl(`organizations/${organizationId}`),
+        headers: OWNER_HEADERS,
+        body: {
+            fields: {
+                name: { stringValue: 'Moderated organization' },
+                ownerUserId: { stringValue: 'someoneElse' },
+                adminUserIds: userIds(['someoneElse']),
+                editorUserIds: userIds(['someoneElse', ...editors]),
+                viewerUserIds: userIds(['someoneElse', ...viewers]),
+            },
+        },
+    })
+
+export const deleteOrganization = (organizationId: string) =>
+    cy.request({
+        method: 'DELETE',
+        url: documentUrl(`organizations/${organizationId}`),
         headers: OWNER_HEADERS,
     })

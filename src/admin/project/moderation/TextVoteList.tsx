@@ -14,7 +14,7 @@ const Container = styled('div')({
 
 export interface TextVoteListProps {
     textVotes?: ModerationTextVote[]
-    onVoteHideClick: TextVoteItemProps['onVoteHideClick']
+    onVoteHideClick?: TextVoteItemProps['onVoteHideClick']
     onVoteExpandClick: TextVoteItemProps['onVoteExpandClick']
 }
 

@@ -14,11 +14,13 @@ import {
 import { setTalksFilter } from '../../../core/talks/talksActions'
 import { hideVote, unhideVote } from './moderationActions'
 import {
+    canModerateSelector,
     getTextVotesErrorSelector,
     getTextVotesSelector,
     isTextVotesLoadedSelector,
 } from './moderationSelectors'
 import { getSelectedProjectSelector } from '../core/projectSelectors'
+import Alert from '@mui/material/Alert'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import type { ProjectDataLoad } from '../utils/useProjectDataLoad'
@@ -45,6 +47,7 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
     const speakersMap = useAppSelector(getSpeakersListSelector)
     const isVotesLoaded = useAppSelector(isTextVotesLoadedSelector)
     const votesError = useAppSelector(getTextVotesErrorSelector)
+    const canModerate = useAppSelector(canModerateSelector)
     const isPrivate = useAppSelector(
         (state) => !!getSelectedProjectSelector(state)?.privateComments
     )
@@ -57,7 +60,9 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
     const [changingVote, setChangingVote] = useState<ModerationTextVote | null>(
         null
     )
-    const [isVoteStatusChanging, setVoteStatusChange] = useState(false)
+    const [savingVote, setSavingVote] = useState<ModerationTextVote | null>(
+        null
+    )
 
     const commentedTalks = getCommentedTalks(talks, votesWithTalkId)
     const { items, page, pageCount } = getPage(
@@ -107,6 +112,12 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                 <ModerationBlankState hasTalks={allTalks.length > 0} />
             </ListPlaceholder>
 
+            {status === 'filled' && canModerate === false && (
+                <Alert severity="info" sx={{ marginBottom: 2 }}>
+                    {t('moderation.readOnly')}
+                </Alert>
+            )}
+
             {status === 'filled' && (
                 <Grid container component="ul">
                     {items.map((talk) => (
@@ -117,7 +128,9 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                             votes={getTalkComments(votesWithTalkId, talk.id)}
                             onSpeakerClicked={changeFilter}
                             onVoteExpandClick={setSelectedVote}
-                            onVoteHideClick={setChangingVote}
+                            onVoteHideClick={
+                                canModerate ? setChangingVote : undefined
+                            }
                         />
                     ))}
 
@@ -142,23 +155,23 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
             </SimpleDialog>
 
             <SimpleDialog
-                onClose={() => {
-                    setChangingVote(null)
-                    setVoteStatusChange(false)
-                }}
+                onClose={() => setChangingVote(null)}
                 onConfirm={async () => {
                     // The dialog is only open while a vote is selected
-                    if (!changingVote) {
+                    if (!changingVote || changingVote === savingVote) {
                         return
                     }
-                    setVoteStatusChange(true)
+                    setSavingVote(changingVote)
                     if (changingVote.status === VOTE_STATUS_HIDDEN) {
                         await dispatch(unhideVote(changingVote))
                     } else {
                         await dispatch(hideVote(changingVote))
                     }
-                    setChangingVote(null)
-                    setVoteStatusChange(false)
+                    // The dialog may be the one of another vote by now
+                    const clearIfSaved = (vote: ModerationTextVote | null) =>
+                        vote === changingVote ? null : vote
+                    setChangingVote(clearIfSaved)
+                    setSavingVote(clearIfSaved)
                 }}
                 title={t(
                     isChangingVoteHide
@@ -172,7 +185,7 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                 )}
                 cancelText={t('common.cancel')}
                 open={!!changingVote}
-                confirmLoading={isVoteStatusChanging}
+                confirmLoading={!!changingVote && changingVote === savingVote}
             >
                 <TranslatedTypography
                     i18nKey={

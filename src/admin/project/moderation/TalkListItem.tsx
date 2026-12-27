@@ -27,7 +27,7 @@ export interface TalkListItemProps {
     votes: ModerationTextVote[]
     onSpeakerClicked: (speakerName: string) => void
     onVoteExpandClick: TextVoteListProps['onVoteExpandClick']
-    onVoteHideClick: TextVoteListProps['onVoteHideClick']
+    onVoteHideClick?: TextVoteListProps['onVoteHideClick']
 }
 
 export const TalkListItem = ({
