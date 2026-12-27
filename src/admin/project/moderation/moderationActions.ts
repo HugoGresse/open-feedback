@@ -9,6 +9,7 @@ import { fireStoreMainInstance } from '../../../firebase.ts'
 import {
     collection,
     doc,
+    type FirestoreError,
     getDocs,
     query,
     runTransaction,
@@ -140,16 +141,25 @@ const saveModeration = (
         'userVotes',
         voteId
     )
-    return runTransaction(fireStoreMainInstance, async (transaction) => {
-        const vote = await transaction.get(voteRef)
-        if (vote.data()?.status === VOTE_STATUS_DELETED) {
-            return false
-        }
-        transaction.update(voteRef, {
-            ...decision,
-            updatedAt: serverTimestamp(),
+    const save = () =>
+        runTransaction(fireStoreMainInstance, async (transaction) => {
+            const vote = await transaction.get(voteRef)
+            if (vote.data()?.status === VOTE_STATUS_DELETED) {
+                return false
+            }
+            transaction.update(voteRef, {
+                ...decision,
+                updatedAt: serverTimestamp(),
+            })
+            return true
         })
-        return true
+    return save().catch((error: FirestoreError) => {
+        // Deleted between the read and the write: the rules refuse the write
+        // before the transaction runs again. Read it once more.
+        if (error.code === 'permission-denied') {
+            return save()
+        }
+        throw error
     })
 }
 

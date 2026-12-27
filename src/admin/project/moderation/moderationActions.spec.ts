@@ -179,6 +179,18 @@ describe.each([
         expect(update).not.toHaveBeenCalled()
     })
 
+    test('tells a deletion that the rules noticed first', async () => {
+        mockStoredStatus('deleted')
+        vi.mocked(runTransaction).mockRejectedValueOnce(
+            Object.assign(new Error('refused'), { code: 'permission-denied' })
+        )
+
+        expect(await moderate()).toMatchObject([
+            { type: VOTE_DELETED_BY_AUTHOR },
+            { i18nkey: 'moderation.deletedByAuthor' },
+        ])
+    })
+
     test('keeps the comment as it is after a failure', async () => {
         vi.mocked(runTransaction).mockRejectedValue(new Error('offline'))
 
