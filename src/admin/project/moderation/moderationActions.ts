@@ -4,6 +4,7 @@ import {
     HIDE_VOTE_SUCCESS,
     UNHIDE_VOTE_SUCCESS,
     VOTE_DELETED_BY_AUTHOR,
+    VOTE_EDITED_BY_AUTHOR,
 } from './moderationActionTypes'
 import { authProvider, fireStoreMainInstance } from '../../../firebase.ts'
 import {
@@ -27,7 +28,11 @@ import { addNotification } from '../../notification/notifcationActions'
 import type { AppThunk } from '../../../store'
 import type { AggregatedTextVote, Vote } from '../../../core/models'
 import { fetchProjectTalkVotes } from '../votes/talkVotes'
-import type { ModerationTextVote } from './moderationActionTypes'
+import { type CommentModeration, isCommentShown } from './isCommentShown'
+import type {
+    ModerationResultAction,
+    ModerationTextVote,
+} from './moderationActionTypes'
 
 /**
  * We first get all "active" votes from the aggregation and a second action get the hidden ones. This
@@ -123,36 +128,71 @@ export const getTextUserVotes =
             })
     }
 
+interface ModerationDecision {
+    fields: Record<string, unknown>
+    success: typeof HIDE_VOTE_SUCCESS | typeof UNHIDE_VOTE_SUCCESS
+    failI18nKey: string
+}
+
+interface ModerationResult {
+    type: ModerationResultAction['type']
+    /** The listed comment, as its author last wrote it. */
+    vote: ModerationTextVote
+}
+
 /**
- * Saves the decision of the organizers on a comment, unless its author deleted
- * it since the page was loaded: a deletion is final.
+ * Saves the decision of the organizers on a comment, from its current state:
+ * its author may have changed it since the page was loaded.
  *
- * @returns whether it was saved
+ * - A deletion is final.
+ * - A text that the organizers have not read is not shown to the voters.
  */
 const saveModeration = async (
     projectId: string,
-    voteId: string,
-    decision: Record<string, unknown>
-): Promise<boolean> => {
+    listedVote: ModerationTextVote,
+    { fields, success }: ModerationDecision
+): Promise<ModerationResult> => {
     const voteRef = doc(
         fireStoreMainInstance,
         'projects',
         projectId,
         'userVotes',
-        voteId
+        listedVote.voteId
     )
     const save = () =>
-        runTransaction(fireStoreMainInstance, async (transaction) => {
-            const vote = await transaction.get(voteRef)
-            const isDeleted = vote.data()?.status === VOTE_STATUS_DELETED
-            // Written even when deleted: the functions then remove the comment
-            // from the results again, in case they failed to the first time
-            transaction.update(voteRef, {
-                ...(isDeleted ? {} : decision),
-                updatedAt: serverTimestamp(),
-            })
-            return !isDeleted
-        })
+        runTransaction(
+            fireStoreMainInstance,
+            async (transaction): Promise<ModerationResult> => {
+                // Firestore boundary: Vote timestamps are read back as Timestamp
+                const stored = (await transaction.get(voteRef)).data() as
+                    | (Pick<ModerationTextVote, 'text' | 'updatedAt'> &
+                          CommentModeration)
+                    | undefined
+                const vote = {
+                    ...listedVote,
+                    text: stored?.text,
+                    updatedAt: stored?.updatedAt ?? listedVote.updatedAt,
+                }
+                const updatedAt = serverTimestamp()
+                if (stored?.status === VOTE_STATUS_DELETED) {
+                    // Written all the same: the functions then remove the comment
+                    // from the results again, in case they failed to the first time
+                    transaction.update(voteRef, { updatedAt })
+                    return { type: VOTE_DELETED_BY_AUTHOR, vote }
+                }
+                if (
+                    stored &&
+                    success === UNHIDE_VOTE_SUCCESS &&
+                    stored.text !== listedVote.text &&
+                    // Else another organizer showed it: nothing more is published
+                    !isCommentShown(stored)
+                ) {
+                    return { type: VOTE_EDITED_BY_AUTHOR, vote }
+                }
+                transaction.update(voteRef, { ...fields, updatedAt })
+                return { type: success, vote }
+            }
+        )
     // A transaction never ends when the session can't be refreshed: fail here
     await authProvider.currentUser?.getIdToken()
     return save().catch((error: FirestoreError) => {
@@ -165,12 +205,16 @@ const saveModeration = async (
     })
 }
 
+/** Why a decision was not saved, for the organizers. */
+const refusalI18nKeys: Partial<Record<ModerationResult['type'], string>> = {
+    [VOTE_DELETED_BY_AUTHOR]: 'moderation.deletedByAuthor',
+    [VOTE_EDITED_BY_AUTHOR]: 'moderation.editedByAuthor',
+}
+
 const moderateVote =
     (
-        vote: ModerationTextVote,
-        decision: Record<string, unknown>,
-        successType: typeof HIDE_VOTE_SUCCESS | typeof UNHIDE_VOTE_SUCCESS,
-        failI18nKey: string
+        listedVote: ModerationTextVote,
+        decision: ModerationDecision
     ): AppThunk<Promise<void> | undefined> =>
     (dispatch, getState) => {
         const projectId = getSelectedProjectIdSelector(getState())
@@ -179,25 +223,19 @@ const moderateVote =
             return
         }
 
-        return saveModeration(projectId, vote.voteId, decision)
-            .then((isSaved) => {
-                if (isSaved) {
-                    dispatch({ type: successType, payload: vote })
-                    return
+        return saveModeration(projectId, listedVote, decision)
+            .then(({ type, vote }) => {
+                dispatch({ type, payload: vote })
+                const i18nkey = refusalI18nKeys[type]
+                if (i18nkey) {
+                    dispatch(addNotification({ type: 'error', i18nkey }))
                 }
-                dispatch({ type: VOTE_DELETED_BY_AUTHOR, payload: vote })
-                dispatch(
-                    addNotification({
-                        type: 'error',
-                        i18nkey: 'moderation.deletedByAuthor',
-                    })
-                )
             })
             .catch((error: unknown) => {
                 dispatch(
                     addNotification({
                         type: 'error',
-                        i18nkey: failI18nKey,
+                        i18nkey: decision.failI18nKey,
                         message: String(error),
                     })
                 )
@@ -205,17 +243,15 @@ const moderateVote =
     }
 
 export const hideVote = (vote: ModerationTextVote) =>
-    moderateVote(
-        vote,
-        { status: VOTE_STATUS_HIDDEN, hiddenAt: serverTimestamp() },
-        HIDE_VOTE_SUCCESS,
-        'moderation.hideVoteFail'
-    )
+    moderateVote(vote, {
+        fields: { status: VOTE_STATUS_HIDDEN, hiddenAt: serverTimestamp() },
+        success: HIDE_VOTE_SUCCESS,
+        failI18nKey: 'moderation.hideVoteFail',
+    })
 
 export const unhideVote = (vote: ModerationTextVote) =>
-    moderateVote(
-        vote,
-        { status: VOTE_STATUS_ACTIVE, unhiddenAt: serverTimestamp() },
-        UNHIDE_VOTE_SUCCESS,
-        'moderation.unhideVoteFail'
-    )
+    moderateVote(vote, {
+        fields: { status: VOTE_STATUS_ACTIVE, unhiddenAt: serverTimestamp() },
+        success: UNHIDE_VOTE_SUCCESS,
+        failI18nKey: 'moderation.unhideVoteFail',
+    })

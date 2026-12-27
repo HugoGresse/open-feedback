@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { getDocs, runTransaction } from 'firebase/firestore'
+import { getDocs, runTransaction, type Timestamp } from 'firebase/firestore'
 import type { AppDispatch, RootState } from '../../../store'
 import { fetchProjectTalkVotes } from '../votes/talkVotes'
 import {
@@ -8,6 +8,7 @@ import {
     type ModerationTextVote,
     UNHIDE_VOTE_SUCCESS,
     VOTE_DELETED_BY_AUTHOR,
+    VOTE_EDITED_BY_AUTHOR,
 } from './moderationActionTypes'
 import { getTalkComments } from './getCommentedTalks'
 import { getTextUserVotes, hideVote, unhideVote } from './moderationActions'
@@ -137,13 +138,19 @@ describe.each([
         voteId: 'v1',
         talkId: 't1',
         status: listed,
+        text: 'Read',
+        plus: 2,
     } as ModerationTextVote
+    // As its author last wrote it
+    const current = { ...vote, updatedAt: 'then' }
     const update = vi.fn()
 
-    const mockStoredStatus = (status: string) =>
+    const mockStoredVote = (status: string, text = 'Read') =>
         vi.mocked(runTransaction).mockImplementation((_, run) =>
             run({
-                get: async () => ({ data: () => ({ status }) }),
+                get: async () => ({
+                    data: () => ({ status, text, updatedAt: 'then' }),
+                }),
                 update,
             } as never)
         )
@@ -162,9 +169,9 @@ describe.each([
     })
 
     test('saves the decision', async () => {
-        mockStoredStatus(listed)
+        mockStoredVote(listed)
 
-        expect(await moderate()).toEqual([{ type: success, payload: vote }])
+        expect(await moderate()).toEqual([{ type: success, payload: current }])
         expect(update).toHaveBeenCalledExactlyOnceWith(
             'projects/event/userVotes/v1',
             saved
@@ -172,10 +179,10 @@ describe.each([
     })
 
     test('keeps a comment its author deleted so, and tells it', async () => {
-        mockStoredStatus('deleted')
+        mockStoredVote('deleted')
 
         expect(await moderate()).toEqual([
-            { type: VOTE_DELETED_BY_AUTHOR, payload: vote },
+            { type: VOTE_DELETED_BY_AUTHOR, payload: current },
             { type: 'error', i18nkey: 'moderation.deletedByAuthor' },
         ])
         // Only what makes the functions remove it from the results again
@@ -186,7 +193,7 @@ describe.each([
     })
 
     test('tells a deletion that the rules noticed first', async () => {
-        mockStoredStatus('deleted')
+        mockStoredVote('deleted')
         vi.mocked(runTransaction).mockRejectedValueOnce(
             Object.assign(new Error('refused'), { code: 'permission-denied' })
         )
@@ -213,5 +220,75 @@ describe.each([
         expect(await moderate()).toEqual([
             { type: 'error', i18nkey: failKey, message: 'Error: no network' },
         ])
+    })
+})
+
+describe('a comment its author edited since the page was loaded', () => {
+    const vote = {
+        voteId: 'v1',
+        talkId: 't1',
+        text: 'Read',
+    } as ModerationTextVote
+    const update = vi.fn()
+    const moderate = async (action: typeof hideVote) => {
+        const dispatch = vi.fn()
+        await action(vote)(
+            dispatch as unknown as AppDispatch,
+            () => ({}) as RootState,
+            undefined
+        )
+        return dispatch.mock.calls.map(([dispatched]) => dispatched)
+    }
+    const edited = { ...vote, text: 'Not read', updatedAt: 'then' }
+
+    const mockStoredStatus = (status: string, hiddenAt?: Timestamp) => {
+        update.mockClear()
+        vi.mocked(runTransaction).mockImplementation((_, run) =>
+            run({
+                get: async () => ({
+                    data: () => ({
+                        status,
+                        hiddenAt,
+                        text: 'Not read',
+                        updatedAt: 'then',
+                    }),
+                }),
+                update,
+            } as never)
+        )
+    }
+
+    test('is not shown, its new text is listed to be read', async () => {
+        mockStoredStatus('hidden')
+        expect(await moderate(unhideVote)).toEqual([
+            { type: VOTE_EDITED_BY_AUTHOR, payload: edited },
+            { type: 'error', i18nkey: 'moderation.editedByAuthor' },
+        ])
+        expect(update).not.toHaveBeenCalled()
+    })
+
+    test('is hidden, and its new text is listed', async () => {
+        mockStoredStatus('active')
+        expect(await moderate(hideVote)).toEqual([
+            { type: HIDE_VOTE_SUCCESS, payload: edited },
+        ])
+        expect(update).toHaveBeenCalledOnce()
+    })
+
+    test('is listed as shown when another organizer showed it', async () => {
+        mockStoredStatus('active')
+        expect(await moderate(unhideVote)).toEqual([
+            { type: UNHIDE_VOTE_SUCCESS, payload: edited },
+        ])
+        expect(update).toHaveBeenCalledOnce()
+    })
+
+    test('is not shown when only its author stored it as active', async () => {
+        mockStoredStatus('active', { toMillis: () => 1 } as Timestamp)
+        expect(await moderate(unhideVote)).toEqual([
+            { type: VOTE_EDITED_BY_AUTHOR, payload: edited },
+            { type: 'error', i18nkey: 'moderation.editedByAuthor' },
+        ])
+        expect(update).not.toHaveBeenCalled()
     })
 })

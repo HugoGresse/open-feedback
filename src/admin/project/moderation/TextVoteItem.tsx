@@ -21,7 +21,8 @@ const Content = styled('div')({
 export interface TextVoteItemProps {
     vote: ModerationTextVote
     onVoteExpandClick: (vote: ModerationTextVote) => void
-    onVoteHideClick: (vote: ModerationTextVote) => void
+    /** Missing when the user can only read the comments. */
+    onVoteHideClick?: (vote: ModerationTextVote) => void
 }
 
 export const TextVoteItem = ({
@@ -61,19 +62,21 @@ export const TextVoteItem = ({
                     </OFButton>
                 )}
             </Typography>
-            <Box sx={{ textAlign: 'right', marginTop: 1 }}>
-                <OFButton
-                    onClick={() => onVoteHideClick(vote)}
-                    style={{
-                        design: 'text',
-                    }}
-                >
-                    <BlockIcon />
-                    {vote.status === VOTE_STATUS_HIDDEN
-                        ? t('moderation.unhideDialogConfirm')
-                        : t('moderation.hide')}
-                </OFButton>
-            </Box>
+            {onVoteHideClick && (
+                <Box sx={{ textAlign: 'right', marginTop: 1 }}>
+                    <OFButton
+                        onClick={() => onVoteHideClick(vote)}
+                        style={{
+                            design: 'text',
+                        }}
+                    >
+                        <BlockIcon />
+                        {vote.status === VOTE_STATUS_HIDDEN
+                            ? t('moderation.unhideDialogConfirm')
+                            : t('moderation.hide')}
+                    </OFButton>
+                </Box>
+            )}
         </Content>
     )
 }
