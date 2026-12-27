@@ -8,6 +8,10 @@ export type VotesByVoteItem = Record<string, Vote[]>
 
 const getVotes = (state: RootState) => state.votes
 
+/** A vote hidden by the moderation still counts for its user, not a removed one. */
+const isActiveOrHidden = (vote: Vote): boolean =>
+    vote.status === VOTE_STATUS_ACTIVE || vote.status === VOTE_STATUS_HIDDEN
+
 export const getCurrentUserVotesSelector = (state: RootState) =>
     getVotes(state).currentUserVotes
 
@@ -22,6 +26,7 @@ export const getErrorVotesLoadSelector = (state: RootState) =>
 
 //  MEMOIZED SELECTORS HERE
 
+/** With the removed votes: findReusableVote re-uses the document of some. */
 export const getUserVotesByTalkAndVoteItemSelector = createAppSelector(
     getCurrentUserVotesSelector,
     getSelectedTalkIdSelector,
@@ -45,12 +50,7 @@ export const getActiveUserVotesByTalkAndVoteItemSelector = createAppSelector(
     (votes, talkId) => {
         const result: VotesByVoteItem = {}
         Object.values(votes)
-            .filter(
-                (vote) =>
-                    vote.talkId === talkId &&
-                    (vote.status === VOTE_STATUS_ACTIVE ||
-                        vote.status === VOTE_STATUS_HIDDEN)
-            )
+            .filter((vote) => vote.talkId === talkId && isActiveOrHidden(vote))
             .forEach((vote) => {
                 // VOTE_TYPE_TEXT_PLUS may have many vote on one voteItemId, need to manage that
                 if (!result[vote.voteItemId]) {
@@ -62,13 +62,16 @@ export const getActiveUserVotesByTalkAndVoteItemSelector = createAppSelector(
     }
 )
 
+/** The talks the user voted on: a vote of each, without the removed ones. */
 export const getVotesByTalkSelector = createAppSelector(
     getCurrentUserVotesSelector,
     (votes) => {
         const result: Record<string, Vote> = {}
-        Object.values(votes).forEach((vote) => {
-            result[vote.talkId] = vote
-        })
+        Object.values(votes)
+            .filter(isActiveOrHidden)
+            .forEach((vote) => {
+                result[vote.talkId] = vote
+            })
         return result
     }
 )
