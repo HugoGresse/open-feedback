@@ -12,27 +12,33 @@ import { stringGenerator } from '../../utils/generateString'
 const talkId = 'Hv0z6Vqnlk3FsJcx04Hc'
 const textVoteItemId = 'QsaKifIocXRP2IdAzMOW'
 const deletedMessage = 'The author deleted this comment'
+const editedMessage = 'The author edited this comment'
 
 describe('Moderation of the comments', () => {
     const app = new AdminApp()
     let voteId: string
     let comment: string
 
-    const setStatus = (status: 'active' | 'deleted') =>
+    const saveAsAuthor = (fields: Parameters<typeof saveUserVote>[1]) =>
         saveUserVote(voteId, {
-            status: { stringValue: status },
+            ...fields,
             updatedAt: { timestampValue: new Date().toISOString() },
         })
-    const waitForResults = (description: string, isShown: boolean) =>
+    const setStatus = (status: 'active' | 'deleted') =>
+        saveAsAuthor({ status: { stringValue: status } })
+    const waitForResults = (
+        description: string,
+        isShown: boolean,
+        text = comment
+    ) =>
         waitForAggregatedTalkVotes(
             talkId,
             description,
-            (votes) =>
-                !!findTextVote(votes, textVoteItemId, comment) === isShown
+            (votes) => !!findTextVote(votes, textVoteItemId, text) === isShown
         )
 
-    const clickInComment = (button: RegExp) =>
-        cy.contains('main li li', comment).contains('button', button).click()
+    const clickInComment = (button: RegExp, text = comment) =>
+        cy.contains('main li li', text).contains('button', button).click()
     const confirm = (button: string) => {
         cy.contains('[role=dialog] button', button).click()
         cy.get('[role=dialog]').should('not.exist')
@@ -111,5 +117,22 @@ describe('Moderation of the comments', () => {
         cy.contains(deletedMessage)
         cy.contains('main li li', comment).should('not.exist')
         getUserVoteStatus(voteId).should('equal', 'deleted')
+    })
+
+    it('shows a comment edited while hidden only once its new text is read', () => {
+        hide()
+        waitForResults('the comment hidden', false)
+        const listedText = comment
+        comment = `edited ${stringGenerator()}`
+        saveAsAuthor({ text: { stringValue: comment } })
+
+        openHiddenVotes()
+        clickInComment(/^Unhide the vote$/, listedText)
+        confirm('Unhide the vote')
+        cy.contains(editedMessage)
+        getUserVoteStatus(voteId).should('equal', 'hidden')
+
+        unhide()
+        waitForResults('the edited comment shown', true)
     })
 })

@@ -5,6 +5,7 @@ export const GET_TEXT_VOTES_ERROR = 'admin/moderation/getTextVotes/error'
 export const HIDE_VOTE_SUCCESS = 'admin/moderation/hideVoteSuccess'
 export const UNHIDE_VOTE_SUCCESS = 'admin/moderation/unhideVoteSuccess'
 export const VOTE_DELETED_BY_AUTHOR = 'admin/moderation/voteDeletedByAuthor'
+export const VOTE_EDITED_BY_AUTHOR = 'admin/moderation/voteEditedByAuthor'
 
 /**
  * A text vote listed in the moderation page: an active one read from the
@@ -25,9 +26,20 @@ export interface ModerationTextVote {
 /** Text votes keyed by talk id. */
 export type ModerationTextVotes = Record<string, ModerationTextVote[]>
 
+/**
+ * What became of a decision of the organizers on a comment, with the comment as
+ * its author last wrote it.
+ */
+export interface ModerationResultAction {
+    type:
+        | typeof HIDE_VOTE_SUCCESS
+        | typeof UNHIDE_VOTE_SUCCESS
+        | typeof VOTE_DELETED_BY_AUTHOR
+        | typeof VOTE_EDITED_BY_AUTHOR
+    payload: ModerationTextVote
+}
+
 export type ModerationAction =
     | { type: typeof GET_TEXT_VOTES_SUCCESS; payload: ModerationTextVotes }
     | { type: typeof GET_TEXT_VOTES_ERROR; payload: string }
-    | { type: typeof HIDE_VOTE_SUCCESS; payload: ModerationTextVote }
-    | { type: typeof UNHIDE_VOTE_SUCCESS; payload: ModerationTextVote }
-    | { type: typeof VOTE_DELETED_BY_AUTHOR; payload: ModerationTextVote }
+    | ModerationResultAction
