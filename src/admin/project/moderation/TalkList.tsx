@@ -14,11 +14,13 @@ import {
 import { setTalksFilter } from '../../../core/talks/talksActions'
 import { hideVote, unhideVote } from './moderationActions'
 import {
+    canModerateSelector,
     getTextVotesErrorSelector,
     getTextVotesSelector,
     isTextVotesLoadedSelector,
 } from './moderationSelectors'
 import { getSelectedProjectSelector } from '../core/projectSelectors'
+import Alert from '@mui/material/Alert'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import type { ProjectDataLoad } from '../utils/useProjectDataLoad'
@@ -45,6 +47,7 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
     const speakersMap = useAppSelector(getSpeakersListSelector)
     const isVotesLoaded = useAppSelector(isTextVotesLoadedSelector)
     const votesError = useAppSelector(getTextVotesErrorSelector)
+    const canModerate = useAppSelector(canModerateSelector)
     const isPrivate = useAppSelector(
         (state) => !!getSelectedProjectSelector(state)?.privateComments
     )
@@ -109,6 +112,12 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                 <ModerationBlankState hasTalks={allTalks.length > 0} />
             </ListPlaceholder>
 
+            {status === 'filled' && canModerate === false && (
+                <Alert severity="info" sx={{ marginBottom: 2 }}>
+                    {t('moderation.readOnly')}
+                </Alert>
+            )}
+
             {status === 'filled' && (
                 <Grid container component="ul">
                     {items.map((talk) => (
@@ -119,7 +128,9 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                             votes={getTalkComments(votesWithTalkId, talk.id)}
                             onSpeakerClicked={changeFilter}
                             onVoteExpandClick={setSelectedVote}
-                            onVoteHideClick={setChangingVote}
+                            onVoteHideClick={
+                                canModerate ? setChangingVote : undefined
+                            }
                         />
                     ))}
 

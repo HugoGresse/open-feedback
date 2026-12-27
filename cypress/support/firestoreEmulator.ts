@@ -13,8 +13,10 @@ const OWNER_HEADERS = { Authorization: 'Bearer owner' }
 const POLL_INTERVAL_MS = 200
 const AGGREGATION_TIMEOUT_MS = 20_000
 
+const documentUrl = (path: string) =>
+    `http://127.0.0.1:8080/v1/projects/${Cypress.expose('firebaseProjectId')}/databases/(default)/documents/${path}`
 const testProjectUrl = (path = '') =>
-    `http://127.0.0.1:8080/v1/projects/${Cypress.expose('firebaseProjectId')}/databases/(default)/documents/projects/${Cypress.expose('firestoreTestProjectId')}${path}`
+    documentUrl(`projects/${Cypress.expose('firestoreTestProjectId')}${path}`)
 
 /** A Firestore REST API value, only the kinds the aggregated votes hold. */
 interface FirestoreValue {
@@ -24,6 +26,7 @@ interface FirestoreValue {
     booleanValue?: boolean
     timestampValue?: string
     nullValue?: null
+    arrayValue?: { values?: FirestoreValue[] }
     mapValue?: { fields?: Record<string, FirestoreValue> }
 }
 
@@ -333,4 +336,35 @@ export const updateTestProject = (
         ].join('&')}`,
         headers: OWNER_HEADERS,
         body: { fields },
+    })
+
+const userIds = (ids: string[]): FirestoreValue => ({
+    arrayValue: { values: ids.map((id) => ({ stringValue: id })) },
+})
+
+/** Creates or replaces an organization owned by someone else. */
+export const saveOrganization = (
+    organizationId: string,
+    { editors, viewers }: { editors: string[]; viewers: string[] }
+) =>
+    cy.request({
+        method: 'PATCH',
+        url: documentUrl(`organizations/${organizationId}`),
+        headers: OWNER_HEADERS,
+        body: {
+            fields: {
+                name: { stringValue: 'Moderated organization' },
+                ownerUserId: { stringValue: 'someoneElse' },
+                adminUserIds: userIds(['someoneElse']),
+                editorUserIds: userIds(['someoneElse', ...editors]),
+                viewerUserIds: userIds(['someoneElse', ...viewers]),
+            },
+        },
+    })
+
+export const deleteOrganization = (organizationId: string) =>
+    cy.request({
+        method: 'DELETE',
+        url: documentUrl(`organizations/${organizationId}`),
+        headers: OWNER_HEADERS,
     })

@@ -87,11 +87,24 @@ service cloud.firestore {
                 allow create: if authenticated() && isMyVote(request.resource.data) && isShortText(request.resource.data) && request.resource.data.keys().hasOnly(voteFields());
                 allow update: if authenticated() && (
                     (resource.data.userId == request.auth.uid && isMyVote(request.resource.data) && (isShortText(request.resource.data) || !hasLongerText()) && changedFields().hasOnly(voteFields())) ||
-                    // The deletion of a vote by its author is final. An update that
-                    // keeps it makes the functions remove the vote from the results again.
-                    (isAdmin(projectData(projectId)) && (resource.data.get('status', null) != 'deleted' || request.resource.data.status == 'deleted') && changedFields().hasOnly(['status', 'updatedAt', 'hiddenAt', 'unhiddenAt'])));
+                    (canModerate() && isModeration()));
                 allow delete: if authenticated() && (isAdmin(projectData(projectId)) || isAnOrgAdmin(getOrganization(projectData(projectId).organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
 
+                // Same people as canModerateSelector in src/admin/project/moderation/moderationSelectors.ts
+                function canModerate() { return isAdmin(projectData(projectId)) || isAnOrgEditor(getOrganization(projectData(projectId).organizationId)); }
+                // Hides or shows a comment, never a rating or an up-vote. Its deletion
+                // by its author is final: an update that keeps it makes the functions
+                // remove the comment from the results again.
+                function isModeration() {
+                    return changedFields().hasOnly(['status', 'updatedAt', 'hiddenAt', 'unhiddenAt'])
+                        && isDatedNow('updatedAt') && isDatedNow('hiddenAt') && isDatedNow('unhiddenAt')
+                        && isComment(resource.data)
+                        && (resource.data.get('status', null) == 'deleted'
+                            ? request.resource.data.status == 'deleted'
+                            : request.resource.data.status in ['active', 'hidden']);
+                }
+                function isComment(vote) { return isFilledString(vote.get('text', null)) && vote.get('voteType', null) != 'textPlus'; }
+                function isDatedNow(field) { return !(field in changedFields()) || request.resource.data.get(field, null) == request.time; }
                 // The vote window is not checked: a vote cast offline can arrive late.
                 function voteFields() { return ['id', 'projectId', 'talkId', 'voteItemId', 'userId', 'status', 'text', 'voteId', 'voteType', 'createdAt', 'updatedAt']; }
                 function changedFields() { return request.resource.data.diff(resource.data).affectedKeys(); }

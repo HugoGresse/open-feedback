@@ -30,9 +30,9 @@ const asVoter = (uid = 'voter') =>
             firebase: { sign_in_provider: 'anonymous' },
         })
         .firestore()
-const asMember = () =>
+const asOrganizer = (uid: string) =>
     testEnv
-        .authenticatedContext('member', {
+        .authenticatedContext(uid, {
             email_verified: true,
             firebase: { sign_in_provider: 'password' },
         })
@@ -93,6 +93,18 @@ describe('User votes rules', () => {
                 owner: 'owner',
                 members: ['owner', 'member'],
                 voteEndTime: '2020-01-01T00:00:00.000Z',
+                organizationId: 'org',
+            })
+            await setDoc(doc(context.firestore(), 'organizations/org'), {
+                ownerUserId: 'orgOwner',
+                adminUserIds: ['orgOwner', 'orgAdmin'],
+                editorUserIds: ['orgOwner', 'orgAdmin', 'orgEditor'],
+                viewerUserIds: [
+                    'orgOwner',
+                    'orgAdmin',
+                    'orgEditor',
+                    'orgViewer',
+                ],
             })
         })
     })
@@ -241,73 +253,139 @@ describe('User votes rules', () => {
         })
     })
 
-    describe('update by an event member', () => {
-        const update = (fields: VoteFields) =>
-            updateDoc(doc(asMember(), votePath()), fields)
+    describe.each(['owner', 'member', 'orgOwner', 'orgAdmin', 'orgEditor'])(
+        'update by an organizer: %s',
+        (uid) => {
+            const update = (fields: VoteFields) =>
+                updateDoc(doc(asOrganizer(uid), votePath()), fields)
 
-        // The second one was stored before the fields were checked
-        test.each([
-            ['a comment', comment()],
-            ['a malformed comment', comment({ projectId: 'other', plus: 9 })],
-        ])('can hide and show %s', async (_, vote) => {
-            await seedVote(vote)
-            await assertSucceeds(
-                update({
-                    status: 'hidden',
-                    updatedAt: serverTimestamp(),
-                    hiddenAt: serverTimestamp(),
+            // The second one was stored before the fields were checked
+            test.each([
+                ['a comment', comment()],
+                [
+                    'a malformed comment',
+                    comment({ projectId: 'other', plus: 9 }),
+                ],
+            ])('can hide and show %s', async (_, vote) => {
+                await seedVote(vote)
+                await assertSucceeds(
+                    update({
+                        status: 'hidden',
+                        updatedAt: serverTimestamp(),
+                        hiddenAt: serverTimestamp(),
+                    })
+                )
+                await assertSucceeds(
+                    update({
+                        status: 'active',
+                        updatedAt: serverTimestamp(),
+                        unhiddenAt: serverTimestamp(),
+                    })
+                )
+            })
+
+            test.each<[string, VoteFields]>([
+                ['voter', { userId: uid }],
+                ['event', { projectId: 'other' }],
+                ['text', { text: 'Rewritten' }],
+                ['talk', { talkId: 'other' }],
+            ])('cannot change its %s', async (_, fields) => {
+                await seedVote(comment())
+                await assertFails(update(fields))
+            })
+
+            test.each<[string, VoteFields]>([
+                ['hide', { status: 'hidden', hiddenAt: serverTimestamp() }],
+                ['show', { status: 'active', unhiddenAt: serverTimestamp() }],
+            ])('cannot %s a comment its author deleted', async (_, fields) => {
+                await seedVote(
+                    comment({ status: 'deleted', hiddenAt: serverTimestamp() })
+                )
+                await assertFails(
+                    update({ ...fields, updatedAt: serverTimestamp() })
+                )
+            })
+
+            test('can touch a comment its author deleted, only to keep it so', async () => {
+                await seedVote(comment({ status: 'deleted' }))
+                await assertSucceeds(update({ updatedAt: serverTimestamp() }))
+                await assertFails(update({ status: deleteField() }))
+                await assertFails(update({ text: 'Rewritten' }))
+            })
+
+            test.each<[string, VoteFields]>([
+                ['a rating', booleanVote()],
+                ['an up-vote', upVote()],
+            ])('cannot hide %s', async (_, vote) => {
+                await seedVote(vote)
+                await assertFails(
+                    update({ status: 'hidden', hiddenAt: serverTimestamp() })
+                )
+            })
+
+            test.each<[string, VoteFields]>([
+                ['delete it', { status: 'deleted' }],
+                ['give it an unknown status', { status: 'winner' }],
+                [
+                    'hide it from a later date',
+                    {
+                        status: 'hidden',
+                        hiddenAt: Timestamp.fromMillis(4_000_000_000_000),
+                    },
+                ],
+                ['date it with a text', { status: 'hidden', updatedAt: 'x' }],
+            ])('cannot %s', async (_, fields) => {
+                await seedVote(comment())
+                await assertFails(update(fields))
+            })
+
+            test('can hide a comment stored without a status', async () => {
+                const { status: _, ...vote } = comment()
+                await seedVote(vote)
+                await assertSucceeds(
+                    update({ status: 'hidden', hiddenAt: serverTimestamp() })
+                )
+            })
+
+            test('can still remove then cast again their own vote', async () => {
+                await seedVote(booleanVote({ userId: uid }))
+                await assertSucceeds(update({ status: 'deleted' }))
+                await assertSucceeds(update({ status: 'active' }))
+            })
+        }
+    )
+
+    describe('moderation refused', () => {
+        const hide = (uid: string) =>
+            updateDoc(doc(asOrganizer(uid), votePath()), {
+                status: 'hidden',
+                updatedAt: serverTimestamp(),
+                hiddenAt: serverTimestamp(),
+            })
+
+        beforeEach(() => seedVote(comment()))
+
+        test.each(['orgViewer', 'stranger'])('to %s', async (uid) => {
+            await assertFails(hide(uid))
+        })
+
+        test('to the editors of another organization', async () => {
+            await testEnv.withSecurityRulesDisabled(async (context) => {
+                await setDoc(doc(context.firestore(), 'organizations/other'), {
+                    editorUserIds: ['otherEditor'],
                 })
-            )
-            await assertSucceeds(
-                update({
-                    status: 'active',
-                    updatedAt: serverTimestamp(),
-                    unhiddenAt: serverTimestamp(),
+            })
+            await assertFails(hide('otherEditor'))
+        })
+
+        test('to anyone but its members on an event without organization', async () => {
+            await testEnv.withSecurityRulesDisabled(async (context) => {
+                await updateDoc(doc(context.firestore(), `projects/${EVENT}`), {
+                    organizationId: deleteField(),
                 })
-            )
-        })
-
-        test.each<[string, VoteFields]>([
-            ['voter', { userId: 'member' }],
-            ['event', { projectId: 'other' }],
-            ['text', { text: 'Rewritten' }],
-            ['talk', { talkId: 'other' }],
-        ])('cannot change its %s', async (_, fields) => {
-            await seedVote(comment())
-            await assertFails(update(fields))
-        })
-
-        test.each<[string, VoteFields]>([
-            ['hide', { status: 'hidden', hiddenAt: serverTimestamp() }],
-            ['show', { status: 'active', unhiddenAt: serverTimestamp() }],
-        ])('cannot %s a comment its author deleted', async (_, fields) => {
-            await seedVote(
-                comment({ status: 'deleted', hiddenAt: serverTimestamp() })
-            )
-            await assertFails(
-                update({ ...fields, updatedAt: serverTimestamp() })
-            )
-        })
-
-        test('can touch a comment its author deleted, only to keep it so', async () => {
-            await seedVote(comment({ status: 'deleted' }))
-            await assertSucceeds(update({ updatedAt: serverTimestamp() }))
-            await assertFails(update({ status: deleteField() }))
-            await assertFails(update({ text: 'Rewritten' }))
-        })
-
-        test('can hide a comment stored without a status', async () => {
-            const { status: _, ...vote } = comment()
-            await seedVote(vote)
-            await assertSucceeds(
-                update({ status: 'hidden', hiddenAt: serverTimestamp() })
-            )
-        })
-
-        test('can still remove then cast again their own vote', async () => {
-            await seedVote(booleanVote({ userId: 'member' }))
-            await assertSucceeds(update({ status: 'deleted' }))
-            await assertSucceeds(update({ status: 'active' }))
+            })
+            await assertFails(hide('orgEditor'))
+            await assertSucceeds(hide('member'))
         })
     })
 })

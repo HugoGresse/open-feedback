@@ -7,8 +7,8 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }))
 
-test('shows a comment without a date', () => {
-    const html = renderToStaticMarkup(
+const render = (onVoteHideClick?: () => void) =>
+    renderToStaticMarkup(
         createElement(TextVoteItem, {
             vote: {
                 voteId: 'v1',
@@ -17,8 +17,16 @@ test('shows a comment without a date', () => {
                 text: 'Hello',
             },
             onVoteExpandClick: vi.fn(),
-            onVoteHideClick: vi.fn(),
+            onVoteHideClick,
         })
     )
-    expect(html).toContain('Hello')
+
+test('shows a comment without a date', () => {
+    expect(render(vi.fn())).toContain('Hello')
+})
+
+test('has a button to moderate only for who can', () => {
+    expect(render(vi.fn())).toContain('moderation.unhideDialogConfirm')
+    expect(render()).toContain('Hello')
+    expect(render()).not.toContain('button')
 })
