@@ -2,6 +2,18 @@ import './helpers/initFirestore'
 import { db } from './helpers/updates'
 import fs from 'fs'
 
+/** The votes of each choice, like `Bad: 1, OK: 4, Good: 7, N/A: 2` */
+const getScaleVotesAsString = (
+    scale: { labels: string[]; notApplicable?: boolean },
+    votes: { [choice: string]: number }
+) =>
+    [
+        ...scale.labels.map((label, index) => [label, votes[index + 1]]),
+        ...(scale.notApplicable ? [['N/A', votes.na]] : []),
+    ]
+        .map(([label, count]) => `${label}: ${count ?? 0}`)
+        .join(', ')
+
 const exportAllEventVotes = async (projectId: string) => {
     const project = (await db
         .collection('projects')
@@ -59,8 +71,12 @@ const exportAllEventVotes = async (projectId: string) => {
                 [key: string]: string
             }>((acc, key) => {
                 const voteResult = sessionVotes[key]
-                const voteResultAsString =
-                    typeof voteResult === 'object'
+                const voteItem = project.voteItems.find(
+                    (item: { id: string }) => item.id === key
+                )
+                const voteResultAsString = voteItem?.scale
+                    ? getScaleVotesAsString(voteItem.scale, voteResult)
+                    : typeof voteResult === 'object'
                         ? Object.values(voteResult)
                               .filter((v: any) => !!v.text)
                               .map((v: any) => v.text + ' (' + v.plus + ')')
@@ -68,9 +84,7 @@ const exportAllEventVotes = async (projectId: string) => {
                               .replaceAll('\n', ' ')
                         : voteResult
 
-                const voteQuestion = project.voteItems.find(
-                    (item: { id: string; name: string }) => item.id === key
-                ).name
+                const voteQuestion = voteItem?.name
 
                 if (voteQuestion) {
                     acc[voteQuestion] = voteResultAsString

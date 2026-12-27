@@ -1,7 +1,9 @@
+import { isScaleCounts } from '../../../../functions/src/helpers/scaleVotes'
 import { fetchTalkVotes } from '../votes/talkVotes'
 
 // A sessionVotes document maps each vote item id to either a counter
-// (boolean/chip vote items) or a map of text votes keyed by vote id.
+// (boolean/chip vote items), a map of text votes keyed by vote id, or the counts
+// of a scale keyed by step.
 // Deleted text votes stay in the map as empty objects.
 export type SessionVotes = Record<string, number | Record<string, unknown>>
 
@@ -13,6 +15,7 @@ export interface TalkVoteCounts {
 const isActiveTextVote = (value: unknown): boolean =>
     !!value && typeof value === 'object' && 'text' in value
 
+/** Without the votes on scales, which say nothing of how liked a talk is. */
 export const countTalkVotesAndComments = (
     sessionVotes?: SessionVotes | null
 ): TalkVoteCounts => {
@@ -33,8 +36,16 @@ export const countTalkVotesAndComments = (
     return counts
 }
 
+const countScaleVotes = (sessionVotes?: SessionVotes | null): number =>
+    Object.values(sessionVotes ?? {})
+        .filter(isScaleCounts)
+        .flatMap((counts) => Object.values(counts))
+        .reduce((total, count) => total + Math.max(count, 0), 0)
+
+/** Every vote of a talk, scales included. */
 export const countTalkVotes = (sessionVotes?: SessionVotes | null): number =>
-    countTalkVotesAndComments(sessionVotes).votes
+    countTalkVotesAndComments(sessionVotes).votes +
+    countScaleVotes(sessionVotes)
 
 // null means the vote count could not be read: ask rather than delete.
 export const shouldConfirmTalkRemoval = (voteCount: number | null): boolean =>

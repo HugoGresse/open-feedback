@@ -22,7 +22,7 @@ export const LeastVotedTalks = ({ dinoStartDelay }: LeastVotedTalksProps) => {
     return (
         <TalkVotesList
             dataArray={talks}
-            countKey="voteCount"
+            renderCount={({ voteCount }) => voteCount}
             loading={!talks}
             projectId={projectId}
             dinoStartDelay={dinoStartDelay}

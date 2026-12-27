@@ -8,18 +8,44 @@ import type {
     Talk,
     VoteItem,
 } from '../../../../core/models'
-import { VOTE_TYPE_BOOLEAN, VOTE_TYPE_TEXT } from '../../../../core/contants'
+import {
+    VOTE_TYPE_BOOLEAN,
+    VOTE_TYPE_SCALE,
+    VOTE_TYPE_TEXT,
+} from '../../../../core/contants'
+import {
+    getScaleResult,
+    SCALE_NOT_APPLICABLE,
+    type ScaleCounts,
+    type ScaleSettings,
+} from '../../../../../functions/src/helpers/scaleVotes'
 
 export interface ExportedVoteItem {
     id: string
     name: string
-    type: typeof VOTE_TYPE_BOOLEAN | typeof VOTE_TYPE_TEXT
+    type:
+        | typeof VOTE_TYPE_BOOLEAN
+        | typeof VOTE_TYPE_TEXT
+        | typeof VOTE_TYPE_SCALE
+    /** Only for a scale. */
+    scale?: ScaleSettings
 }
 
 export interface ExportedVoteCount {
     voteItemId: string
     name: string
     count: number
+}
+
+export interface ExportedScaleResult {
+    voteItemId: string
+    name: string
+    /** From 1 to the number of steps, `null` without votes. */
+    average: number | null
+    /** Share of the votes on the middle step, from 0 to 1. */
+    middleShare: number | null
+    /** Number of votes by step from 1, and `na` when the scale offers it. */
+    counts: ScaleCounts
 }
 
 export interface ExportedComment {
@@ -45,11 +71,13 @@ export interface ExportedTalk {
     endTime: string | null
     /** Speaker names, the speaker id when the speaker is unknown. */
     speakers: string[]
-    /** Sum of the boolean votes, comments excluded. */
+    /** Sum of the boolean votes, comments and scales excluded. */
     voteCount: number
     commentCount: number
     /** One entry per boolean vote item, in the voting form order. */
     votes: ExportedVoteCount[]
+    /** One entry per scale, in the voting form order. */
+    scales: ExportedScaleResult[]
     /** Most up-voted first. */
     comments: ExportedComment[]
 }
@@ -93,14 +121,23 @@ const toIsoDate = (date: unknown): string | null => {
 const isExportedVoteItemType = (
     type: VoteItem['type']
 ): type is ExportedVoteItem['type'] =>
-    type === VOTE_TYPE_BOOLEAN || type === VOTE_TYPE_TEXT
+    type === VOTE_TYPE_BOOLEAN ||
+    type === VOTE_TYPE_TEXT ||
+    type === VOTE_TYPE_SCALE
 
 export const toExportedVoteItems = (
     voteItems: VoteItem[]
 ): ExportedVoteItem[] =>
     voteItems.flatMap((item) =>
         isExportedVoteItemType(item.type)
-            ? [{ id: item.id, name: item.name ?? item.id, type: item.type }]
+            ? [
+                  {
+                      id: item.id,
+                      name: item.name ?? item.id,
+                      type: item.type,
+                      ...(item.scale && { scale: item.scale }),
+                  },
+              ]
             : []
     )
 
@@ -128,6 +165,34 @@ const toComments = (
     )
 }
 
+const toScaleResults = (
+    voteItems: ExportedVoteItem[],
+    talkVotes: AggregatedTalkVotes | undefined
+): ExportedScaleResult[] =>
+    voteItems.flatMap(({ id, name, scale }) => {
+        if (!scale) {
+            return []
+        }
+        const { counts, notApplicable, average, middleShare } = getScaleResult(
+            talkVotes?.[id],
+            scale.labels.length
+        )
+        return {
+            voteItemId: id,
+            name,
+            average,
+            middleShare,
+            counts: {
+                ...Object.fromEntries(
+                    counts.map((count, index) => [index + 1, count])
+                ),
+                ...(scale.notApplicable && {
+                    [SCALE_NOT_APPLICABLE]: notApplicable,
+                }),
+            },
+        }
+    })
+
 const toSpeakerNames = (
     speakerIds: string[] | undefined,
     speakers: SpeakersMap
@@ -138,12 +203,13 @@ const toSpeakerNames = (
 
 const toExportedTalk = (
     talk: Talk,
-    booleanVoteItems: ExportedVoteItem[],
-    textVoteItems: ExportedVoteItem[],
+    voteItems: ExportedVoteItem[],
     speakers: SpeakersMap,
     talkVotes: AggregatedTalkVotes | undefined
 ): ExportedTalk => {
-    const votes = booleanVoteItems.map((item) => {
+    const getItemsOfType = (type: ExportedVoteItem['type']) =>
+        voteItems.filter((item) => item.type === type)
+    const votes = getItemsOfType(VOTE_TYPE_BOOLEAN).map((item) => {
         const value = talkVotes?.[item.id]
         return {
             voteItemId: item.id,
@@ -151,7 +217,7 @@ const toExportedTalk = (
             count: typeof value === 'number' ? Math.max(value, 0) : 0,
         }
     })
-    const comments = textVoteItems
+    const comments = getItemsOfType(VOTE_TYPE_TEXT)
         .flatMap((item) => toComments(item.id, talkVotes?.[item.id]))
         .sort((a, b) => b.plus - a.plus)
 
@@ -166,6 +232,7 @@ const toExportedTalk = (
         voteCount: votes.reduce((sum, vote) => sum + vote.count, 0),
         commentCount: comments.length,
         votes,
+        scales: toScaleResults(voteItems, talkVotes),
         comments,
     }
 }
@@ -179,12 +246,6 @@ export const buildProjectExport = ({
     exportedAt,
 }: ProjectExportInput): ProjectExport => {
     const exportedVoteItems = toExportedVoteItems(voteItems)
-    const booleanVoteItems = exportedVoteItems.filter(
-        (item) => item.type === VOTE_TYPE_BOOLEAN
-    )
-    const textVoteItems = exportedVoteItems.filter(
-        (item) => item.type === VOTE_TYPE_TEXT
-    )
     return {
         project: {
             id: project.id,
@@ -199,8 +260,7 @@ export const buildProjectExport = ({
             .map((talk) =>
                 toExportedTalk(
                     talk,
-                    booleanVoteItems,
-                    textVoteItems,
+                    exportedVoteItems,
                     speakers,
                     talkVotes[talk.id]?.votes
                 )

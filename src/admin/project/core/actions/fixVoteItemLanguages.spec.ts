@@ -19,6 +19,27 @@ describe('fixVoteItemLanguages', () => {
         expect(result.voteItems?.[0].languages).toEqual({ fr: 'Drôle' })
     })
 
+    test('removes them from the labels of a scale too', () => {
+        const scale = {
+            best: 'middle' as const,
+            labels: ['Slow', 'Right', 'Fast'],
+        }
+        const result = fixVoteItemLanguages(
+            ['fr'],
+            [
+                {
+                    ...voteItem(),
+                    scale: { ...scale, languages: { fr: ['Lent'], de: ['L'] } },
+                },
+            ]
+        )
+
+        expect(result.voteItems?.[0].scale).toEqual({
+            ...scale,
+            languages: { fr: ['Lent'] },
+        })
+    })
+
     test('does not mutate the given vote items', () => {
         const items = [voteItem({ fr: 'Drôle', de: 'Lustig' })]
         Object.freeze(items[0].languages)

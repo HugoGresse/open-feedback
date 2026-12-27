@@ -5,13 +5,19 @@ import {
     Vote,
     VOTE_STATUS_DELETED,
 } from './models/vote'
+import type { VoteItemAggregationChange } from './models/VoteItemAggregationChange'
+import { isScaleCounts } from '../helpers/scaleVotes'
 import { keepModeratedStatus } from './keepModeratedStatus'
 import {
     onDocumentCreated,
     onDocumentUpdated,
 } from 'firebase-functions/v2/firestore'
 import { PUBLIC_VOTES_COLLECTION } from './models/talkComments'
-import { readVoteItemType, VOTE_ITEM_TYPE_BOOLEAN } from './voteItemTypes'
+import {
+    readVoteItemType,
+    VOTE_ITEM_TYPE_BOOLEAN,
+    VOTE_ITEM_TYPE_SCALE,
+} from './voteItemTypes'
 import { type VoteChange, writeTalkComments } from './writeTalkComments'
 
 export const aggregateVotesCreate = onDocumentCreated(
@@ -55,15 +61,20 @@ export const aggregateVotesUpdate = onDocumentUpdated(
             writtenAt: change.after.updateTime,
             isShownAgain: after.isShownAgain(before),
         }
+        const votes = getVoteUpdates(before, after)
+        // Counts change together, so the results never miss a vote that moves
+        const batch = votes.length > 1 ? firestoreDb.batch() : undefined
         // Applied one after the other, both may change the same talk
-        for (const vote of getVoteUpdates(before, after)) {
+        for (const vote of votes) {
             await incrementVoteAggregate(
                 firestoreDb,
                 projectId,
                 vote,
-                voteChange
+                voteChange,
+                batch
             )
         }
+        await batch?.commit()
         await keepModeratedStatus(firestoreDb, change.after.ref, after)
     }
 )
@@ -71,7 +82,8 @@ export const aggregateVotesUpdate = onDocumentUpdated(
 /**
  * The votes to aggregate for an update of a user vote, from its state before
  * and after: only what it adds to the results, or removes from them. A vote
- * moved to another talk, item or text vote is removed from its previous one.
+ * moved to another talk, item, text vote or step of a scale is removed from its
+ * previous one.
  */
 export const getVoteUpdates = (before: Vote, after: Vote): Vote[] => {
     if (
@@ -80,7 +92,8 @@ export const getVoteUpdates = (before: Vote, after: Vote): Vote[] => {
         (before.isActive() || after.isComment())
     ) {
         // Every client write changes the document (updatedAt), only the edit
-        // of a comment changes the results
+        // of a comment changes the results. Another step of a scale is another
+        // target.
         return after.isComment() ? [after] : []
     }
     // Removing a comment twice changes nothing, unlike a count: always done, in
@@ -96,12 +109,16 @@ export const getVoteUpdates = (before: Vote, after: Vote): Vote[] => {
     ]
 }
 
-/** `projectId` is the event the vote is stored in, not the one it names. */
+/**
+ * `projectId` is the event the vote is stored in, not the one it names. A count
+ * is left to `batch` when there is one.
+ */
 export const incrementVoteAggregate = async (
     firestoreDb: FirebaseFirestore.Firestore,
     projectId: string,
     vote: Vote,
-    voteChange?: VoteChange
+    voteChange?: VoteChange,
+    batch?: FirebaseFirestore.WriteBatch
 ) => {
     if (!vote?.isValid()) {
         console.error('newVotes ids are not valid', JSON.stringify(vote))
@@ -123,28 +140,43 @@ export const incrementVoteAggregate = async (
         const talkRef = projectRef
             .collection(PUBLIC_VOTES_COLLECTION)
             .doc(String(talkId))
-        if (!(await isCounted(projectRef, talkRef, vote))) {
+        const change = await getCountChange(projectRef, talkRef, vote)
+        if (Object.keys(change).length === 0) {
             return
         }
-        return await talkRef.set(vote.getVoteItemIncrementAggregation(), {
-            merge: true,
-        })
+        if (batch) {
+            batch.set(talkRef, change, { merge: true })
+            return
+        }
+        return await talkRef.set(change, { merge: true })
     } catch (err) {
         console.error('Error aggregating a vote', err)
         return err
     }
 }
 
-const isCounted = async (
+const getCountChange = async (
     projectRef: FirebaseFirestore.DocumentReference,
     talkRef: FirebaseFirestore.DocumentReference,
     vote: Vote
-): Promise<boolean> => {
+): Promise<VoteItemAggregationChange> => {
     const { voteItemId } = vote.voteData
     const type = await readVoteItemType(projectRef, voteItemId)
+    if (type === VOTE_ITEM_TYPE_BOOLEAN) {
+        return vote.getVoteItemIncrementAggregation()
+    }
+    if (type === VOTE_ITEM_TYPE_SCALE) {
+        return vote.getScaleAggregation()
+    }
     if (type !== undefined) {
-        return type === VOTE_ITEM_TYPE_BOOLEAN
+        return {}
     }
     // The event no longer has this vote item: only its count, if any, changes
-    return typeof (await talkRef.get()).data()?.[voteItemId] === 'number'
+    const votes = (await talkRef.get()).data()?.[voteItemId]
+    if (isScaleCounts(votes)) {
+        return vote.getScaleAggregation()
+    }
+    return typeof votes === 'number'
+        ? vote.getVoteItemIncrementAggregation()
+        : {}
 }

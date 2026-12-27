@@ -91,7 +91,7 @@ service cloud.firestore {
                 allow delete: if authenticated() && (isAdmin(projectData(projectId)) || isAnOrgAdmin(getOrganization(projectData(projectId).organizationId))) && (isEmailVerified() || isPhoneNumberAccount());
 
                 // The vote window is not checked: a vote cast offline can arrive late.
-                function voteFields() { return ['id', 'projectId', 'talkId', 'voteItemId', 'userId', 'status', 'text', 'voteId', 'voteType', 'createdAt', 'updatedAt']; }
+                function voteFields() { return ['id', 'projectId', 'talkId', 'voteItemId', 'userId', 'status', 'text', 'value', 'voteId', 'voteType', 'createdAt', 'updatedAt']; }
                 function changedFields() { return request.resource.data.diff(resource.data).affectedKeys(); }
                 function isFilledString(value) { return value is string && value.size() > 0; }
                 // Same limit as COMMENT_MAX_LENGTH in src/core/contants.ts
@@ -99,6 +99,8 @@ service cloud.firestore {
                 // A comment over the limit, from before it, can still be shortened or removed
                 function hasLongerText() { return request.resource.data.get('text', '').size() > resource.data.get('text', '').size(); }
                 function isUpVote(vote) { return vote.get('voteType', null) == 'textPlus' && isFilledString(vote.get('voteId', null)); }
+                // A step of a scale. Same limit as SCALE_MAX_STEPS in functions/src/helpers/scaleVotes.ts
+                function isScaleValue(value) { return value == 'na' || (value is int && value >= 1 && value <= 7); }
                 function isMyVote(vote) {
                     return vote.userId == request.auth.uid
                         && vote.projectId == projectId
@@ -108,6 +110,7 @@ service cloud.firestore {
                         && vote.status in ['active', 'deleted', 'hidden']
                         && vote.get('text', '') is string
                         && (isUpVote(vote) || !vote.keys().hasAny(['voteType', 'voteId']))
+                        && (!('value' in vote) || (isScaleValue(vote.value) && !vote.keys().hasAny(['text', 'voteType', 'voteId'])))
                         // Null when the vote was read before the server dated it
                         && (vote.get('createdAt', null) == null || vote.createdAt is timestamp)
                         && vote.get('updatedAt', request.time) is timestamp;

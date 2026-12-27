@@ -13,7 +13,8 @@ import { useAppSelector } from '../../../store'
 const LayoutContainer = styled(Container)(({ theme }) => ({
     background: HEX_COLORS.ADMIN_BACKGROUND_LIGHT,
     minHeight: 'calc(100vh - 50px)',
-    overflow: 'hidden',
+    // Not `hidden`: nothing sticky would stay on screen
+    overflow: 'clip',
     paddingTop: theme.spacing(2),
     paddingBottom: theme.spacing(2),
 }))

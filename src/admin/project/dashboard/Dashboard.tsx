@@ -15,11 +15,14 @@ import { getProject } from '../../../feedback/project/projectActions'
 import { getSpeakers } from '../../../core/speakers/speakerActions'
 import { LeastVotedTalks } from './LeastVotedTalks.tsx'
 import { MostCommentedTalks } from './MostCommentedTalks.tsx'
+import { ScaleResults } from './ScaleResults.tsx'
+import { getScaleResultsSelector } from './dashboardSelectors'
 
 export const Dashboard = () => {
     const dispatch = useAppDispatch()
     const project = useAppSelector(getProjectSelector)
     const selectedProjectId = useAppSelector(getSelectedProjectIdSelector)
+    const scaleResults = useAppSelector(getScaleResultsSelector)
 
     useEffect(() => {
         if (project && selectedProjectId) {
@@ -63,6 +66,11 @@ export const Dashboard = () => {
             <Grid size={{ xs: 12, md: 6, lg: 4 }}>
                 <LeastVotedTalks dinoStartDelay={10000} />
             </Grid>
+            {scaleResults.map((results) => (
+                <Grid key={results.id} size={{ xs: 12, md: 6, lg: 4 }}>
+                    <ScaleResults results={results} dinoStartDelay={8000} />
+                </Grid>
+            ))}
         </Grid>
     )
 }

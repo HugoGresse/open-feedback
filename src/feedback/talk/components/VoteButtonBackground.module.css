@@ -7,4 +7,6 @@
 .canvas {
     top: 0;
     left: 0;
+    /* Drawn once: the circles stay round, and inside, when a phone is turned */
+    object-fit: cover;
 }

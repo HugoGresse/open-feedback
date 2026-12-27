@@ -465,6 +465,14 @@ describe('getVoteUpdates', () => {
         ])
     })
 
+    it('moves a vote to another step of a scale', () => {
+        expect(update({ value: 2 }, { value: 4 })).toEqual([
+            voteData({ value: 2, status: VOTE_STATUS_DELETED }),
+            voteData({ value: 4 }),
+        ])
+        expect(update({ value: 4 }, { value: 4 })).toEqual([])
+    })
+
     it('moves an active up-vote to another text vote', () => {
         const upVote = { voteType: VOTE_TYPE_TEXT_PLUS } as const
         expect(

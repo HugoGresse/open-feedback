@@ -21,15 +21,19 @@ import {
     getSelectedProjectSelector,
 } from '../../core/projectSelectors'
 import {
+    getSavedVoteItemsSelector,
     getVoteItemsSelector,
+    hasIncompleteScaleSelector,
     isFormBeingSavedSelector,
 } from './votingFormSelectors'
 import { newId } from '../../../../utils/stringUtils'
 import {
     VOTE_TYPE_BOOLEAN,
+    VOTE_TYPE_SCALE,
     VOTE_TYPE_SEPARATOR,
     VOTE_TYPE_TEXT,
 } from '../../../../core/contants'
+import { cleanScale, isOtherScale } from './scaleSettings'
 import { filterMap } from '../../../../utils/mapUtils'
 import { addNotification } from '../../../notification/notifcationActions'
 import {
@@ -74,22 +78,52 @@ const required = <T,>(value: T | null | undefined): T => {
     return value
 }
 
+/** The item as it was saved: under its old id once an edit gave it another. */
+export const findSavedVoteItem = (
+    savedVoteItems: VoteItem[],
+    { id, oldId }: VoteItem
+): VoteItem | undefined =>
+    savedVoteItems.find((item) => item.id === id) ??
+    savedVoteItems.find((item) => item.id === oldId)
+
+/** Whether the votes on an item mean the same on the other. */
+const canShareVotes = (a: VoteItem, b: VoteItem): boolean =>
+    a.type === b.type && !isOtherScale(a.scale, b.scale)
+
 export const onVoteItemChange =
     (voteItem: VoteItem): AppThunk =>
     (dispatch, getState) => {
-        const savedVoteItem = getVoteItemsSelector(getState()).find(
-            (item) => voteItem.id === item.id
+        const state = getState()
+        const editedId = voteItem.id
+        const formVoteItem = required(
+            getVoteItemsSelector(state).find(({ id }) => id === editedId)
+        )
+        const savedVoteItem = findSavedVoteItem(
+            getSavedVoteItemsSelector(state),
+            voteItem
         )
 
         const editedVoteItem: VoteItem = {
             ...voteItem,
         }
 
+        if (editedVoteItem.type !== VOTE_TYPE_SCALE) {
+            delete editedVoteItem.scale
+        }
+
         if (
-            !editedVoteItem.local &&
-            editedVoteItem.type !== required(savedVoteItem).type
+            savedVoteItem &&
+            savedVoteItem.id !== editedId &&
+            canShareVotes(editedVoteItem, savedVoteItem)
         ) {
-            editedVoteItem.oldId = editedVoteItem.id
+            // As it was saved again: it gets its votes back
+            editedVoteItem.id = savedVoteItem.id
+            delete editedVoteItem.oldId
+        } else if (
+            !editedVoteItem.local &&
+            !canShareVotes(editedVoteItem, formVoteItem)
+        ) {
+            editedVoteItem.oldId = savedVoteItem?.id ?? editedId
             editedVoteItem.id = newId()
         }
 
@@ -101,6 +135,7 @@ export const onVoteItemChange =
         dispatch({
             type: EDIT_VOTEITEM,
             payload: editedVoteItem,
+            editedId,
         })
     }
 
@@ -171,6 +206,16 @@ export const saveVoteItems =
             return lastSave
         }
 
+        if (hasIncompleteScaleSelector(state)) {
+            dispatch(
+                addNotification({
+                    type: 'error',
+                    i18nkey: 'settingsVotingForm.scale.incomplete',
+                })
+            )
+            return Promise.resolve()
+        }
+
         let tempLanguages: Record<string, string> = {}
         const cleanedVoteItems: VoteItem[] = voteItems
             .filter((item) => {
@@ -179,8 +224,11 @@ export const saveVoteItems =
                 }
                 return item.name
             })
-            .map((item) => {
-                delete item.local
+            .map((voteItem) => {
+                delete voteItem.local
+                const item = voteItem.scale
+                    ? { ...voteItem, scale: cleanScale(voteItem.scale) }
+                    : voteItem
 
                 if (!item.languages) return item
 

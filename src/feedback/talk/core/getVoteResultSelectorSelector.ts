@@ -9,6 +9,10 @@ import {
 import { getSelectedTalkIdSelector } from './talkSelectors'
 import { isVoteWindowOpen } from '../../vote/checkDataBeforeVote'
 import { shouldShowVoteResults } from './voteResultsVisibility'
+import {
+    isScaleCounts,
+    type ScaleCounts,
+} from '../../../../functions/src/helpers/scaleVotes'
 import type { AggregatedTextVote } from '../../../core/models'
 
 /** A text vote of the results, its Firestore timestamps turned into dates. */
@@ -21,10 +25,16 @@ export interface TextVoteResult
 }
 
 /**
- * Value of a vote item in the results: the counter of a boolean vote item or
- * the text votes of a text vote item (the `id` key holds the talk id).
+ * Value of a vote item in the results: the counter of a boolean vote item, the
+ * counters of a scale or the text votes of a text vote item (the `id` key holds
+ * the talk id).
  */
-export type VoteResult = number | string | TextVoteResult[] | undefined
+export type VoteResult =
+    | number
+    | string
+    | ScaleCounts
+    | TextVoteResult[]
+    | undefined
 
 /** Vote results of the selected talk keyed by vote item id. */
 export type VoteResults = Record<string, VoteResult>
@@ -75,7 +85,7 @@ export const getVoteResultSelectorSelector = createAppSelector(
         // Transform results.id.{ id: voteText1, id: voteText2, id: voteText3} into an array
         const transformResult: VoteResults = {}
         Object.entries(results).forEach(([key, value]) => {
-            if (typeof value === 'object') {
+            if (typeof value === 'object' && !isScaleCounts(value)) {
                 if (arePrivateComments) {
                     // The user's own comment, added locally when saving it
                     return

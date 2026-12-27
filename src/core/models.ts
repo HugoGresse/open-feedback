@@ -13,11 +13,17 @@ import type {
     VOTE_STATUS_DELETED,
     VOTE_STATUS_HIDDEN,
     VOTE_TYPE_BOOLEAN,
+    VOTE_TYPE_SCALE,
     VOTE_TYPE_SEPARATOR,
     VOTE_TYPE_TEXT,
     VOTE_TYPE_TEXT_PLUS,
     VOTE_TYPE_TITLE,
 } from './contants'
+import type {
+    ScaleCounts,
+    ScaleSettings,
+    ScaleValue,
+} from '../../functions/src/helpers/scaleVotes'
 
 // ---------------------------------------------------------------------------
 // Firestore primitives
@@ -60,6 +66,7 @@ export type ProjectConfig = Partial<HoverboardV2Config & JsonUrlConfig>
 
 export type VoteItemType =
     | typeof VOTE_TYPE_BOOLEAN
+    | typeof VOTE_TYPE_SCALE
     | typeof VOTE_TYPE_TEXT
     | typeof VOTE_TYPE_TITLE
     | typeof VOTE_TYPE_SEPARATOR
@@ -72,9 +79,11 @@ export interface VoteItem {
     position?: number
     /** Translated labels keyed by language code (e.g. `fr`, `en-US`). */
     languages?: Record<string, string>
+    /** Only on a `scale` vote item. */
+    scale?: ScaleSettings
     /** Client-only: item added in the form and not saved yet. */
     local?: boolean
-    /** Client-only: previous id when the type of a saved item changed. */
+    /** Client-only: id of the saved item it replaces, of another type. */
     oldId?: string
 }
 
@@ -189,6 +198,8 @@ export interface Vote {
     updatedAt: FirestoreDate
     /** Only on a vote of a `text` vote item. */
     text?: string
+    /** Only on a vote of a `scale` vote item. */
+    value?: ScaleValue
     /** Set when the vote is an up-vote ("+1") on another user's text vote. */
     voteType?: typeof VOTE_TYPE_TEXT_PLUS
     /** For `textPlus` votes: id of the up-voted text vote. */
@@ -224,8 +235,11 @@ export interface AggregatedTextVote {
 /** Text votes of one vote item, keyed by vote id. */
 export type AggregatedTextVotes = Record<string, AggregatedTextVote>
 
-/** A boolean vote item holds a counter, a text vote item holds its text votes. */
-export type AggregatedVoteItemValue = number | AggregatedTextVotes
+/**
+ * A boolean vote item holds a counter, a scale one its counters by step, a text
+ * one its text votes. isScaleCounts tells the last two apart.
+ */
+export type AggregatedVoteItemValue = number | ScaleCounts | AggregatedTextVotes
 
 /** The `sessionVotes/{talkId}` document: values keyed by vote item id. */
 export type AggregatedTalkVotes = Record<string, AggregatedVoteItemValue>

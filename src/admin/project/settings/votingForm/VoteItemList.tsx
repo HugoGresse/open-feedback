@@ -3,12 +3,16 @@ import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined'
 import { VoteItem } from './VoteItem.tsx'
 import { useAppDispatch, useAppSelector } from '../../../../store'
 import {
+    getChipColorsSelector,
+    getSavedVoteItemsSelector,
     getSortedVoteItemsSelector,
+    hasIncompleteScaleSelector,
     shouldConfirmSaveSelector,
     isSavingVotingFormSelector,
 } from './votingFormSelectors'
 import {
     addVoteItem,
+    findSavedVoteItem,
     onVoteItemChange,
     onVoteItemDelete,
     onVoteItemSaveConfirmed,
@@ -24,15 +28,10 @@ import {
     PointerSensor,
     useSensor,
     useSensors,
-    closestCenter,
     KeyboardSensor,
     MouseSensor,
 } from '@dnd-kit/core'
-import {
-    SortableContext,
-    verticalListSortingStrategy,
-    sortableKeyboardCoordinates,
-} from '@dnd-kit/sortable'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { isKeyboardEvent } from '@dnd-kit/utilities'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
@@ -41,12 +40,17 @@ import { OFListItem } from '../../../baseComponents/layouts/OFListItem.tsx'
 import { useTranslation } from 'react-i18next'
 import {
     VOTE_TYPE_BOOLEAN,
+    VOTE_TYPE_SCALE,
     VOTE_TYPE_SEPARATOR,
 } from '../../../../core/contants'
+import type { VoteItem as VoteItemModel } from '../../../../core/models'
 import { SimpleDialog } from '../../../baseComponents/layouts/SimpleDialog'
 import { TranslatedTypography } from '../../../baseComponents/TranslatedTypography'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { OFButton } from '../../../baseComponents/button/OFButton'
+import { rowCollision, rowKeyboardCoordinates } from './rowSorting'
+import { createScale } from './scaleSettings'
+import { useDefaultScaleLabels } from './useDefaultScaleLabels'
 import { useEscapeCancelsDrag } from './useEscapeCancelsDrag'
 
 export interface VoteItemListProps {
@@ -57,8 +61,14 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
     const { t } = useTranslation()
     const dispatch = useAppDispatch()
     const voteItems = useAppSelector(getSortedVoteItemsSelector)
+    const savedVoteItems = useAppSelector(getSavedVoteItemsSelector)
     const isSaving = useAppSelector(isSavingVotingFormSelector)
-    const shouldConfirmSave = useAppSelector(shouldConfirmSaveSelector)
+    const hasIncompleteScale = useAppSelector(hasIncompleteScaleSelector)
+    // Nothing to confirm yet when the save is refused
+    const shouldConfirmSave =
+        useAppSelector(shouldConfirmSaveSelector) && !hasIncompleteScale
+    const chipColors = useAppSelector(getChipColorsSelector)
+    const getDefaultLabels = useDefaultScaleLabels()
     const nameInputs = useRef(new Map<string, HTMLInputElement>())
     const [isTypeChangeDialogOpen, setTypeChangedDialog] =
         useState<boolean>(false)
@@ -68,7 +78,10 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
         useSensor(PointerSensor),
         useSensor(MouseSensor),
         useSensor(KeyboardSensor, {
-            coordinateGetter: sortableKeyboardCoordinates,
+            coordinateGetter: rowKeyboardCoordinates,
+            // A key pressed during a smooth scroll is lost, and the scroll is
+            // long past a scale
+            scrollBehavior: 'auto',
         })
     )
     useHotkeys(
@@ -122,6 +135,9 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
         finishDrag(event)
     }
 
+    const getSavedScale = (item: VoteItemModel) =>
+        findSavedVoteItem(savedVoteItems, item)?.scale
+
     const activeVoteItem = useMemo(() => {
         if (!activeId) {
             return undefined
@@ -153,7 +169,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
             >
                 <DndContext
                     sensors={sensors}
-                    collisionDetection={closestCenter}
+                    collisionDetection={rowCollision}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
                     onDragCancel={finishDrag}
@@ -164,10 +180,14 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                     >
                         {voteItems.map((item, index) => (
                             <VoteItem
-                                key={item.id}
+                                // An edit that changes the id keeps the row,
+                                // and so the focus
+                                key={item.oldId ?? item.id}
                                 id={item.id}
                                 item={item}
+                                savedScale={getSavedScale(item)}
                                 languages={languages}
+                                chipColors={chipColors}
                                 autoFocus={!item.name}
                                 onChange={(newValue: string) =>
                                     dispatch(
@@ -196,7 +216,20 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                         onVoteItemChange({
                                             ...item,
                                             type,
+                                            ...(type === VOTE_TYPE_SCALE && {
+                                                scale:
+                                                    getSavedScale(item) ??
+                                                    createScale(
+                                                        getDefaultLabels,
+                                                        languages
+                                                    ),
+                                            }),
                                         })
+                                    )
+                                }
+                                onScaleChange={(scale) =>
+                                    dispatch(
+                                        onVoteItemChange({ ...item, scale })
                                     )
                                 }
                                 onDelete={() =>
@@ -241,9 +274,11 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                                 id={activeId}
                                 item={activeVoteItem}
                                 languages={languages}
+                                chipColors={chipColors}
                                 onChange={() => {}}
                                 onLanguagesChange={() => {}}
                                 onTypeChange={() => {}}
+                                onScaleChange={() => {}}
                                 onDelete={() => {}}
                                 onEnterPressed={() => {}}
                                 noBorderBottom={true}

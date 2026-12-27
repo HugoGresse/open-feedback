@@ -24,7 +24,7 @@ export const MostCommentedTalks = ({
     return (
         <TalkVotesList
             dataArray={talk}
-            countKey="commentCount"
+            renderCount={({ commentCount }) => commentCount}
             loading={!talk}
             projectId={projectId}
             dinoStartDelay={dinoStartDelay}

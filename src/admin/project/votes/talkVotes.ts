@@ -2,6 +2,7 @@ import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
 import { fireStoreMainInstance } from '../../../firebase.ts'
 import type { AggregatedTalkVotes, Project } from '../../../core/models'
 import { requireServerAnswer } from '../../../utils/firebaseUtils'
+import { isScaleCounts } from '../../../../functions/src/helpers/scaleVotes'
 
 export const PUBLIC_VOTES = 'sessionVotes'
 // Holds the comments of an event with `privateComments`: only its organizers
@@ -63,9 +64,9 @@ export const mergeTalkVotes = (
     const merged: AggregatedTalkVotes = { ...first }
     for (const [voteItemId, votes] of Object.entries(second ?? {})) {
         const current = merged[voteItemId]
-        if (typeof current !== 'object') {
+        if (typeof current !== 'object' || isScaleCounts(current)) {
             merged[voteItemId] = votes
-        } else if (typeof votes === 'object') {
+        } else if (typeof votes === 'object' && !isScaleCounts(votes)) {
             merged[voteItemId] = { ...current, ...votes }
         }
     }

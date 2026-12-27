@@ -9,6 +9,7 @@ export const VOTE_ITEM_TYPES = {
     text: 'Text',
     title: 'Title',
     separator: 'Separator',
+    scale: 'Scale',
 }
 export class AdminApp {
     votingForm = new VotingForm()

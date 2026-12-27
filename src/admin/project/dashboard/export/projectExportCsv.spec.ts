@@ -19,6 +19,13 @@ describe('escapeCsvCell', () => {
         expect(escapeCsvCell('Great talk')).toBe('Great talk')
     })
 
+    it('writes decimals as spreadsheets read them with this delimiter', () => {
+        expect(escapeCsvCell(3.25, ',')).toBe('3.25')
+        expect(escapeCsvCell(3.25, ';')).toBe('"3,25"')
+        expect(escapeCsvCell(3, ';')).toBe('3')
+        expect(escapeCsvCell('v3.25', ';')).toBe('v3.25')
+    })
+
     it('quotes cells with commas, quotes or new lines', () => {
         expect(escapeCsvCell('a, b')).toBe('"a, b"')
         expect(escapeCsvCell('say "hi"')).toBe('"say ""hi"""')
@@ -53,7 +60,9 @@ describe('toCsv', () => {
     })
 
     it('joins cells with the given delimiter', () => {
-        expect(toCsv(['a', 'b'], [[1, 'x;y']], ';')).toBe('a;b\r\n1;"x;y"\r\n')
+        expect(toCsv(['a', 'b'], [[1.5, 'x;y']], ';')).toBe(
+            'a;b\r\n"1,5";"x;y"\r\n'
+        )
     })
 
     it('writes only the header when there is no row', () => {
@@ -94,6 +103,7 @@ const projectExport: ProjectExport = {
                 { voteItemId: 'fun', name: 'Fun', count: 3 },
                 { voteItemId: 'clear', name: 'Clear, concise', count: 2 },
             ],
+            scales: [],
             comments: [
                 {
                     id: 'c1',
@@ -115,6 +125,42 @@ describe('talksToCsv', () => {
             't1,"Talk ""one""",Room A,2026-10-10T10:00:00Z,,"web, ai","Ada, Grace",3,2,5,1',
             '',
         ])
+    })
+})
+
+describe('a scale in talksToCsv', () => {
+    const scale = {
+        best: 'high' as const,
+        labels: ['Bad', 'OK', 'Good'],
+        notApplicable: true,
+    }
+    const withCounts = (counts: Record<string, number>) => ({
+        ...projectExport.talks[0],
+        scales: [
+            {
+                voteItemId: 'note',
+                name: 'Note',
+                average: null,
+                middleShare: null,
+                counts,
+            },
+        ],
+    })
+
+    it('has its average and the votes of each step', () => {
+        const [header, first, second] = talksToCsv({
+            ...projectExport,
+            voteItems: [{ id: 'note', name: 'Note', type: 'scale', scale }],
+            talks: [
+                withCounts({ '1': 0, '2': 1, '3': 1, na: 2 }),
+                withCounts({ '1': 0, '2': 0, '3': 0, na: 0 }),
+            ],
+        }).split('\r\n')
+        expect(header).toContain(
+            'speakers,Note (average),Note: 1 Bad,Note: 2 OK,Note: 3 Good,Note: N/A,voteCount'
+        )
+        expect(first).toContain('"Ada, Grace",2.5,0,1,1,2,5')
+        expect(second).toContain('"Ada, Grace",,0,0,0,0,5')
     })
 })
 

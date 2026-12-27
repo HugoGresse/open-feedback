@@ -14,31 +14,24 @@ export const fixVoteItemLanguages = (
         return {}
     }
 
-    const voteItemsLangs = [
-        ...new Set(
-            voteItems.reduce<string[]>((acc, item) => {
-                if (item.languages) {
-                    return acc.concat(Object.keys(item.languages))
-                }
-                return acc
-            }, [])
-        ),
-    ]
-    const undesiredLangs = voteItemsLangs.filter(
-        (lang) => !languages.includes(lang)
-    )
+    const keepLanguages = <T extends { languages?: Record<string, unknown> }>(
+        translated: T
+    ): T =>
+        translated.languages
+            ? {
+                  ...translated,
+                  languages: Object.fromEntries(
+                      Object.entries(translated.languages).filter(
+                          ([language]) => languages.includes(language)
+                      )
+                  ),
+              }
+            : translated
 
     return {
-        voteItems: voteItems.map((item) => {
-            if (!item.languages) {
-                return item
-            }
-            // Copy the translations: the vote items come from the store
-            const translations = { ...item.languages }
-            undesiredLangs.forEach((undesiredLang) => {
-                delete translations[undesiredLang]
-            })
-            return { ...item, languages: translations }
-        }),
+        voteItems: voteItems.map((item) => ({
+            ...keepLanguages(item),
+            ...(item.scale && { scale: keepLanguages(item.scale) }),
+        })),
     }
 }

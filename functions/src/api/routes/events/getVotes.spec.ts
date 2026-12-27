@@ -19,6 +19,11 @@ const seededProject = {
     voteItems: [
         { id: 'q1', name: 'Quality' },
         { id: 'q2', name: 'Score' },
+        {
+            id: 'q3',
+            name: 'Pace',
+            scale: { best: 'high', labels: ['Bad', 'OK', 'Good'] },
+        },
     ],
     _collections: {
         sessionVotes: [
@@ -31,6 +36,7 @@ const seededProject = {
                 },
                 // Count-type vote: a numeric tally, must stay a number.
                 q2: 22,
+                q3: { 1: 1, 3: 3 },
             },
         ],
     },
@@ -43,8 +49,18 @@ const privateProject = {
     id: 'proj_private',
     privateComments: true,
     _collections: {
-        sessionVotes: [{ id: votes.id, q2: votes.q2 }],
+        sessionVotes: [{ id: votes.id, q2: votes.q2, q3: votes.q3 }],
         privateSessionVotes: [{ id: votes.id, q1: votes.q1 }],
+    },
+}
+
+const [, , scaleItem] = seededProject.voteItems
+const sameNameProject = {
+    ...seededProject,
+    id: 'proj_same_name',
+    voteItems: [scaleItem, { ...scaleItem, id: 'q4' }],
+    _collections: {
+        sessionVotes: [{ id: votes.id, q3: { 1: 1 }, q4: { 3: 2 } }],
     },
 }
 
@@ -107,13 +123,19 @@ const expectedRow = {
     trackTitle: 'Track A',
     Quality: 'Great talk (2), Loved it (0)',
     Score: 22,
+    'Pace (average)': 2.5,
+    'Pace: 1 Bad': 1,
+    'Pace: 2 OK': 0,
+    'Pace: 3 Good': 3,
 }
 
 describe('/events/:projectId/votes', () => {
     let fastify: FastifyInstance
 
     beforeEach(async () => {
-        mockFirebaseAdminApp({ projects: [seededProject, privateProject] })
+        mockFirebaseAdminApp({
+            projects: [seededProject, privateProject, sameNameProject],
+        })
         stubFetch()
         const { createFastifyAPI } = await import('../../api')
         fastify = await createFastifyAPI()
@@ -154,6 +176,25 @@ describe('/events/:projectId/votes', () => {
         expect(typeof body.sessions[0].Quality).toBe('string')
         // No second read per talk on an event which never had private comments
         expect(mockGetAll.mock.calls).toEqual([[expect.anything()]])
+    })
+
+    it('keeps the columns of two scales with one name apart', async () => {
+        mockKeyResolves('projects', sameNameProject)
+
+        const response = await fastify.inject({
+            method: 'GET',
+            url: '/events/proj_same_name/votes',
+            headers: { 'x-api-key': 'ofproj_test-key' },
+        })
+
+        expect(JSON.parse(response.body).sessions[0]).toMatchObject({
+            'Pace (q3) (average)': 1,
+            'Pace (q3): 1 Bad': 1,
+            'Pace (q3): 3 Good': 0,
+            'Pace (q4) (average)': 3,
+            'Pace (q4): 1 Bad': 0,
+            'Pace (q4): 3 Good': 2,
+        })
     })
 
     it.each([

@@ -52,6 +52,8 @@ const booleanVote = (fields: VoteFields = {}): VoteFields => ({
 })
 const comment = (fields: VoteFields = {}) =>
     booleanVote({ voteItemId: 'comment', text: 'Great talk', ...fields })
+const scaleVote = (value: unknown = 4) =>
+    booleanVote({ voteItemId: 'pace', value })
 // The fields upVoteOnTextVoteItemVote writes
 const upVote = (fields: VoteFields = {}) =>
     booleanVote({
@@ -107,6 +109,9 @@ describe('User votes rules', () => {
             ['a comment', comment()],
             ['the longest comment', comment({ text: longestText })],
             ['an up-vote', upVote()],
+            ['the first step of a scale', scaleVote(1)],
+            ['the last step of the longest scale', scaleVote(7)],
+            ['a scale that is not applicable', scaleVote('na')],
             [
                 'a vote again after the votes were reset',
                 booleanVote({ createdAt: Timestamp.fromMillis(1_500_000_000) }),
@@ -138,6 +143,15 @@ describe('User votes rules', () => {
             ['up-voting nothing', { voteType: 'textPlus' }],
             ['up-voting an invalid id', { voteType: 'textPlus', voteId: 1 }],
             ['naming a comment without up-voting it', { voteId: 'c1' }],
+            ['under the first step of a scale', { value: 0 }],
+            ['over the longest scale', { value: 8 }],
+            ['between two steps of a scale', { value: 2.5 }],
+            ['with another word than a step', { value: 'best' }],
+            ['with a step and a text', { value: 4, text: 'Hello' }],
+            [
+                'with a step on an up-vote',
+                { value: 4, voteType: 'textPlus', voteId: 'c1' },
+            ],
         ])('refuses a vote %s', async (_, fields) => {
             await assertFails(create(booleanVote(fields)))
         })
@@ -173,10 +187,17 @@ describe('User votes rules', () => {
             ['a vote', booleanVote],
             ['a comment', comment],
             ['an up-vote', upVote],
+            ['a scale', () => scaleVote()],
         ])('accepts %s removed then cast again', async (_, vote) => {
             await seedVote(vote())
             await assertSucceeds(remove())
             await assertSucceeds(save(vote()))
+        })
+
+        test('accepts another step of a scale, and refuses an unknown one', async () => {
+            await seedVote(scaleVote(4))
+            await assertSucceeds(save(scaleVote(2)))
+            await assertFails(save(scaleVote(9)))
         })
 
         test('accepts the edit of a comment', async () => {

@@ -8,5 +8,6 @@ export const COMMENT_MAX_LENGTH = 2000
 export const VOTE_TYPE_BOOLEAN = 'boolean'
 export const VOTE_TYPE_TEXT = 'text'
 export const VOTE_TYPE_TEXT_PLUS = 'textPlus'
+export const VOTE_TYPE_SCALE = 'scale'
 export const VOTE_TYPE_TITLE = 'title'
 export const VOTE_TYPE_SEPARATOR = 'separator'

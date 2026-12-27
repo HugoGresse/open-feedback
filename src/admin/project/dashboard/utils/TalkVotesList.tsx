@@ -41,26 +41,32 @@ const Speakers = styled('div')({
     color: HEX_COLORS.LIGHT_GRAY,
 })
 
-export interface TalkVotesListProps {
-    dataArray: TalkWithVotes[]
+export interface TalkVotesListProps<T extends TalkWithVotes> {
+    dataArray: T[]
     projectId: string | null
     loading: boolean
     title: string
+    /** What the figures of the talks are. */
+    description?: string
     titleIcon: ReactNode
     dinoStartDelay?: number
-    countKey: 'voteCount' | 'commentCount'
+    renderCount: (talk: T) => ReactNode
+    /** Columns of the count, out of 12. */
+    countSize?: number
 }
 
 const previewCount = 5
-export const TalkVotesList = ({
+export const TalkVotesList = <T extends TalkWithVotes>({
     dataArray,
     projectId,
     loading,
     title,
+    description,
     titleIcon,
     dinoStartDelay,
-    countKey,
-}: TalkVotesListProps) => {
+    renderCount,
+    countSize = 2,
+}: TalkVotesListProps<T>) => {
     const [selectedIndex, setIndex] = useState(0)
 
     if (loading) {
@@ -117,8 +123,19 @@ export const TalkVotesList = ({
             }
         >
             <NoData datas={dataArray} dinoStartDelay={dinoStartDelay}>
+                {description && (
+                    <Typography
+                        variant="body2"
+                        color="textSecondary"
+                        sx={{ marginBottom: 2 }}
+                    >
+                        {description}
+                    </Typography>
+                )}
                 <Grid container spacing={2} component="ul">
-                    {items.map((row) => getItem(row, projectId, countKey))}
+                    {items.map((row) =>
+                        getItem(row, projectId, renderCount(row), countSize)
+                    )}
                 </Grid>
             </NoData>
         </DashboardCard>
@@ -128,13 +145,14 @@ export const TalkVotesList = ({
 const getItem = (
     voteWithTalk: TalkWithVotes,
     projectId: string | null,
-    countKey: TalkVotesListProps['countKey']
+    count: ReactNode,
+    countSize: number
 ) => {
     return (
         <Grid size={12} component="li" key={voteWithTalk.talkId}>
             <Grid container>
                 <Grid
-                    size={10}
+                    size={12 - countSize}
                     sx={titleSx}
                     component="a"
                     target="_blank"
@@ -148,13 +166,13 @@ const getItem = (
                     </Speakers>
                 </Grid>
                 <Grid
-                    size={2}
+                    size={countSize}
                     component="a"
                     target="_blank"
                     href={`/${projectId}/${voteWithTalk.date}/${voteWithTalk.talkId}`}
                     sx={countSx}
                 >
-                    {voteWithTalk[countKey]}
+                    {count}
                 </Grid>
             </Grid>
         </Grid>

@@ -1,13 +1,19 @@
 import { TalkVoteBoolean } from './boolean/TalkVoteBoolean.tsx'
+import { TalkVoteScale } from './scale/TalkVoteScale.tsx'
 import { TalkVoteText } from './text/TalkVoteText.tsx'
 import {
     VOTE_TYPE_BOOLEAN,
+    VOTE_TYPE_SCALE,
     VOTE_TYPE_SEPARATOR,
     VOTE_TYPE_TEXT,
     VOTE_TYPE_TITLE,
 } from '../../core/contants'
 import { TalkVoteTitle } from './nonVoteItem/TalkVoteTitle.tsx'
 import { TalkVoteSeparator } from './nonVoteItem/TalkVoteSeparator.tsx'
+import {
+    isScaleCounts,
+    type ScaleValue,
+} from '../../../functions/src/helpers/scaleVotes'
 import type { Vote, VoteItem } from '../../core/models'
 import type { VoteResult } from './core/getVoteResultSelectorSelector'
 
@@ -21,6 +27,12 @@ export type OnVoteChange = (
     vote?: Vote | null
 ) => void
 
+/** Called with the answer of the user on a scale, null when they remove it. */
+export type OnScaleChange = (
+    voteItem: VoteItem,
+    value: ScaleValue | null
+) => void
+
 interface TalkVoteProps {
     voteItem: VoteItem
     /** The user votes on this vote item. */
@@ -28,6 +40,7 @@ interface TalkVoteProps {
     voteResult: VoteResult
     chipColors?: string[]
     onVoteChange: OnVoteChange
+    onScaleChange: OnScaleChange
 }
 
 export const TalkVote = ({
@@ -36,6 +49,7 @@ export const TalkVote = ({
     voteResult,
     chipColors,
     onVoteChange,
+    onScaleChange,
 }: TalkVoteProps) => {
     switch (voteItem.type) {
         default:
@@ -62,6 +76,19 @@ export const TalkVote = ({
                     voteResult={
                         Array.isArray(voteResult) ? voteResult : undefined
                     }
+                    chipColors={chipColors}
+                />
+            )
+        case VOTE_TYPE_SCALE:
+            return (
+                <TalkVoteScale
+                    onScaleChange={onScaleChange}
+                    voteItem={voteItem}
+                    // Not a vote without an answer, left by an older page
+                    userVote={userVotes?.find(
+                        ({ value }) => value !== undefined
+                    )}
+                    votes={isScaleCounts(voteResult) ? voteResult : undefined}
                     chipColors={chipColors}
                 />
             )

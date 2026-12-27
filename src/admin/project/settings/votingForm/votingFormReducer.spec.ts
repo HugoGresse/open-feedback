@@ -37,6 +37,7 @@ const load = (documentId: string, ...voteItems: VoteItem[]) =>
 const edit = (payload: VoteItem): VotingFormAction => ({
     type: EDIT_VOTEITEM,
     payload,
+    editedId: payload.id,
 })
 const add = (payload: VoteItem): VotingFormAction => ({
     type: ADD_VOTEITEM,

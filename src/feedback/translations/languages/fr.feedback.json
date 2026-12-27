@@ -31,6 +31,16 @@
         "notLoggedIn": "Impossible de sauvegarder le vote, vous n'êtes pas encore connecté. Réessayez dans un instant.",
         "yourVote": "de vous"
     },
+    "scale": {
+        "stepOfTotal": "{{step}} sur {{total}}, {{label}}",
+        "notApplicable": "N/A",
+        "notApplicableLong": "N/A, sans objet",
+        "remove": "Retirer",
+        "votes_one": "{{count}} vote",
+        "votes_other": "{{count}} votes",
+        "average": "moyenne {{average}} / {{total}}",
+        "middleShare": "{{percent}} % « {{label}} »"
+    },
     "searchPlaceholder": "Recherche",
     "searchNoMatchAtAll": "Aucune présentation ne correspond à vos critères.",
     "searchNoMatch": "Aucune présentation ne correspond à vos critères le",

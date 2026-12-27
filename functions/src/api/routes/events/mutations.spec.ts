@@ -662,6 +662,14 @@ describe('event mutations', () => {
                     },
                     { id: 'b', name: 'Clear', languages: { fr: 'Clair' } },
                     { id: 'c', name: 'Plain' },
+                    {
+                        id: 'd',
+                        name: 'Pace',
+                        scale: {
+                            labels: ['Bad', 'OK', 'Good'],
+                            languages: { fr: ['Mauvais', 'Moyen', 'Bon'] },
+                        },
+                    },
                 ],
             })
             const response = await patch({ languages: ['en'] })
@@ -670,6 +678,11 @@ describe('event mutations', () => {
                 { id: 'a', name: 'Fun', languages: { en: 'Fun' } },
                 { id: 'b', name: 'Clear' },
                 { id: 'c', name: 'Plain' },
+                {
+                    id: 'd',
+                    name: 'Pace',
+                    scale: { labels: ['Bad', 'OK', 'Good'] },
+                },
             ])
         })
 
