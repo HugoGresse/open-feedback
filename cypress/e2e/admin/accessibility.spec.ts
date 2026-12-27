@@ -40,7 +40,8 @@ describe('Accessibility of the admin', () => {
 
     it('Sign-in, new account and email to verify', () => {
         cy.visit('/admin', { ...onBeforeLoadChangeNavigatorLanguages })
-        cy.contains('button', 'Sign in with email')
+        // The first page of the suite: Vite has not transformed its files yet
+        cy.contains('button', 'Sign in with email', { timeout: 20_000 })
         cy.checkAccessibility()
 
         cy.contains('button', 'Sign in with email').click()
