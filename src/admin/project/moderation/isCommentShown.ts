@@ -10,9 +10,9 @@ export interface CommentModeration {
 }
 
 /**
- * Whether the voters see this stored comment. The page of its author, opened
- * before it was hidden, can still store it as active: the last decision of the
- * organizers wins, as in Vote.getStatus() of the functions.
+ * Whether the voters surely see this stored comment. The page of its author,
+ * opened before it was hidden, can still store it as active: it is not shown
+ * then, see Vote.getStatus() of the functions, which puts the status back.
  */
 export const isCommentShown = ({
     status,

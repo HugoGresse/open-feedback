@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { getDocs, runTransaction } from 'firebase/firestore'
+import { getDocs, runTransaction, type Timestamp } from 'firebase/firestore'
 import type { AppDispatch, RootState } from '../../../store'
 import { fetchProjectTalkVotes } from '../votes/talkVotes'
 import {
@@ -241,13 +241,14 @@ describe('a comment its author edited since the page was loaded', () => {
     }
     const edited = { ...vote, text: 'Not read', updatedAt: 'then' }
 
-    const mockStoredStatus = (status: string) => {
+    const mockStoredStatus = (status: string, hiddenAt?: Timestamp) => {
         update.mockClear()
         vi.mocked(runTransaction).mockImplementation((_, run) =>
             run({
                 get: async () => ({
                     data: () => ({
                         status,
+                        hiddenAt,
                         text: 'Not read',
                         updatedAt: 'then',
                     }),
@@ -279,5 +280,15 @@ describe('a comment its author edited since the page was loaded', () => {
         expect(await moderate(unhideVote)).toEqual([
             { type: UNHIDE_VOTE_SUCCESS, payload: edited },
         ])
+        expect(update).toHaveBeenCalledOnce()
+    })
+
+    test('is not shown when only its author stored it as active', async () => {
+        mockStoredStatus('active', { toMillis: () => 1 } as Timestamp)
+        expect(await moderate(unhideVote)).toEqual([
+            { type: VOTE_EDITED_BY_AUTHOR, payload: edited },
+            { type: 'error', i18nkey: 'moderation.editedByAuthor' },
+        ])
+        expect(update).not.toHaveBeenCalled()
     })
 })
