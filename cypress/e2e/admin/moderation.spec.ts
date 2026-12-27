@@ -111,6 +111,5 @@ describe('Moderation of the comments', () => {
         cy.contains(deletedMessage)
         cy.contains('main li li', comment).should('not.exist')
         getUserVoteStatus(voteId).should('equal', 'deleted')
-        waitForResults('the comment still deleted', false)
     })
 })

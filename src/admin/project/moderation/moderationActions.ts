@@ -5,7 +5,7 @@ import {
     UNHIDE_VOTE_SUCCESS,
     VOTE_DELETED_BY_AUTHOR,
 } from './moderationActionTypes'
-import { fireStoreMainInstance } from '../../../firebase.ts'
+import { authProvider, fireStoreMainInstance } from '../../../firebase.ts'
 import {
     collection,
     doc,
@@ -129,7 +129,7 @@ export const getTextUserVotes =
  *
  * @returns whether it was saved
  */
-const saveModeration = (
+const saveModeration = async (
     projectId: string,
     voteId: string,
     decision: Record<string, unknown>
@@ -144,15 +144,17 @@ const saveModeration = (
     const save = () =>
         runTransaction(fireStoreMainInstance, async (transaction) => {
             const vote = await transaction.get(voteRef)
-            if (vote.data()?.status === VOTE_STATUS_DELETED) {
-                return false
-            }
+            const isDeleted = vote.data()?.status === VOTE_STATUS_DELETED
+            // Written even when deleted: the functions then remove the comment
+            // from the results again, in case they failed to the first time
             transaction.update(voteRef, {
-                ...decision,
+                ...(isDeleted ? {} : decision),
                 updatedAt: serverTimestamp(),
             })
-            return true
+            return !isDeleted
         })
+    // A transaction never ends when the session can't be refreshed: fail here
+    await authProvider.currentUser?.getIdToken()
     return save().catch((error: FirestoreError) => {
         // Deleted between the read and the write: the rules refuse the write
         // before the transaction runs again. Read it once more.

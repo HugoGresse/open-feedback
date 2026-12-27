@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { getDocs, runTransaction } from 'firebase/firestore'
 import type { AppDispatch, RootState } from '../../../store'
 import { fetchProjectTalkVotes } from '../votes/talkVotes'
-import { addNotification } from '../../notification/notifcationActions'
 import {
     GET_TEXT_VOTES_SUCCESS,
     HIDE_VOTE_SUCCESS,
@@ -22,7 +21,11 @@ vi.mock('firebase/firestore', () => ({
     serverTimestamp: () => 'now',
     where: vi.fn(),
 }))
-vi.mock('../../../firebase.ts', () => ({ fireStoreMainInstance: {} }))
+const { getIdToken } = vi.hoisted(() => ({ getIdToken: vi.fn() }))
+vi.mock('../../../firebase.ts', () => ({
+    authProvider: { currentUser: { getIdToken } },
+    fireStoreMainInstance: {},
+}))
 vi.mock('../votes/talkVotes', () => ({ fetchProjectTalkVotes: vi.fn() }))
 vi.mock('../core/projectSelectors', () => ({
     getSelectedProjectIdSelector: () => 'event',
@@ -156,7 +159,6 @@ describe.each([
 
     beforeEach(() => {
         update.mockClear()
-        vi.mocked(addNotification).mockClear()
     })
 
     test('saves the decision', async () => {
@@ -169,14 +171,18 @@ describe.each([
         )
     })
 
-    test('leaves a comment its author deleted, and tells it', async () => {
+    test('keeps a comment its author deleted so, and tells it', async () => {
         mockStoredStatus('deleted')
 
         expect(await moderate()).toEqual([
             { type: VOTE_DELETED_BY_AUTHOR, payload: vote },
             { type: 'error', i18nkey: 'moderation.deletedByAuthor' },
         ])
-        expect(update).not.toHaveBeenCalled()
+        // Only what makes the functions remove it from the results again
+        expect(update).toHaveBeenCalledExactlyOnceWith(
+            'projects/event/userVotes/v1',
+            { updatedAt: 'now' }
+        )
     })
 
     test('tells a deletion that the rules noticed first', async () => {
@@ -196,6 +202,16 @@ describe.each([
 
         expect(await moderate()).toEqual([
             { type: 'error', i18nkey: failKey, message: 'Error: offline' },
+        ])
+    })
+
+    test('fails when the session cannot be refreshed', async () => {
+        // The transaction of the SDK would never end
+        vi.mocked(runTransaction).mockReturnValue(new Promise(() => {}))
+        getIdToken.mockRejectedValueOnce(new Error('no network'))
+
+        expect(await moderate()).toEqual([
+            { type: 'error', i18nkey: failKey, message: 'Error: no network' },
         ])
     })
 })

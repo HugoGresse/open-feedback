@@ -289,6 +289,13 @@ describe('User votes rules', () => {
             )
         })
 
+        test('can touch a comment its author deleted, only to keep it so', async () => {
+            await seedVote(comment({ status: 'deleted' }))
+            await assertSucceeds(update({ updatedAt: serverTimestamp() }))
+            await assertFails(update({ status: deleteField() }))
+            await assertFails(update({ text: 'Rewritten' }))
+        })
+
         test('can hide a comment stored without a status', async () => {
             const { status: _, ...vote } = comment()
             await seedVote(vote)

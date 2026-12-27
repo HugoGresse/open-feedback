@@ -232,16 +232,16 @@ export const saveUserVote = (
         body: { fields },
     })
 
-/** The stored status of a user vote. */
+/** The stored status of a user vote, null when it has none. */
 export const getUserVoteStatus = (
     voteId: string
-): Cypress.Chainable<string | undefined> =>
+): Cypress.Chainable<string | null> =>
     cy
         .request<{ fields?: Record<string, FirestoreValue> }>({
             url: testProjectUrl(`/userVotes/${voteId}`),
             headers: OWNER_HEADERS,
         })
-        .then(({ body }) => body.fields?.status?.stringValue)
+        .then(({ body }) => body.fields?.status?.stringValue ?? null)
 
 const isActive = (vote: UserVote) => vote.status === 'active'
 
