@@ -203,6 +203,7 @@ export const TalkList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                             speakers={speakersMap}
                             onEdit={onEditTalkClicked}
                             isRemoveBlocked={talkNotReadableCheck}
+                            emptyListFocusRef={addButtonRef}
                             onSpeakerClicked={(speakerName: string) =>
                                 dispatch(setTalksFilter(speakerName))
                             }

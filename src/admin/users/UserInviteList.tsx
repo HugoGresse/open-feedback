@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { type RefObject, useCallback, useEffect } from 'react'
 import Box from '@mui/material/Box'
 import {
     cancelInvite,
@@ -12,7 +12,12 @@ import { useAppDispatch, useAppSelector } from '../../store'
 import { getSelectedProjectIdSelector } from '../project/core/projectSelectors'
 import { getSelectedOrganizationIdSelector } from '../organization/core/organizationSelectors'
 
-export const UserInviteList = () => {
+export interface UserInviteListProps {
+    /** Takes the focus once the last invite is canceled. */
+    emptyListFocusRef: RefObject<HTMLElement | null>
+}
+
+export const UserInviteList = ({ emptyListFocusRef }: UserInviteListProps) => {
     const dispatch = useAppDispatch()
     const invites = useAppSelector(getListedInvitesSelector)
     const projectId = useAppSelector(getSelectedProjectIdSelector)
@@ -50,6 +55,7 @@ export const UserInviteList = () => {
                         cancelInvite={(inviteId) =>
                             dispatch(cancelInvite(inviteId))
                         }
+                        emptyListFocusRef={emptyListFocusRef}
                         onAcceptedShown={onAcceptedShown}
                     />
                 ))}

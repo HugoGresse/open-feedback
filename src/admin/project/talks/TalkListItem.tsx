@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import EditIcon from '@mui/icons-material/Edit'
 import RoomIcon from '@mui/icons-material/Room'
@@ -9,6 +10,7 @@ import { TalkListItemSpeakerList } from './TalkListItemSpeakerList.tsx'
 import Chip from '@mui/material/Chip'
 import { toEventDateTime } from './talkDateTime'
 import Typography from '@mui/material/Typography'
+import { FOCUS_AFTER_REMOVAL } from '../../utils/focusAfterRemoval'
 import { DeleteTalkButton } from './DeleteTalkButton.tsx'
 import type { SxProps, Theme } from '@mui/material/styles'
 import type { SpeakersMap, Talk } from '../../../core/models'
@@ -27,6 +29,8 @@ export interface TalkListItemProps {
     onEdit: (talk: Talk) => void
     /** Returns true when the removal must not happen (e.g. read-only project). */
     isRemoveBlocked: () => boolean
+    /** Takes the focus once the last talk is removed. */
+    emptyListFocusRef: RefObject<HTMLElement | null>
     onSpeakerClicked: (speakerName: string) => void
 }
 
@@ -35,6 +39,7 @@ export const TalkListItem = ({
     speakers,
     onEdit,
     isRemoveBlocked,
+    emptyListFocusRef,
     onSpeakerClicked,
 }: TalkListItemProps) => {
     const { t } = useTranslation()
@@ -82,6 +87,7 @@ export const TalkListItem = ({
             </Grid>
             <Grid size={{ xs: 12, sm: 2, lg: 2 }} sx={{ textAlign: 'right' }}>
                 <IconButton
+                    {...FOCUS_AFTER_REMOVAL}
                     aria-label={t('common.editItem', { name: item.title })}
                     onClick={() => onEdit(item)}
                     size="large"
@@ -89,7 +95,11 @@ export const TalkListItem = ({
                     <EditIcon />
                 </IconButton>
 
-                <DeleteTalkButton talk={item} isBlocked={isRemoveBlocked} />
+                <DeleteTalkButton
+                    talk={item}
+                    isBlocked={isRemoveBlocked}
+                    emptyListFocusRef={emptyListFocusRef}
+                />
             </Grid>
         </OFListItem>
     )

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { type RefObject, useEffect } from 'react'
 import ScheduleIcon from '@mui/icons-material/Schedule'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import RemoveButton from '@mui/icons-material/RemoveCircle'
@@ -13,6 +13,7 @@ import { HEX_COLORS } from '../../constants/colors'
 import { TranslatedTypography } from '../baseComponents/TranslatedTypography.tsx'
 import { DateTime } from 'luxon'
 import type { Invite, Timestamp } from '../../core/models'
+import { prepareFocusAfterRemoval } from '../utils/focusAfterRemoval'
 
 const iconStyle = {
     width: 40,
@@ -46,13 +47,16 @@ const ACCEPTED_INVITE_DISPLAY_MS = 4000
 
 export interface UserInviteItemProps {
     invite: Invite
-    cancelInvite: (inviteId: string) => void
+    cancelInvite: (inviteId: string) => Promise<unknown>
+    /** Takes the focus once the last invite is canceled. */
+    emptyListFocusRef: RefObject<HTMLElement | null>
     onAcceptedShown: (inviteId: string) => void
 }
 
 export const UserInviteItem = ({
     invite,
     cancelInvite,
+    emptyListFocusRef,
     onAcceptedShown,
 }: UserInviteItemProps) => {
     const { t } = useTranslation()
@@ -108,7 +112,14 @@ export const UserInviteItem = ({
                         aria-label={t('users.cancelInvite', {
                             name: invite.destinationUserInfo,
                         })}
-                        onClick={() => cancelInvite(invite.id)}
+                        onClick={async (event) => {
+                            const moveFocus = prepareFocusAfterRemoval(
+                                event.currentTarget,
+                                emptyListFocusRef
+                            )
+                            await cancelInvite(invite.id)
+                            moveFocus()
+                        }}
                         size="large"
                     >
                         <RemoveButton />

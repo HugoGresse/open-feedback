@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined'
-import { VoteItem } from './VoteItem.tsx'
+import { getVoteItemName, VoteItem } from './VoteItem.tsx'
 import { useAppDispatch, useAppSelector } from '../../../../store'
 import {
     getSortedVoteItemsSelector,
@@ -48,6 +48,7 @@ import { TranslatedTypography } from '../../../baseComponents/TranslatedTypograp
 import { useHotkeys } from 'react-hotkeys-hook'
 import { OFButton } from '../../../baseComponents/button/OFButton'
 import { useEscapeCancelsDrag } from './useEscapeCancelsDrag'
+import { useReorderAnnouncements } from './useReorderAnnouncements'
 
 export interface VoteItemListProps {
     languages: string[]
@@ -90,6 +91,16 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
     }
 
     useEscapeCancelsDrag(activeId !== null)
+    const accessibility = useReorderAnnouncements(
+        useMemo(
+            () =>
+                voteItems.map((item) => ({
+                    id: item.id,
+                    name: getVoteItemName(item, t),
+                })),
+            [voteItems, t]
+        )
+    )
 
     const handleDragStart = (event: DragStartEvent) => {
         setActiveId(event.active.id as string)
@@ -142,6 +153,7 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
             {/* Around the list: it adds elements that a list cannot hold, to
                 announce the moves to screen readers */}
             <DndContext
+                accessibility={accessibility}
                 sensors={sensors}
                 collisionDetection={closestCenter}
                 onDragStart={handleDragStart}

@@ -115,6 +115,10 @@ describe('Test voting form edition', function () {
         // The drag started: there is a copy of the item, without the focus
         app.votingForm.assertVoteItemLength(11)
         app.votingForm.getHandle(9).should('have.focus')
+        cy.get('[aria-live=assertive]').should(
+            'have.text',
+            'Chip picked up, position 10 of 10'
+        )
 
         app.votingForm.pressKeyOnHandle(9, 'ArrowUp')
         // The row above made room for the item
@@ -124,8 +128,16 @@ describe('Test voting form edition', function () {
                 const { transform } = getComputedStyle($row[0])
                 expect(new DOMMatrix(transform).m42).to.be.greaterThan(0)
             })
+        cy.get('[aria-live=assertive]').should(
+            'have.text',
+            'Chip: position 9 of 10'
+        )
         app.votingForm.pressKeyOnHandle(9, 'Space')
         app.votingForm.assertVoteItemLength(10)
+        cy.get('[aria-live=assertive]').should(
+            'have.text',
+            'Chip dropped, position 9 of 10'
+        )
         app.votingForm.getInput(8).should('have.value', '')
         // Ready to move the item again
         app.votingForm.getHandle(8).should('have.focus')

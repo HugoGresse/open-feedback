@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import clipboardCopy from 'clipboard-copy'
 import {
@@ -19,6 +19,7 @@ import { OFButton } from './button/OFButton.tsx'
 import { SimpleDialog } from './layouts/SimpleDialog.tsx'
 import { addNotification } from '../notification/notifcationActions'
 import { useAppDispatch } from '../../store.ts'
+import { takeLostFocus } from '../utils/focusAfterRemoval'
 
 export const API_DOCS_URL =
     import.meta.env.VITE_API_DOCS_URL || 'https://api.openfeedback.io/'
@@ -81,9 +82,21 @@ export const ApiKeyIntegrationCard = ({
     const [rotateOpen, setRotateOpen] = useState(false)
     const [loading, setLoading] = useState(false)
 
+    // The generate button is gone once there is a key, with the focus. Before the
+    // window of the organization takes it.
+    const keyInputRef = useRef<HTMLInputElement>(null)
+    const isFirstKey = useRef(false)
+    useLayoutEffect(() => {
+        if (apiKey && revealed && isFirstKey.current) {
+            isFirstKey.current = false
+            takeLostFocus(keyInputRef.current)
+        }
+    }, [apiKey, revealed])
+
     const lastUsed = formatLastUsed(lastUsedRaw)
 
     const generateOrRotate = async () => {
+        isFirstKey.current = !apiKey
         setLoading(true)
         const newKey = await onGenerateOrRotate()
         setLoading(false)
@@ -141,6 +154,7 @@ export const ApiKeyIntegrationCard = ({
                         <>
                             <TextField
                                 fullWidth
+                                inputRef={keyInputRef}
                                 value={
                                     revealed
                                         ? apiKey

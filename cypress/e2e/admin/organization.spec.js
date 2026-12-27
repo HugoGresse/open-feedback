@@ -120,6 +120,22 @@ describe('Test organization as owner role', function () {
         app.organization.getWindow().should('not.exist')
         cy.get(editLink).should('have.focus').click()
 
+        // The window takes a lost focus: it goes on to a control
+        app.organization.getWindow().contains('button', 'Add a user').click()
+        cy.get('input[id=email]').type('invited@example.com')
+        cy.contains('button[type=submit]', 'Add user').click()
+        cy.get('button[aria-label^="Cancel the invitation"]').focus().click()
+        app.organization
+            .getWindow()
+            .contains('button', 'Add a user')
+            .should('have.focus')
+        app.organization.openIntegration()
+        cy.contains('button', 'Generate').focus().click()
+        app.organization
+            .getWindow()
+            .find('input[readonly]')
+            .should('have.focus')
+
         app.organization.openSettings()
         cy.contains('Danger zone').should('be.visible')
         cy.checkAccessibility()

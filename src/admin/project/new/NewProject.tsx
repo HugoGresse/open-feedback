@@ -2,11 +2,13 @@ import { useState } from 'react'
 import Grid from '@mui/material/Grid'
 import { styled, type Theme } from '@mui/material/styles'
 import { COLORS } from '../../../constants/colors'
+import { useHotkeys } from 'react-hotkeys-hook'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Step1 } from './Step1.tsx'
 import { Step2 } from './Step2.tsx'
 import { Step3 } from './Step3.tsx'
-import { useAppDispatch } from '../../../store'
+import { useAppDispatch, useAppSelector } from '../../../store'
+import { isNotificationOpenSelector } from '../../notification/notificationSelectors'
 import { getNewProjectId } from '../core/projectUtils'
 import {
     PROJECT_TYPE_JSONIMPORT,
@@ -79,6 +81,20 @@ export const NewProject = ({ organizationId, onCancel }: NewProjectProps) => {
     // Was <Hidden lgDown>: the right panel only shows from lg up
     const isLgUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'), {
         noSsr: true,
+    })
+
+    const isNotificationOpen = useAppSelector(isNotificationOpenSelector)
+    useHotkeys('esc', onCancel, {
+        // Escape closes the notification first
+        enabled: !isCreatingEvent && !isNotificationOpen,
+        enableOnFormTags: true,
+        // Of an input method (229 for Safari), already used, or still held after
+        // it closed a menu
+        ignoreEventWhen: (event) =>
+            event.isComposing ||
+            event.keyCode === 229 ||
+            event.defaultPrevented ||
+            event.repeat,
     })
 
     const createEvent = (

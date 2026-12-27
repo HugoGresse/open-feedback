@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../../store'
 import { useTranslation } from 'react-i18next'
 import IconButton from '@mui/material/IconButton'
@@ -7,17 +7,21 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import { SimpleDialog } from '../../baseComponents/layouts/SimpleDialog'
 import { removeTalk } from '../../../core/talks/talksActions'
 import { getSelectedProjectIdSelector } from '../core/projectSelectors'
+import { prepareFocusAfterRemoval } from '../../utils/focusAfterRemoval'
 import { getTalkVoteCount, shouldConfirmTalkRemoval } from './talkVoteCount'
 
 interface DeleteTalkButtonProps {
     talk: { id: string; title: string }
     // Returns true when the removal must not happen (e.g. read-only project).
     isBlocked: () => boolean
+    // Takes the focus once the last talk is removed.
+    emptyListFocusRef: RefObject<HTMLElement | null>
 }
 
 export const DeleteTalkButton = ({
     talk,
     isBlocked,
+    emptyListFocusRef,
 }: DeleteTalkButtonProps) => {
     const dispatch = useAppDispatch()
     const { t } = useTranslation()
@@ -27,6 +31,7 @@ export const DeleteTalkButton = ({
     // undefined: dialog closed, null: vote count unknown, number: vote count
     const [voteCount, setVoteCount] = useState<number | null | undefined>()
     const isMounted = useRef(true)
+    const buttonRef = useRef<HTMLButtonElement>(null)
 
     useEffect(() => {
         isMounted.current = true
@@ -35,7 +40,14 @@ export const DeleteTalkButton = ({
         }
     }, [])
 
-    const remove = () => dispatch(removeTalk(talk))
+    const remove = async () => {
+        const moveFocus = prepareFocusAfterRemoval(
+            buttonRef.current,
+            emptyListFocusRef
+        )
+        await dispatch(removeTalk(talk))
+        moveFocus()
+    }
 
     const onClick = async () => {
         if (isChecking || isBlocked()) return
@@ -65,6 +77,7 @@ export const DeleteTalkButton = ({
     return (
         <>
             <IconButton
+                ref={buttonRef}
                 aria-label={t('common.deleteItem', { name: talk.title })}
                 onClick={onClick}
                 // Not disabled: it would lose the focus, which has to come back
