@@ -65,6 +65,12 @@ export const ColorBlockDialog = ({
         onClose(color)()
     }
 
+    // The dialog may then be the one of the next color, if it is the same
+    const onDelete = () => {
+        setPickerColor(storedColorToHsva(color))
+        onColorDeleted(color)()
+    }
+
     return (
         <Dialog
             open={open}
@@ -85,7 +91,7 @@ export const ColorBlockDialog = ({
                 <br />
             </DialogContent>
             <DialogActions>
-                <Button onClick={onColorDeleted(color)}>
+                <Button onClick={onDelete}>
                     <DeleteIcon />
                     {t('settingsEvent.delete')}
                 </Button>
