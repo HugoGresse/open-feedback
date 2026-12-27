@@ -98,9 +98,10 @@ service cloud.firestore {
                 function isModeration() {
                     return changedFields().hasOnly(['status', 'updatedAt', 'hiddenAt', 'unhiddenAt'])
                         && isDatedNow('updatedAt') && isDatedNow('hiddenAt') && isDatedNow('unhiddenAt')
+                        && isComment(resource.data)
                         && (resource.data.get('status', null) == 'deleted'
                             ? request.resource.data.status == 'deleted'
-                            : isComment(resource.data) && request.resource.data.status in ['active', 'hidden']);
+                            : request.resource.data.status in ['active', 'hidden']);
                 }
                 function isComment(vote) { return isFilledString(vote.get('text', null)) && vote.get('voteType', null) != 'textPlus'; }
                 function isDatedNow(field) { return !(field in changedFields()) || request.resource.data.get(field, null) == request.time; }
