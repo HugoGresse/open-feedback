@@ -33,7 +33,8 @@ export const canModerateSelector = (state: RootState): boolean | undefined => {
     if (!project.organizationId) {
         return false
     }
-    return getSelectedOrganizationSelector(state)?.editorUserIds.includes(
-        userId
-    )
+    const organization = getSelectedOrganizationSelector(state)
+    return organization
+        ? (organization.editorUserIds ?? []).includes(userId)
+        : undefined
 }

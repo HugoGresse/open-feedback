@@ -313,6 +313,32 @@ describe('User votes rules', () => {
                 await assertFails(update({ text: 'Rewritten' }))
             })
 
+            test.each<[string, VoteFields]>([
+                ['a rating', booleanVote()],
+                ['an up-vote', upVote()],
+            ])('cannot hide %s', async (_, vote) => {
+                await seedVote(vote)
+                await assertFails(
+                    update({ status: 'hidden', hiddenAt: serverTimestamp() })
+                )
+            })
+
+            test.each<[string, VoteFields]>([
+                ['delete it', { status: 'deleted' }],
+                ['give it an unknown status', { status: 'winner' }],
+                [
+                    'hide it from a later date',
+                    {
+                        status: 'hidden',
+                        hiddenAt: Timestamp.fromMillis(4_000_000_000_000),
+                    },
+                ],
+                ['date it with a text', { status: 'hidden', updatedAt: 'x' }],
+            ])('cannot %s', async (_, fields) => {
+                await seedVote(comment())
+                await assertFails(update(fields))
+            })
+
             test('can hide a comment stored without a status', async () => {
                 const { status: _, ...vote } = comment()
                 await seedVote(vote)

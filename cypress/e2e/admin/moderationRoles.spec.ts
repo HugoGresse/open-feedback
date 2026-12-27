@@ -1,12 +1,15 @@
 import { AdminApp } from '../../support/AdminApp'
 import {
     deleteOrganization,
+    findTextVote,
     getUserVoteStatus,
     saveOrganization,
     saveUserVote,
     updateTestProject,
+    waitForAggregatedTalkVotes,
 } from '../../support/firestoreEmulator'
 import { onBeforeLoadChangeNavigatorLanguages } from '../../utils/onBeforeLoadChangeNavigatorLanguages'
+import { stringGenerator } from '../../utils/generateString'
 
 // The fake login user, talk and text vote item in
 // cypress/fixtures/firebase-emulators-data
@@ -15,7 +18,6 @@ const talkId = 'Hv0z6Vqnlk3FsJcx04Hc'
 const textVoteItemId = 'QsaKifIocXRP2IdAzMOW'
 
 const organizationId = 'moderatedOrganization'
-const comment = 'Comment moderated by an organization'
 
 // The event of someone else, in an organization the user belongs to
 const setEventMembers = (owner: string, organization?: string) =>
@@ -30,6 +32,15 @@ const setEventMembers = (owner: string, organization?: string) =>
 describe('Moderation by the organization of the event', () => {
     const app = new AdminApp()
     let voteId: string
+    let comment: string
+
+    const waitForResults = (description: string, isShown: boolean) =>
+        waitForAggregatedTalkVotes(
+            talkId,
+            description,
+            (votes) =>
+                !!findTextVote(votes, textVoteItemId, comment) === isShown
+        )
 
     const openModeration = () => {
         cy.clearFirebaseInstallAndAuth()
@@ -44,6 +55,7 @@ describe('Moderation by the organization of the event', () => {
     }
 
     beforeEach(() => {
+        comment = `moderated ${stringGenerator()}`
         voteId = `moderationRole${Date.now()}`
         const now = { timestampValue: new Date().toISOString() }
         // Hidden: it is listed from the votes, not from their results
@@ -67,6 +79,7 @@ describe('Moderation by the organization of the event', () => {
         setEventMembers(userId)
         saveUserVote(voteId, { status: { stringValue: 'deleted' } })
         deleteOrganization(organizationId)
+        waitForResults('the comment removal', false)
     })
 
     it('lets an editor of the organization show a comment', () => {
@@ -82,6 +95,7 @@ describe('Moderation by the organization of the event', () => {
         cy.contains('[role=dialog] button', 'Unhide the vote').click()
         cy.get('[role=dialog]').should('not.exist')
         getUserVoteStatus(voteId).should('equal', 'active')
+        waitForResults('the comment shown', true)
         cy.contains('You can read the comments').should('not.exist')
     })
 
