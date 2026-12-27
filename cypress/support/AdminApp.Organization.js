@@ -27,7 +27,7 @@ export class Organization {
     }
 
     assertNewOrgScreen(orgName, users = []) {
-        cy.get('h2').should('contain', orgName)
+        this.getWindow().find('h2').should('contain', orgName)
         cy.get('#orgUsers ul').should('have.length', users.length)
 
         if (users.length === 1) {

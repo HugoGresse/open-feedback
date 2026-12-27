@@ -183,7 +183,7 @@ export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                 open={!!speakerToRemoveData}
             >
                 <TranslatedTypography i18nKey="speakers.removeConfirmDesc" />
-                <ul>
+                <ul style={{ listStyle: 'inside' }}>
                     {speakerToRemoveData &&
                         Object.keys(speakerToRemoveData.linkedTalks).map(
                             (talkId) => {

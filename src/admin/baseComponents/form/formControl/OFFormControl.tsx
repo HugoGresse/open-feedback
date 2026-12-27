@@ -12,8 +12,10 @@ import { useTheme, type PaletteColor } from '@mui/material'
 // the MUI Palette type is not augmented with it, hence the local narrowing.
 type PaletteColorWithInputLabel = PaletteColor & { inputLabel?: string }
 
-export const getFieldLabelId = (fieldName: string) => `${fieldName}-label`
-export const getFieldErrorId = (fieldName: string) => `${fieldName}-error`
+// By the id of the labelled element: the image panel edits a field that is
+// already in the form under it, with a button
+export const getFieldLabelId = (inputId: string) => `${inputId}-label`
+export const getFieldErrorId = (inputId: string) => `${inputId}-error`
 
 export interface OFFormControlProps {
     // Label displayed above the field
@@ -51,7 +53,7 @@ export const OFFormControl = ({
             {name && (
                 <InputLabel
                     shrink
-                    id={getFieldLabelId(fieldName)}
+                    id={getFieldLabelId(htmlFor)}
                     htmlFor={htmlFor}
                     variant="standard"
                     sx={{
@@ -69,7 +71,7 @@ export const OFFormControl = ({
             {children}
             {displayErrorMessageDirectly && meta.error && (
                 <Typography
-                    id={getFieldErrorId(fieldName)}
+                    id={getFieldErrorId(htmlFor)}
                     color="error"
                     role="alert"
                 >
@@ -80,10 +82,7 @@ export const OFFormControl = ({
                 <ErrorMessage
                     name={fieldName}
                     render={(msg) => (
-                        <Typography
-                            id={getFieldErrorId(fieldName)}
-                            role="alert"
-                        >
+                        <Typography id={getFieldErrorId(htmlFor)} role="alert">
                             {msg}
                         </Typography>
                     )}

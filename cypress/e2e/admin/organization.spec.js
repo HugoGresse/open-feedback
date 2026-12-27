@@ -64,7 +64,12 @@ describe('Test organization as owner role', function () {
         app.eventTheme.save()
 
         app.organization.openIntegration()
-        cy.contains('button', /Generate/)
+        cy.contains('button', 'Generate').click()
+        cy.contains('button', 'Rotate').click()
+        cy.contains('[role=dialog]', 'Rotate API key?').should('be.visible')
+        cy.checkAccessibility()
+        cy.contains('button', 'Cancel').click()
+        cy.contains('Rotate API key?').should('not.exist')
         cy.checkAccessibility()
         app.organization.close()
 
@@ -96,10 +101,13 @@ describe('Test organization as owner role', function () {
         app.organization.assertNewOrgScreen(orgName, ['currentOne?'])
 
         app.organization.cancelInlineRename('not saved')
-        cy.get('h2').should('contain', orgName)
+        app.organization.getWindow().find('h2').should('contain', orgName)
 
         app.organization.renameInline(renamedOrgName)
-        cy.get('h2').should('contain', renamedOrgName)
+        app.organization
+            .getWindow()
+            .find('h2')
+            .should('contain', renamedOrgName)
         cy.contains('Organization saved')
 
         // Closed, the window gives the focus back to the link that opened it

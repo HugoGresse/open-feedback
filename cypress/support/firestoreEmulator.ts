@@ -347,7 +347,25 @@ export const addComments = (
     )
 }
 
-export const removeComments = (ids: string[]) => {
+/** Out of the results of the talk too: only an update of a vote changes them. */
+export const removeComments = (talkId: string, ids: string[]) => {
+    for (const id of ids) {
+        cy.request({
+            method: 'PATCH',
+            url: testProjectUrl(
+                `/userVotes/${id}?updateMask.fieldPaths=status`
+            ),
+            headers: OWNER_HEADERS,
+            body: { fields: { status: { stringValue: 'deleted' } } },
+        })
+    }
+    waitForAggregatedTalkVotes(talkId, 'the removed comments', (votes) => {
+        const comments = votes[COMMENT_VOTE_ITEM_ID]
+        return (
+            typeof comments !== 'object' ||
+            ids.every((id) => comments[id]?.text === undefined)
+        )
+    })
     for (const id of ids) {
         cy.request({
             method: 'DELETE',
@@ -356,3 +374,11 @@ export const removeComments = (ids: string[]) => {
         })
     }
 }
+
+/** The dashboard makes it again when it is opened. */
+export const removeVoteSummary = () =>
+    cy.request({
+        method: 'DELETE',
+        url: testProjectUrl('/private/voteSummary'),
+        headers: OWNER_HEADERS,
+    })

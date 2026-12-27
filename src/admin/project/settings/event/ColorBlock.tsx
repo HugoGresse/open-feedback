@@ -45,11 +45,9 @@ export const ColorBlock = ({
 }: ColorBlockProps) => {
     const { t } = useTranslation()
     const [isPickerOpen, setPickerOpen] = useState(false)
-    const [stateColor, setColor] = useState(color)
 
     const onColorPicked = (color: string) => {
         setPickerOpen(false)
-        setColor(color)
         onColorChanged(color)
     }
 
@@ -69,18 +67,20 @@ export const ColorBlock = ({
             <Color
                 type="button"
                 aria-label={t('settingsEvent.editColor', {
-                    color: `#${stateColor}`,
+                    color: `#${color}`,
                 })}
                 aria-haspopup="dialog"
-                color={stateColor}
+                color={color}
                 className={className}
                 disabled={disabled}
                 onClick={() => onColorClicked()}
             />
 
             <ColorBlockDialog
+                // The picker starts from the color, a deletion changes it too
+                key={color}
                 open={isPickerOpen}
-                color={stateColor}
+                color={color}
                 onClose={(color) => () => onColorPicked(color)}
                 onColorDeleted={(color) => () => onColorDelete(color)}
             />

@@ -19,13 +19,22 @@ const isRunning = (animation: Animation) =>
     animation.playState === 'running' &&
     animation.effect?.getComputedTiming().iterations !== Infinity
 
+/** Not `:visible`: a loader only fades in after a delay. */
+const isLoading = (loader: Element) =>
+    getComputedStyle(loader).visibility !== 'hidden'
+
 /**
  * A loader has nothing to check, and the colors of an element fading in or out
  * are not the ones people read.
  */
 const waitForSettledPage = () => {
-    cy.get('[role=progressbar]:visible').should('not.exist')
     cy.document().should((doc) => {
+        expect(
+            Array.from(doc.querySelectorAll('[role=progressbar]')).filter(
+                isLoading
+            ),
+            'loaders'
+        ).to.have.length(0)
         expect(
             doc.getAnimations().filter(isRunning),
             'running animations'

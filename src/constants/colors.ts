@@ -6,7 +6,9 @@ const HEX_COLORS = {
     // color, so that a text of this color, or a white one on it, is readable
     // (WCAG AA, 4.5:1) on every light background of the admin, up to #EEE.
     ADMIN_PRIMARY: '#d22500',
+    ADMIN_PRIMARY_DARK: '#a81e00',
     ADMIN_SECONDARY: '#1173c2',
+    ADMIN_SECONDARY_DARK: '#0c5088',
     DANGER: '#ee0000',
     SUCCESS: '#38863c',
     BLACK: '#000000',

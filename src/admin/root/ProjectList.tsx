@@ -38,6 +38,8 @@ const NewEventCard = styled(Card, { shouldForwardProp })<StyleProps>(
 
 const ProjectCardActionArea = styled(CardActionArea)(({ theme }) => ({
     color: theme.palette.text.primary,
+    // The one of the page would space out the small texts
+    lineHeight: 1,
 })) as typeof CardActionArea
 
 const NewProjectCardContent = styled(CardContent, {

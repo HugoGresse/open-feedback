@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { FieldProps } from 'formik'
 import type { DateTime } from 'luxon'
-import { OFInputForDateTimePicker } from './OFInputForDateTimePicker.tsx'
+import { OFDateTimeField } from './OFDateTimeField.tsx'
 import {
     DateTimePicker,
     type DateTimePickerProps,
@@ -19,6 +19,8 @@ export interface OFDateTimePickerProps
     format?: string
     /** ISO date-time an empty picker opens on, unless `referenceDate` is set. */
     initialFocusedDate?: string | null
+    /** Backspace and Delete empty the field. */
+    isClearable?: boolean
 }
 
 export const OFDateTimePicker = ({
@@ -26,6 +28,7 @@ export const OFDateTimePicker = ({
     form,
     format,
     initialFocusedDate,
+    isClearable,
     ...other
 }: OFDateTimePickerProps) => {
     const { t } = useTranslation()
@@ -42,12 +45,7 @@ export const OFDateTimePicker = ({
     // picked in it, missing the ones the form set, e.g. the end time)
     const valueAtOpen = useRef(field.value)
 
-    // Not on focus: with a keyboard, the picker would open again each time the
-    // focus goes through the field, whose date and time can be typed
-    const openPicker = () => {
-        if (isOpen) {
-            return
-        }
+    const onOpen = () => {
         valueAtOpen.current = field.value
         setMobileView('day')
         setIsOpen(true)
@@ -56,6 +54,7 @@ export const OFDateTimePicker = ({
     return (
         <DateTimePicker
             open={isOpen}
+            onOpen={onOpen}
             onClose={() => setIsOpen(false)}
             disabled={!!form.isSubmitting}
             name={field.name}
@@ -95,7 +94,7 @@ export const OFDateTimePicker = ({
                 },
             })}
             slots={{
-                textField: OFInputForDateTimePicker,
+                field: OFDateTimeField,
             }}
             // The labels start with the numbers as displayed, "05" and not "5"
             localeText={{
@@ -109,16 +108,11 @@ export const OFDateTimePicker = ({
                     }),
             }}
             slotProps={{
-                textField: {
+                field: {
+                    clearable: isClearable,
                     // setTouched would replace the touched state of the other
                     // fields
                     onFocus: () => form.setFieldTouched(field.name, true),
-                    onClick: openPicker,
-                    slotProps: {
-                        input: {
-                            'aria-labelledby': getFieldLabelId(field.name),
-                        },
-                    },
                 },
                 popper: { 'aria-labelledby': getFieldLabelId(field.name) },
                 actionBar: {

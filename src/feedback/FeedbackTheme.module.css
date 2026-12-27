@@ -3,6 +3,8 @@
     --of-primary: rgb(255 86 49);
     --of-primary-dark: #a95543;
     --of-primary-contrast: #fff;
+    /* The primary color, readable behind the contrast one (4.5:1) */
+    --of-primary-fill: #e52900;
     --of-secondary: #2b6bff;
     --of-secondary-dark: #2550b2;
 }
@@ -42,6 +44,7 @@
     --of-hover-opacity: 4%;
     --of-snackbar: #313131;
     --of-snackbar-text: #fff;
+    --of-snackbar-action: #6f9aff;
 }
 
 .dark {
@@ -79,4 +82,5 @@
     --of-hover-opacity: 8%;
     --of-snackbar: #fbfbfb;
     --of-snackbar-text: rgb(0 0 0 / 87%);
+    --of-snackbar-action: #2563f5;
 }

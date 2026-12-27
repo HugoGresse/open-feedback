@@ -89,7 +89,7 @@ export const Notifications = () => {
         if (notification.message) {
             const Icon = variantIcon[notification.type]
             return (
-                <Message id="client-snackbar">
+                <Message>
                     {' '}
                     <Icon /> {notification.message}{' '}
                 </Message>
@@ -115,7 +115,6 @@ export const Notifications = () => {
         >
             <NotificationContent
                 notificationType={notification?.type}
-                aria-describedby="client-snackbar"
                 message={getMessage()}
                 action={[
                     <IconButton

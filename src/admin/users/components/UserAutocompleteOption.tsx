@@ -1,8 +1,8 @@
 import type { HTMLAttributes, Key } from 'react'
 import Typography from '@mui/material/Typography'
-import Avatar from '@mui/material/Avatar'
 import { Box } from '@mui/material'
 import type { OFAutoCompleteOption } from '../../baseComponents/form/autoComplete/OFAutoComplete.tsx'
+import { DecorativeAvatar } from '../../baseComponents/DecorativeAvatar.tsx'
 import type { User } from '../../../core/models'
 import { HEX_COLORS } from '../../../constants/colors'
 
@@ -29,9 +29,9 @@ export const renderUserAutoCompleteOption = (
     return (
         <li key={key ?? email ?? displayName} {...liProps}>
             <Box sx={{ display: 'flex' }}>
-                <Avatar
-                    alt={displayName ?? undefined}
-                    src={photoURL ?? undefined}
+                <DecorativeAvatar
+                    name={displayName}
+                    src={photoURL}
                     style={{
                         marginRight: 6,
                         marginTop: 2,

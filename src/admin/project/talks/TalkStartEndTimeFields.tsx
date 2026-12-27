@@ -25,10 +25,11 @@ export const TalkStartEndTimeFields = ({
     useEffect(() => {
         // Update end time if start time is touched and updated
         if (
-            startField.value?.toMillis() !==
+            startField.value &&
+            startField.value.toMillis() !==
                 startMeta.initialValue?.toMillis() &&
             !endMeta.touched &&
-            startField.value?.toMillis() !== endField.value?.toMillis()
+            startField.value.toMillis() !== endField.value?.toMillis()
         ) {
             endHelpers.setValue(startField.value)
         }
@@ -53,6 +54,7 @@ export const TalkStartEndTimeFields = ({
                     format="cccc d, t"
                     initialFocusedDate={defaultValue}
                     component={OFDateTimePicker}
+                    isClearable
                 />
             </OFFormControl>
 
@@ -64,6 +66,7 @@ export const TalkStartEndTimeFields = ({
                     name={endTimeFieldName}
                     format="cccc d, t"
                     component={OFDateTimePicker}
+                    isClearable
                 />
             </OFFormControl>
         </>

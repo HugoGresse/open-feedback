@@ -59,6 +59,7 @@ export const SidePanelUploadLayout = ({
 }: SidePanelUploadLayoutProps) => {
     const { t } = useTranslation()
     const buttonId = `${fieldName}-button`
+    const buttonLabel = `${t('common.edit')} ${name}`
     const dispatch = useAppDispatch()
     const [isOpen, setOpen] = useState(false)
     const [field, , helpers] = useField<string>(fieldName)
@@ -134,12 +135,15 @@ export const SidePanelUploadLayout = ({
                 <ImageButton
                     id={buttonId}
                     type="button"
-                    aria-label={`${t('common.edit')} ${name}`}
+                    aria-label={buttonLabel}
                     className="addImage"
                     onClick={() => setOpen(true)}
                     disabled={isSubmitting}
                 >
-                    {field.value && <PreviewImage src={field.value} alt="" />}
+                    {field.value && (
+                        // The alt shows when the image is broken
+                        <PreviewImage src={field.value} alt={buttonLabel} />
+                    )}
                     {!field.value && <AddAPhotoIcon />}
                 </ImageButton>
             </OFFormControl>

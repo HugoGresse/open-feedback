@@ -172,7 +172,11 @@ export const Login = memo(({ children }: LoginProps) => {
                         />
                     </Suspense>
                 </Box>
-                {loginError && <div>{loginError}</div>}
+                {loginError && (
+                    <Box role="alert" sx={{ color: 'white' }}>
+                        {loginError}
+                    </Box>
+                )}
             </Box>
         </Box>
     )

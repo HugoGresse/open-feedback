@@ -41,6 +41,8 @@
     padding-left: 16px;
 }
 .action {
+    --button-color: var(--of-snackbar-action, #6f9aff);
+
     padding: 4px 5px;
     font-size: 0.8125rem;
 }

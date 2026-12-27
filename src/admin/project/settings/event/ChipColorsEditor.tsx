@@ -5,6 +5,7 @@ import { styled } from '@mui/material/styles'
 import { newRandomHexColor } from '../../../../utils/colorsUtils'
 import { useTranslation } from 'react-i18next'
 import type { FieldProps } from 'formik'
+import { getFieldLabelId } from '../../../baseComponents/form/formControl/OFFormControl.tsx'
 
 const FloatingColorBlock = styled(ColorBlock)({
     float: 'left',
@@ -47,12 +48,19 @@ export const ChipColorsEditor = ({ field, form }: ChipColorsEditorProps) => {
     }
 
     return (
-        <div id="chipColors">
+        // biome-ignore lint/a11y/useSemanticElements: it has its label already
+        <div
+            id="chipColors"
+            role="group"
+            aria-labelledby={getFieldLabelId(field.name)}
+        >
             {field.value &&
                 field.value.map((color, index) => {
                     return (
                         <FloatingColorBlock
-                            key={index + color}
+                            // Not by color: the focus comes back to the swatch
+                            // once its new color is picked
+                            key={index}
                             color={color}
                             disabled={form.isSubmitting}
                             onColorChanged={(newColor) =>

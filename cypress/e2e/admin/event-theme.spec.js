@@ -92,8 +92,6 @@ describe('Event and theme options', function () {
         cy.reload()
         // May not work if you don't set the browser lang to APP_LANG
         // Also, for some reason, the luxon toFormat here set the hour to "1" instead of "01"
-        app.eventTheme.assertVoteRangeStartTime(
-            dateTime.toFormat('cccc d, t').replace('1:', '01:')
-        )
+        app.eventTheme.assertVoteRangeStartTime(dateTime.toFormat('cccc d, t'))
     })
 })

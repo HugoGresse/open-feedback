@@ -12,11 +12,15 @@ describe('Accessibility of the feedback app', () => {
         cy.contains('h2', path.includes(talkPath) ? 'Un talk super bien' : /./)
     }
 
-    it('Dark mode', () => {
+    it('Dark mode, on a screen wide enough to show the name of the event', () => {
+        cy.viewport(1280, 1000)
         visit(`${listPath}?forceColorScheme=dark`)
         cy.checkAccessibility()
         visit(`${talkPath}?forceColorScheme=dark`)
         cy.get('textarea').type('A comment')
+        cy.checkAccessibility()
+        cy.get('button[aria-label*="QR"]').click()
+        cy.get('dialog[open]').should('have.css', 'opacity', '1')
         cy.checkAccessibility()
     })
 
@@ -45,8 +49,13 @@ describe('Accessibility of the feedback app', () => {
         })
 
         it('Still has a title', () => {
+            // Wide enough to show it
+            cy.viewport(1280, 1000)
             visit(listPath)
-            cy.get('h1').should('have.text', 'Local test project')
+            cy.get('h1')
+                .should('have.text', 'Local test project')
+                .invoke('outerWidth')
+                .should('equal', 1)
             cy.checkAccessibility()
         })
     })

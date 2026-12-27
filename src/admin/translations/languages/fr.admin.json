@@ -494,9 +494,9 @@
         "saveSuccess": "Bulletin de vote sauvegardé",
         "saveFail": "Sauvegarde échoué, ",
         "tipLanguagesContent": "Traduisez le bulletin de vote dans plusieurs langues en les ajoutant dans les ",
-        "itemName": "Nom de l'élément de vote",
-        "itemType": "Type de l'élément de vote",
-        "reorderItem": "glisser pour déplacer {{name}}"
+        "itemName": "Nom du choix de vote",
+        "itemType": "Type du choix de vote",
+        "reorderItem": "déplacer {{name}}"
     },
     "speakers": {
         "addButton": "Ajouter un orateur·rice",

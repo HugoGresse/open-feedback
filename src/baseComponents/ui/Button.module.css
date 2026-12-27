@@ -1,4 +1,6 @@
 :where(.button) {
+    --button-background: var(--button-color);
+
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -32,6 +34,7 @@
 
 :where(.primary) {
     --button-color: var(--of-primary-text, #e52900);
+    --button-background: var(--of-primary-fill, var(--button-color));
     --button-color-hover: var(--of-primary-dark, #a95543);
 }
 :where(.secondary) {
@@ -45,7 +48,7 @@
 
 :where(.contained) {
     padding: 6px 16px;
-    background-color: var(--button-color);
+    background-color: var(--button-background);
     box-shadow:
         0 3px 1px -2px rgb(0 0 0 / 20%),
         0 2px 2px 0 rgb(0 0 0 / 14%),

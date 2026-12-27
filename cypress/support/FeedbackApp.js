@@ -74,7 +74,8 @@ export class FeedbackApp {
 
     assertTitle(expectedTitle, shouldBeHidden) {
         if (shouldBeHidden) {
-            // For screen readers only
+            // For screen readers only, even with enough room for it
+            cy.viewport(1280, 1000)
             cy.get('h1')
                 .should('have.text', expectedTitle)
                 .invoke('outerWidth')
