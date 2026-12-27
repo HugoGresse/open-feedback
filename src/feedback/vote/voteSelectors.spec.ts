@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import type { RootState } from '../../store'
 import {
     VOTE_STATUS_ACTIVE,
@@ -6,12 +6,12 @@ import {
     VOTE_STATUS_HIDDEN,
 } from '../../core/contants'
 import type { FirestoreDate, Vote } from '../../core/models'
+import {
+    getActiveUserVotesByTalkAndVoteItemSelector,
+    getVotesByTalkSelector,
+} from './voteSelectors'
 
-vi.mock('../../firebase.ts', () => ({}))
-
-import { getVotesByTalkSelector } from './voteSelectors'
-
-// Dates are irrelevant to the selector
+// Dates are irrelevant to the selectors
 const date = {} as FirestoreDate
 
 const vote = (fields: Partial<Vote>): Vote => ({
@@ -64,5 +64,21 @@ describe('getVotesByTalkSelector', () => {
         expect(getVotesByTalkSelector(stateOf(removed, active))).toEqual({
             t1: active,
         })
+    })
+})
+
+describe('getActiveUserVotesByTalkAndVoteItemSelector', () => {
+    test('groups the active and hidden votes of the talk by vote item', () => {
+        const active = vote({ id: 'v1' })
+        const hidden = vote({ id: 'v2', status: VOTE_STATUS_HIDDEN })
+        const removed = vote({ id: 'v3', status: VOTE_STATUS_DELETED })
+        const otherItem = vote({ id: 'v4', voteItemId: 'vi2' })
+        const otherTalk = vote({ id: 'v5', talkId: 't2' })
+        expect(
+            getActiveUserVotesByTalkAndVoteItemSelector(
+                stateOf(active, hidden, removed, otherItem, otherTalk),
+                't1'
+            )
+        ).toEqual({ vi1: [active, hidden], vi2: [otherItem] })
     })
 })
