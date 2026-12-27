@@ -26,7 +26,7 @@ export const getErrorVotesLoadSelector = (state: RootState) =>
 
 //  MEMOIZED SELECTORS HERE
 
-/** With the removed votes: voting again re-uses their document. */
+/** With the removed votes: findReusableVote re-uses the document of some. */
 export const getUserVotesByTalkAndVoteItemSelector = createAppSelector(
     getCurrentUserVotesSelector,
     getSelectedTalkIdSelector,
