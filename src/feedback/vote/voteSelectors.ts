@@ -8,7 +8,7 @@ export type VotesByVoteItem = Record<string, Vote[]>
 
 const getVotes = (state: RootState) => state.votes
 
-/** A vote hidden by the moderation still counts for its user, a removed one doesn't. */
+/** A vote hidden by the moderation still counts for its user, not a removed one. */
 const isActiveOrHidden = (vote: Vote): boolean =>
     vote.status === VOTE_STATUS_ACTIVE || vote.status === VOTE_STATUS_HIDDEN
 
@@ -26,6 +26,7 @@ export const getErrorVotesLoadSelector = (state: RootState) =>
 
 //  MEMOIZED SELECTORS HERE
 
+/** With the removed votes: voting again re-uses their document. */
 export const getUserVotesByTalkAndVoteItemSelector = createAppSelector(
     getCurrentUserVotesSelector,
     getSelectedTalkIdSelector,
