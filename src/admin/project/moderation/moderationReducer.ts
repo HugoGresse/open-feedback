@@ -5,6 +5,7 @@ import {
     type ModerationAction,
     type ModerationTextVotes,
     UNHIDE_VOTE_SUCCESS,
+    VOTE_DELETED_BY_AUTHOR,
 } from './moderationActionTypes'
 import { LOGOUT, type LogoutAction } from '../../auth/authActionTypes'
 import {
@@ -87,6 +88,22 @@ export const adminModerationReducer = (
                                 ? { ...vote, status: VOTE_STATUS_ACTIVE }
                                 : vote
                         ),
+                    },
+                },
+            }
+        }
+        case VOTE_DELETED_BY_AUTHOR: {
+            const { talkId, voteId } = action.payload
+            return {
+                ...state,
+                data: {
+                    ...state.data,
+                    textVotes: {
+                        ...state.data.textVotes,
+                        [talkId]: getTalkComments(
+                            state.data.textVotes,
+                            talkId
+                        ).filter((vote) => vote.voteId !== voteId),
                     },
                 },
             }

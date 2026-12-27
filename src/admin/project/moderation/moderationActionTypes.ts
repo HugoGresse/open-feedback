@@ -4,6 +4,7 @@ export const GET_TEXT_VOTES_SUCCESS = 'admin/moderation/getTextVotes/success'
 export const GET_TEXT_VOTES_ERROR = 'admin/moderation/getTextVotes/error'
 export const HIDE_VOTE_SUCCESS = 'admin/moderation/hideVoteSuccess'
 export const UNHIDE_VOTE_SUCCESS = 'admin/moderation/unhideVoteSuccess'
+export const VOTE_DELETED_BY_AUTHOR = 'admin/moderation/voteDeletedByAuthor'
 
 /**
  * A text vote listed in the moderation page: an active one read from the
@@ -29,3 +30,4 @@ export type ModerationAction =
     | { type: typeof GET_TEXT_VOTES_ERROR; payload: string }
     | { type: typeof HIDE_VOTE_SUCCESS; payload: ModerationTextVote }
     | { type: typeof UNHIDE_VOTE_SUCCESS; payload: ModerationTextVote }
+    | { type: typeof VOTE_DELETED_BY_AUTHOR; payload: ModerationTextVote }

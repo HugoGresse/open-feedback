@@ -276,5 +276,31 @@ describe('User votes rules', () => {
             await seedVote(comment())
             await assertFails(update(fields))
         })
+
+        test.each<[string, VoteFields]>([
+            ['hide', { status: 'hidden', hiddenAt: serverTimestamp() }],
+            ['show', { status: 'active', unhiddenAt: serverTimestamp() }],
+        ])('cannot %s a comment its author deleted', async (_, fields) => {
+            await seedVote(
+                comment({ status: 'deleted', hiddenAt: serverTimestamp() })
+            )
+            await assertFails(
+                update({ ...fields, updatedAt: serverTimestamp() })
+            )
+        })
+
+        test('can hide a comment stored without a status', async () => {
+            const { status: _, ...vote } = comment()
+            await seedVote(vote)
+            await assertSucceeds(
+                update({ status: 'hidden', hiddenAt: serverTimestamp() })
+            )
+        })
+
+        test('can still remove then cast again their own vote', async () => {
+            await seedVote(booleanVote({ userId: 'member' }))
+            await assertSucceeds(update({ status: 'deleted' }))
+            await assertSucceeds(update({ status: 'active' }))
+        })
     })
 })

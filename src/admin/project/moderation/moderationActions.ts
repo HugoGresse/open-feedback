@@ -3,6 +3,7 @@ import {
     GET_TEXT_VOTES_SUCCESS,
     HIDE_VOTE_SUCCESS,
     UNHIDE_VOTE_SUCCESS,
+    VOTE_DELETED_BY_AUTHOR,
 } from './moderationActionTypes'
 import { fireStoreMainInstance } from '../../../firebase.ts'
 import {
@@ -10,13 +11,17 @@ import {
     doc,
     getDocs,
     query,
+    runTransaction,
     serverTimestamp,
-    updateDoc,
     where,
 } from 'firebase/firestore'
 import { groupBy } from 'es-toolkit'
 import { getSelectedProjectIdSelector } from '../core/projectSelectors'
-import { VOTE_STATUS_ACTIVE, VOTE_STATUS_HIDDEN } from '../../../core/contants'
+import {
+    VOTE_STATUS_ACTIVE,
+    VOTE_STATUS_DELETED,
+    VOTE_STATUS_HIDDEN,
+} from '../../../core/contants'
 import { addNotification } from '../../notification/notifcationActions'
 import type { AppThunk } from '../../../store'
 import type { AggregatedTextVote, Vote } from '../../../core/models'
@@ -117,8 +122,44 @@ export const getTextUserVotes =
             })
     }
 
-export const hideVote =
-    (vote: ModerationTextVote): AppThunk<Promise<void> | undefined> =>
+/**
+ * Saves the decision of the organizers on a comment, unless its author deleted
+ * it since the page was loaded: a deletion is final.
+ *
+ * @returns whether it was saved
+ */
+const saveModeration = (
+    projectId: string,
+    voteId: string,
+    decision: Record<string, unknown>
+): Promise<boolean> => {
+    const voteRef = doc(
+        fireStoreMainInstance,
+        'projects',
+        projectId,
+        'userVotes',
+        voteId
+    )
+    return runTransaction(fireStoreMainInstance, async (transaction) => {
+        const vote = await transaction.get(voteRef)
+        if (vote.data()?.status === VOTE_STATUS_DELETED) {
+            return false
+        }
+        transaction.update(voteRef, {
+            ...decision,
+            updatedAt: serverTimestamp(),
+        })
+        return true
+    })
+}
+
+const moderateVote =
+    (
+        vote: ModerationTextVote,
+        decision: Record<string, unknown>,
+        successType: typeof HIDE_VOTE_SUCCESS | typeof UNHIDE_VOTE_SUCCESS,
+        failI18nKey: string
+    ): AppThunk<Promise<void> | undefined> =>
     (dispatch, getState) => {
         const projectId = getSelectedProjectIdSelector(getState())
 
@@ -126,73 +167,43 @@ export const hideVote =
             return
         }
 
-        return updateDoc(
-            doc(
-                fireStoreMainInstance,
-                'projects',
-                projectId,
-                'userVotes',
-                vote.voteId
-            ),
-            {
-                status: VOTE_STATUS_HIDDEN,
-                updatedAt: serverTimestamp(),
-                hiddenAt: serverTimestamp(),
-            }
-        )
-            .then(() => {
-                dispatch({
-                    type: HIDE_VOTE_SUCCESS,
-                    payload: vote,
-                })
+        return saveModeration(projectId, vote.voteId, decision)
+            .then((isSaved) => {
+                if (isSaved) {
+                    dispatch({ type: successType, payload: vote })
+                    return
+                }
+                dispatch({ type: VOTE_DELETED_BY_AUTHOR, payload: vote })
+                dispatch(
+                    addNotification({
+                        type: 'error',
+                        i18nkey: 'moderation.deletedByAuthor',
+                    })
+                )
             })
             .catch((error: unknown) => {
                 dispatch(
                     addNotification({
                         type: 'error',
-                        i18nkey: 'moderation.hideVoteFail',
+                        i18nkey: failI18nKey,
                         message: String(error),
                     })
                 )
             })
     }
 
-export const unhideVote =
-    (vote: ModerationTextVote): AppThunk<Promise<void> | undefined> =>
-    (dispatch, getState) => {
-        const projectId = getSelectedProjectIdSelector(getState())
+export const hideVote = (vote: ModerationTextVote) =>
+    moderateVote(
+        vote,
+        { status: VOTE_STATUS_HIDDEN, hiddenAt: serverTimestamp() },
+        HIDE_VOTE_SUCCESS,
+        'moderation.hideVoteFail'
+    )
 
-        if (!projectId) {
-            return
-        }
-
-        return updateDoc(
-            doc(
-                fireStoreMainInstance,
-                'projects',
-                projectId,
-                'userVotes',
-                vote.voteId
-            ),
-            {
-                status: VOTE_STATUS_ACTIVE,
-                updatedAt: serverTimestamp(),
-                unhiddenAt: serverTimestamp(),
-            }
-        )
-            .then(() => {
-                dispatch({
-                    type: UNHIDE_VOTE_SUCCESS,
-                    payload: vote,
-                })
-            })
-            .catch((error: unknown) => {
-                dispatch(
-                    addNotification({
-                        type: 'error',
-                        i18nkey: 'moderation.unhideVoteFail',
-                        message: String(error),
-                    })
-                )
-            })
-    }
+export const unhideVote = (vote: ModerationTextVote) =>
+    moderateVote(
+        vote,
+        { status: VOTE_STATUS_ACTIVE, unhiddenAt: serverTimestamp() },
+        UNHIDE_VOTE_SUCCESS,
+        'moderation.unhideVoteFail'
+    )

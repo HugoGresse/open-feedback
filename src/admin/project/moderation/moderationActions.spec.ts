@@ -1,18 +1,25 @@
-import { beforeEach, expect, test, vi } from 'vitest'
-import { getDocs } from 'firebase/firestore'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { getDocs, runTransaction } from 'firebase/firestore'
 import type { AppDispatch, RootState } from '../../../store'
 import { fetchProjectTalkVotes } from '../votes/talkVotes'
-import { GET_TEXT_VOTES_SUCCESS } from './moderationActionTypes'
+import { addNotification } from '../../notification/notifcationActions'
+import {
+    GET_TEXT_VOTES_SUCCESS,
+    HIDE_VOTE_SUCCESS,
+    type ModerationTextVote,
+    UNHIDE_VOTE_SUCCESS,
+    VOTE_DELETED_BY_AUTHOR,
+} from './moderationActionTypes'
 import { getTalkComments } from './getCommentedTalks'
-import { getTextUserVotes } from './moderationActions'
+import { getTextUserVotes, hideVote, unhideVote } from './moderationActions'
 
 vi.mock('firebase/firestore', () => ({
     collection: vi.fn(),
-    doc: vi.fn(),
+    doc: vi.fn((_, ...path: string[]) => path.join('/')),
     getDocs: vi.fn(),
     query: vi.fn(),
-    serverTimestamp: vi.fn(),
-    updateDoc: vi.fn(),
+    runTransaction: vi.fn(),
+    serverTimestamp: () => 'now',
     where: vi.fn(),
 }))
 vi.mock('../../../firebase.ts', () => ({ fireStoreMainInstance: {} }))
@@ -21,7 +28,7 @@ vi.mock('../core/projectSelectors', () => ({
     getSelectedProjectIdSelector: () => 'event',
 }))
 vi.mock('../../notification/notifcationActions', () => ({
-    addNotification: vi.fn(),
+    addNotification: vi.fn((notification) => notification),
 }))
 
 const loadComments = async () => {
@@ -103,4 +110,80 @@ test('keeps the id of the document whatever its fields', async () => {
 
     const { payload } = await loadComments()
     expect(payload.t1[0].voteId).toBe('v1')
+})
+
+describe.each([
+    {
+        name: 'hideVote',
+        action: hideVote,
+        listed: 'active',
+        saved: { status: 'hidden', updatedAt: 'now', hiddenAt: 'now' },
+        success: HIDE_VOTE_SUCCESS,
+        failKey: 'moderation.hideVoteFail',
+    },
+    {
+        name: 'unhideVote',
+        action: unhideVote,
+        listed: 'hidden',
+        saved: { status: 'active', updatedAt: 'now', unhiddenAt: 'now' },
+        success: UNHIDE_VOTE_SUCCESS,
+        failKey: 'moderation.unhideVoteFail',
+    },
+])('$name', ({ action, listed, saved, success, failKey }) => {
+    const vote = {
+        voteId: 'v1',
+        talkId: 't1',
+        status: listed,
+    } as ModerationTextVote
+    const update = vi.fn()
+
+    const mockStoredStatus = (status: string) =>
+        vi.mocked(runTransaction).mockImplementation((_, run) =>
+            run({
+                get: async () => ({ data: () => ({ status }) }),
+                update,
+            } as never)
+        )
+    const moderate = async () => {
+        const dispatch = vi.fn()
+        await action(vote)(
+            dispatch as unknown as AppDispatch,
+            () => ({}) as RootState,
+            undefined
+        )
+        return dispatch.mock.calls.map(([dispatched]) => dispatched)
+    }
+
+    beforeEach(() => {
+        update.mockClear()
+        vi.mocked(addNotification).mockClear()
+    })
+
+    test('saves the decision', async () => {
+        mockStoredStatus(listed)
+
+        expect(await moderate()).toEqual([{ type: success, payload: vote }])
+        expect(update).toHaveBeenCalledExactlyOnceWith(
+            'projects/event/userVotes/v1',
+            saved
+        )
+    })
+
+    test('leaves a comment its author deleted, and tells it', async () => {
+        mockStoredStatus('deleted')
+
+        expect(await moderate()).toEqual([
+            { type: VOTE_DELETED_BY_AUTHOR, payload: vote },
+            { type: 'error', i18nkey: 'moderation.deletedByAuthor' },
+        ])
+        expect(update).not.toHaveBeenCalled()
+    })
+
+    test('keeps the comment as it is after a failure', async () => {
+        vi.mocked(runTransaction).mockRejectedValue(new Error('offline'))
+
+        expect(await moderate()).toEqual([
+            { type: 'error', i18nkey: failKey, message: 'Error: offline' },
+        ])
+    })
 })

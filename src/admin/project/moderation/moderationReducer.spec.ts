@@ -4,6 +4,7 @@ import {
     GET_TEXT_VOTES_SUCCESS,
     HIDE_VOTE_SUCCESS,
     type ModerationTextVote,
+    VOTE_DELETED_BY_AUTHOR,
 } from './moderationActionTypes'
 import { adminModerationReducer } from './moderationReducer'
 
@@ -42,3 +43,22 @@ it.each(['t1', 'constructor'])(
         ).not.toThrow()
     }
 )
+
+it('takes only the comment its author deleted off the list', () => {
+    const [deleted, kept, other] = [
+        { voteId: 'v1', talkId: 't1' },
+        { voteId: 'v2', talkId: 't1' },
+        { voteId: 'v1', talkId: 't2' },
+    ] as ModerationTextVote[]
+    const loaded = adminModerationReducer(undefined, {
+        type: GET_TEXT_VOTES_SUCCESS,
+        payload: { t1: [deleted, kept], t2: [other] },
+    })
+
+    expect(
+        adminModerationReducer(loaded, {
+            type: VOTE_DELETED_BY_AUTHOR,
+            payload: deleted,
+        }).data.textVotes
+    ).toEqual({ t1: [kept], t2: [other] })
+})

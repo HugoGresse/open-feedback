@@ -212,6 +212,37 @@ const getTalkUserVotes = (talkId: string): Cypress.Chainable<UserVote[]> =>
             )
         )
 
+/**
+ * Writes these fields of a user vote as its author would, creating it when it
+ * doesn't exist: the page under test is not told about it.
+ */
+export const saveUserVote = (
+    voteId: string,
+    fields: Record<string, FirestoreValue>
+) =>
+    cy.request({
+        method: 'PATCH',
+        url: `${testProjectUrl(`/userVotes/${voteId}`)}?${Object.keys(fields)
+            .map(
+                (field) =>
+                    `updateMask.fieldPaths=${encodeURIComponent(toFieldPath(field))}`
+            )
+            .join('&')}`,
+        headers: OWNER_HEADERS,
+        body: { fields },
+    })
+
+/** The stored status of a user vote. */
+export const getUserVoteStatus = (
+    voteId: string
+): Cypress.Chainable<string | undefined> =>
+    cy
+        .request<{ fields?: Record<string, FirestoreValue> }>({
+            url: testProjectUrl(`/userVotes/${voteId}`),
+            headers: OWNER_HEADERS,
+        })
+        .then(({ body }) => body.fields?.status?.stringValue)
+
 const isActive = (vote: UserVote) => vote.status === 'active'
 
 /**
