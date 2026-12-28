@@ -186,6 +186,52 @@ describe('Single talk', function () {
                 !findTextVote(votes, textVoteItemId, inputText + textEdited)
         )
     })
+
+    it('Check that a comment refused by Firestore can be deleted, or saved again', function () {
+        feedback.clearUserSession()
+
+        // Longer than what the rules accept, without the limit of the field.
+        // React only sees a value set through the prototype.
+        const saveRefusedComment = () => {
+            const text = 'a'.repeat(COMMENT_MAX_LENGTH + 1)
+            cy.get(voteTextAreaSelector).then(([field]) => {
+                const { HTMLTextAreaElement, Event } =
+                    field.ownerDocument.defaultView
+                field.removeAttribute('maxlength')
+                Object.getOwnPropertyDescriptor(
+                    HTMLTextAreaElement.prototype,
+                    'value'
+                ).set.call(field, text)
+                field.dispatchEvent(new Event('input', { bubbles: true }))
+            })
+            cy.contains('Save').click()
+            cy.contains('Unable to save the vote')
+            cy.get('.comments').should('not.contain', text)
+            cy.get(voteTextAreaSelector).should('have.value', text)
+        }
+
+        saveRefusedComment()
+        cy.contains('Delete').click()
+        cy.get(voteTextAreaSelector).should('have.value', '')
+
+        cy.reload()
+        feedback.waitForTalkVotes()
+        saveRefusedComment()
+        const inputText = stringGenerator()
+        cy.get(voteTextAreaSelector).clear()
+        cy.get(voteTextAreaSelector).type(inputText)
+        cy.contains('Save').click()
+        waitForAggregatedVotes('the text vote', (votes) =>
+            findTextVote(votes, textVoteItemId, inputText)
+        )
+
+        cy.contains('Delete').click()
+        cy.get(voteTextAreaSelector).should('have.value', '')
+        waitForAggregatedVotes(
+            'the text vote removal',
+            (votes) => !findTextVote(votes, textVoteItemId, inputText)
+        )
+    })
 })
 
 describe('Single talk with votes hidden until the user vote', function () {
