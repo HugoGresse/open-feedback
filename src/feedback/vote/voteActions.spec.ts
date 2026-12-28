@@ -9,6 +9,7 @@ import { GET_USER_VOTES_SUCCESS } from './voteActionTypes'
 import { projectReducer, type ProjectState } from '../project/projectReducer'
 import { GET_PROJECT_VOTE_RESULT_SUCCESS } from '../project/projectActionTypes'
 import { getVoteId } from './getVoteId'
+import { findReusableVote } from './findReusableVote'
 import {
     VOTE_STATUS_ACTIVE,
     VOTE_STATUS_DELETED,
@@ -464,6 +465,47 @@ describe('removeVote write failure', () => {
 })
 
 describe('removeVote refused', () => {
+    test('then edits the comment saved since, not the one restored', async () => {
+        const editedVoteIds: string[] = []
+        vi.mocked(getVoteId).mockImplementation(
+            (_item, _id, getState, data) => {
+                const vote = findReusableVote(
+                    Object.values(getState().votes.currentUserVotes),
+                    data ?? null
+                )
+                editedVoteIds.push(vote?.id ?? 'none')
+                return vote ? [vote.id, vote] : ['new-id']
+            }
+        )
+        const store = createStore({ [textVote.id]: textVote })
+        const save = (text: string) =>
+            voteFor(
+                't1',
+                textItem,
+                text,
+                translate
+            )(store.dispatch, store.getState, undefined)
+        removeVote(textVote, translate)(
+            store.dispatch,
+            store.getState,
+            undefined
+        )
+        firestoreSet.mockResolvedValue(undefined)
+        save('new')
+        await settle()
+        expect(Object.keys(store.votes()).sort()).toEqual(['c1', 'new-id'])
+
+        // The field shows the new comment
+        save('new, edited')
+        await settle()
+
+        expect(editedVoteIds).toEqual(['none', 'new-id'])
+        expect(store.results()).toMatchObject({
+            c1: { text: 'old', plus: 5 },
+            'new-id': { text: 'new, edited', plus: 1 },
+        })
+    })
+
     test('keeps a comment hidden by the moderation out of the results', async () => {
         const hiddenVote: Vote = {
             ...textVote,
