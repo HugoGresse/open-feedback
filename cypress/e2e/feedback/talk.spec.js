@@ -7,8 +7,8 @@ import {
     findTextVote,
     findTextVoteId,
     getAggregatedTalkVotes,
+    saveUserVote,
     updateTestProject,
-    updateUserVote,
     waitForAggregatedTalkVotes,
     waitForSettledTalkVotes,
 } from '../../support/firestoreEmulator'
@@ -250,7 +250,7 @@ describe('Single talk', function () {
             findTextVote(votes, textVoteItemId, inputText)
         ).then((votes) =>
             // The rules refuse the deletion, which leaves the wrong event
-            updateUserVote(findTextVoteId(votes, textVoteItemId, inputText), {
+            saveUserVote(findTextVoteId(votes, textVoteItemId, inputText), {
                 projectId: { stringValue: 'another-event' },
             })
         )

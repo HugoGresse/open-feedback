@@ -357,12 +357,16 @@ const toFieldPath = (field: string) =>
         ? field
         : `\`${field.replaceAll('\\', '\\\\').replaceAll('`', '\\`')}\``
 
-type FirestoreFields = Record<string, FirestoreValue | undefined>
-
-const updateDocument = (path: string, fields: FirestoreFields) =>
+/**
+ * Changes fields of the test project document, `undefined` removes one. Fails if it doesn't exist,
+ * for instance on the wrong Firebase project, instead of creating it.
+ */
+export const updateTestProject = (
+    fields: Record<string, FirestoreValue | undefined>
+) =>
     cy.request({
         method: 'PATCH',
-        url: `${testProjectUrl(path)}?${[
+        url: `${testProjectUrl()}?${[
             ...Object.keys(fields).map(
                 (field) =>
                     `updateMask.fieldPaths=${encodeURIComponent(toFieldPath(field))}`
@@ -372,17 +376,6 @@ const updateDocument = (path: string, fields: FirestoreFields) =>
         headers: OWNER_HEADERS,
         body: { fields },
     })
-
-/**
- * Changes fields of the test project document, `undefined` removes one. Fails if it doesn't exist,
- * for instance on the wrong Firebase project, instead of creating it.
- */
-export const updateTestProject = (fields: FirestoreFields) =>
-    updateDocument('', fields)
-
-/** Changes fields of a user vote, without the security rules. */
-export const updateUserVote = (voteId: string, fields: FirestoreFields) =>
-    updateDocument(`/userVotes/${voteId}`, fields)
 
 const COMMENT_VOTE_ITEM_ID = 'QsaKifIocXRP2IdAzMOW'
 
