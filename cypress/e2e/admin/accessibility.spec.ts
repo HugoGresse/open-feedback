@@ -1,6 +1,10 @@
+import { AdminApp } from '../../support/AdminApp'
 import {
     addComments,
+    addTalks,
+    removeApiKey,
     removeComments,
+    removeTalks,
     removeVoteSummary,
 } from '../../support/firestoreEmulator'
 import { stringGenerator } from '../../utils/generateString'
@@ -8,7 +12,7 @@ import { onBeforeLoadChangeNavigatorLanguages } from '../../utils/onBeforeLoadCh
 
 // Opens the pages, the menus and the dialogs that the other specs do not. The
 // event of the test data has something to show on each of them, once it has
-// comments. The other specs read it too: only the comments are saved here.
+// comments. The other specs read it too: what is saved here is removed after.
 describe('Accessibility of the admin', () => {
     const projectId = Cypress.expose('firestoreTestProjectId')
     const talkId = 'L4lzOeskuLQpmJ4UqxVU'
@@ -36,6 +40,9 @@ describe('Accessibility of the admin', () => {
 
     beforeEach(() => {
         cy.clearFirebaseInstallAndAuth()
+    })
+    after(() => {
+        removeApiKey()
     })
 
     it('Sign-in, new account and email to verify', () => {
@@ -220,6 +227,12 @@ describe('Accessibility of the admin', () => {
             )
             cy.get('button[aria-label="Close"]').click()
             cy.contains('button', 'Create a new event').should('have.focus')
+
+            cy.focused().click()
+            cy.get('input[name=name]').should('have.focus')
+            cy.press(Cypress.Keyboard.Keys.ESC)
+            cy.get('input[name=name]').should('not.exist')
+            cy.contains('button', 'Create a new event').should('have.focus')
         })
 
         it('Moderation', () => {
@@ -232,6 +245,154 @@ describe('Accessibility of the admin', () => {
             cy.contains('button', 'Read more').click()
             checkDialog('A long comment')
         })
+    })
+
+    describe('The focus stays in the page after a removal', () => {
+        const talks = ['a', 'b', 'c'].map((letter) => ({
+            id: `a11y-talk-${letter}`,
+            title: `Removed talk ${letter}`,
+        }))
+        const [first, second, third] = talks
+        const comment = { id: 'a11y-removed', text: 'On a removed talk' }
+
+        before(() => {
+            addComments(second.id, [comment])
+            removeVoteSummary()
+        })
+        // Before each attempt: the test of the talks removes them
+        beforeEach(() => addTalks(talks))
+        after(() => {
+            removeTalks(talks.map(({ id }) => id))
+            removeComments(second.id, [comment.id])
+            removeVoteSummary()
+        })
+
+        it('Pages of the dashboard lists', () => {
+            visitEvent('dashboard')
+            // The button of the next page is gone on the last one
+            cy.contains('.MuiCard-root', 'Least voted').within(() => {
+                cy.contains('span', /^1\/2$/)
+                cy.get('button[aria-label="Next page"]').focus().click()
+                cy.contains('span', /^2\/2$/)
+                cy.get('button[aria-label="Previous page"]')
+                    .should('have.focus')
+                    .click()
+                cy.get('button[aria-label="Next page"]').should('have.focus')
+            })
+        })
+
+        it('Talks', () => {
+            visitEvent('talks')
+            cy.get('input[aria-label="Search"]').type('Removed talk')
+            cy.get('main li button[aria-label^="Delete"]').should(
+                'have.length',
+                3
+            )
+
+            // Without votes: at once. Then with the dialog.
+            cy.get(`button[aria-label="Delete ${first.title}"]`).focus().click()
+            cy.get(`button[aria-label="Edit ${second.title}"]`).should(
+                'have.focus'
+            )
+            cy.get(`button[aria-label="Delete ${second.title}"]`)
+                .focus()
+                .click()
+            cy.contains('[role=dialog] button', 'Delete').click()
+            cy.get('[role=dialog]').should('not.exist')
+            cy.get(`button[aria-label="Edit ${third.title}"]`).should(
+                'have.focus'
+            )
+            cy.get(`button[aria-label="Delete ${third.title}"]`).focus().click()
+            cy.contains('main button', 'Add talks').should('have.focus')
+        })
+
+        it('Speakers, colors and vote items', () => {
+            const app = new AdminApp()
+            visit('/admin')
+            app.create(`Focus ${stringGenerator()}`)
+
+            cy.contains('a', 'Speakers').click()
+            for (const name of ['Ada', 'Grace']) {
+                cy.contains('main button', 'Add speaker').click()
+                cy.get('input[name=name]').type(name)
+                cy.get('button[type=submit]').first().click()
+                cy.get('[role=dialog]').should('not.exist')
+            }
+            cy.get('button[aria-label="Delete Ada"]').focus().click()
+            cy.get('button[aria-label="Edit Grace"]').should('have.focus')
+
+            // Asked because a talk has this speaker
+            cy.contains('main button', 'Add speaker').click()
+            cy.get('input[name=name]').type('Joan')
+            cy.get('button[type=submit]').first().click()
+            cy.get('[role=dialog]').should('not.exist')
+            cy.contains('a', 'Talks').click()
+            app.addTalk('Linked talk', undefined, undefined, {}, {}, [
+                { typeForAutoComplete: 'Joan', useFirstFromAutoComplete: true },
+            ])
+            cy.get('[role=dialog]').should('not.exist')
+            cy.contains('a', 'Speakers').click()
+            cy.get('button[aria-label="Delete Joan"]').focus().click()
+            cy.contains('[role=dialog]', 'Linked talk')
+                .contains('button', 'Remove speaker')
+                .click()
+            cy.get('[role=dialog]').should('not.exist')
+            cy.get('button[aria-label="Edit Grace"]').should('have.focus')
+
+            cy.contains('a', 'Users').click()
+            cy.contains('main button', 'Add a user').as('addUser').click()
+            cy.get('input[id=email]').type('invited@example.com')
+            cy.get('button[type=submit]').first().click()
+            cy.get('[role=dialog]').should('not.exist')
+            cy.get('button[aria-label^="Cancel the invitation"]')
+                .focus()
+                .click()
+            cy.get('@addUser').should('have.focus')
+
+            app.votingForm.open()
+            app.votingForm.assertVoteItemLength(9)
+            cy.get('li[data-testid=VoteItem] button[aria-label^="Delete"]')
+                .eq(3)
+                .focus()
+                .click()
+            app.votingForm.assertVoteItemLength(8)
+            app.votingForm.getHandle(3).closest('li').should('have.focus')
+
+            cy.contains('a', 'Event & Theme').click()
+            // A new event has one color, the add button is the last one
+            cy.get('#chipColors button').should('have.length', 2)
+            cy.get('button[aria-label="Add a new chip color"]').click()
+            cy.get('#chipColors button').should('have.length', 3)
+            for (const lastColor of [1, 0]) {
+                cy.get('#chipColors button').eq(lastColor).focus().click()
+                cy.contains('[role=dialog] button', 'Delete').click()
+                cy.get('[role=dialog]').should('not.exist')
+                cy.get('#chipColors button')
+                    .should('have.length', lastColor + 1)
+                    .first()
+                    .should('have.focus')
+            }
+        })
+    })
+
+    it('The color picker works with the keyboard', () => {
+        visitEvent('setting/event')
+        cy.get('#chipColors button').first().click()
+        cy.get('[role=slider][aria-label="Hue"]')
+            .focus()
+            .invoke('attr', 'aria-valuenow')
+            .then((hue) => {
+                cy.press(Cypress.Keyboard.Keys.RIGHT)
+                cy.focused()
+                    .should('have.css', 'outline-style', 'solid')
+                    .invoke('attr', 'aria-valuenow')
+                    .should('match', /^\d+$/)
+                    .and('not.equal', hue)
+            })
+        cy.get('[role=slider][aria-label^="Saturation"]')
+            .invoke('attr', 'aria-valuetext')
+            .should('match', /^Saturation \d+%, brightness \d+%$/)
+        cy.checkAccessibility()
     })
 
     it('Setup', () => {
@@ -254,9 +415,14 @@ describe('Accessibility of the admin', () => {
         cy.checkAccessibility()
     })
 
-    it('Integration', () => {
+    it('Integration, the focus goes to the first key', () => {
+        removeApiKey()
         visitEvent('setting/integration')
-        cy.contains('main button', /Generate|Rotate/)
+        cy.contains('main button', 'Generate')
+        cy.checkAccessibility()
+
+        cy.contains('main button', 'Generate').focus().click()
+        cy.get('main input[readonly]').should('have.focus')
         cy.checkAccessibility()
     })
 

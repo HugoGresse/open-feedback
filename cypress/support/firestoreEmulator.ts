@@ -438,6 +438,41 @@ export const removeComments = (talkId: string, ids: string[]) => {
     }
 }
 
+/** Adds talks to the test project: pass the ids to removeTalks afterwards. */
+export const addTalks = (talks: { id: string; title: string }[]) => {
+    for (const { id, title } of talks) {
+        cy.request({
+            method: 'PATCH',
+            url: testProjectUrl(`/talks/${id}`),
+            headers: OWNER_HEADERS,
+            body: {
+                fields: {
+                    id: { stringValue: id },
+                    title: { stringValue: title },
+                },
+            },
+        })
+    }
+}
+
+export const removeTalks = (ids: string[]) => {
+    for (const id of ids) {
+        cy.request({
+            method: 'DELETE',
+            url: testProjectUrl(`/talks/${id}`),
+            headers: OWNER_HEADERS,
+        })
+    }
+}
+
+/** A new event has a key: only the older ones generate their first one. */
+export const removeApiKey = () =>
+    cy.request({
+        method: 'DELETE',
+        url: testProjectUrl('/private/integration'),
+        headers: OWNER_HEADERS,
+    })
+
 /** The dashboard makes it again when it is opened. */
 export const removeVoteSummary = () =>
     cy.request({

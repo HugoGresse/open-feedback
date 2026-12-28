@@ -15,6 +15,8 @@ export interface SimpleDialogProps {
     confirmText: ReactNode
     cancelText?: ReactNode
     confirmLoading?: boolean
+    /** At the end of the closing animation. */
+    onExited?: () => void
 }
 
 export const SimpleDialog = ({
@@ -26,9 +28,14 @@ export const SimpleDialog = ({
     confirmText,
     cancelText,
     confirmLoading,
+    onExited,
 }: SimpleDialogProps) => {
     return (
-        <Dialog onClose={onClose} open={open}>
+        <Dialog
+            onClose={onClose}
+            open={open}
+            slotProps={{ transition: { onExited } }}
+        >
             <DialogTitle>{title}</DialogTitle>
             <DialogContent>{children}</DialogContent>
             <DialogActions>

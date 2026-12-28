@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { LoaderMatchParent } from '../../../../baseComponents/customComponent/LoaderMatchParent.tsx'
 import { DashboardCard } from './DashboardCard.tsx'
 import { NoData } from './NoData.tsx'
@@ -70,6 +71,8 @@ export const TalkVotesList = <T extends TalkWithVotes>({
 }: TalkVotesListProps<T>) => {
     const { t } = useTranslation()
     const [selectedIndex, setIndex] = useState(0)
+    const previousRef = useRef<HTMLButtonElement>(null)
+    const nextRef = useRef<HTMLButtonElement>(null)
 
     if (loading) {
         return <LoaderMatchParent />
@@ -87,6 +90,17 @@ export const TalkVotesList = <T extends TalkWithVotes>({
         dataArray.slice((selectedIndex + 1) * previewCount).length > 0
     const numberOfPages = Math.ceil(counts / previewCount)
 
+    // The first page has no previous button and the last one no next button:
+    // the other one takes the focus of the button that is gone
+    const goToPage = (index: number) => {
+        flushSync(() => setIndex(index))
+        if (index === 0) {
+            nextRef.current?.focus()
+        } else if (index === numberOfPages - 1) {
+            previousRef.current?.focus()
+        }
+    }
+
     return (
         <DashboardCard
             title={title}
@@ -101,8 +115,9 @@ export const TalkVotesList = <T extends TalkWithVotes>({
                             display:
                                 selectedIndex === 0 ? 'none' : 'inline-flex',
                         }}
+                        ref={previousRef}
                         aria-label={t('dashboard.previousPage')}
-                        onClick={() => setIndex(selectedIndex - 1)}
+                        onClick={() => goToPage(selectedIndex - 1)}
                     >
                         <ArrowLeftIcon />
                     </OFButton>
@@ -118,8 +133,9 @@ export const TalkVotesList = <T extends TalkWithVotes>({
                             marginTop: -2,
                             display: hasMore ? 'inline-flex' : 'none',
                         }}
+                        ref={nextRef}
                         aria-label={t('dashboard.nextPage')}
-                        onClick={() => setIndex(selectedIndex + 1)}
+                        onClick={() => goToPage(selectedIndex + 1)}
                     >
                         <ArrowRightIcon />
                     </OFButton>

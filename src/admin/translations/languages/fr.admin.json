@@ -395,6 +395,9 @@
         "save": "Sauvegarder",
         "hideEventName": "Ne pas afficher le nom de l'évènement dans les feedbacks (uniquement le logo)",
         "editColor": "Modifier la couleur {{color}}",
+        "colorHue": "Teinte",
+        "colorShade": "Saturation et luminosité",
+        "colorShadeValue": "Saturation {{saturation}} %, luminosité {{brightness}} %",
         "eventTitle": "Évènement",
         "themeTitle": "Thème"
     },
@@ -565,7 +568,15 @@
         },
         "itemName": "Nom du choix de vote",
         "itemType": "Type du choix de vote",
-        "reorderItem": "déplacer {{name}}"
+        "reorderItem": "déplacer {{name}}",
+        "reorder": {
+            "roleDescription": "élément déplaçable",
+            "instructions": "Pour déplacer un élément, appuyez sur Espace ou Entrée. Utilisez ensuite les flèches haut et bas pour le déplacer, Espace ou Entrée pour le déposer, Échap pour annuler.",
+            "start": "{{name}} : déplacement commencé, position {{position}} sur {{total}}",
+            "move": "{{name}} : position {{position}} sur {{total}}",
+            "end": "{{name}} : déplacement terminé, position {{position}} sur {{total}}",
+            "cancel": "Déplacement annulé, {{name}} revient à la position {{position}} sur {{total}}"
+        }
     },
     "speakers": {
         "addButton": "Ajouter un orateur·rice",

@@ -30,6 +30,7 @@
 -   Comments moderation
 -   Admin editors management
 -   Organization: manage users, rights, voting form and logos
+-   Accessibility: feedback and admin pages checked with [axe](https://github.com/dequelabs/axe-core) on every code change, usable with a keyboard. Not audited against WCAG: please [report](https://github.com/HugoGresse/open-feedback/issues) what gets in your way
 
 ## You want to contribute ?
 

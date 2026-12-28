@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type Ref, useState } from 'react'
 import { getUsersFilterSelector } from './core/usersSelectors'
 import { OFListHeader } from '../baseComponents/layouts/OFListHeader.tsx'
 import { UserInvitePanel } from './UserInvitePanel.tsx'
@@ -14,6 +14,7 @@ export interface UserListHeaderProps {
     /** Users suggested in the invite email autocomplete. */
     usersDetails?: Record<string, User>
     userTypes?: readonly string[]
+    buttonRef?: Ref<HTMLButtonElement>
 }
 
 export const UserListHeader = ({
@@ -22,6 +23,7 @@ export const UserListHeader = ({
     onSidePanelOpen,
     usersDetails,
     userTypes = ['members'],
+    buttonRef,
 }: UserListHeaderProps) => {
     const filter = useAppSelector(getUsersFilterSelector)
     const [sidePanelOpen, setSidePanelOpen] = useState(false)
@@ -39,6 +41,7 @@ export const UserListHeader = ({
                 filterChange={onFilterChange}
                 buttonProcessing={false}
                 buttonClick={openSidePanel}
+                buttonRef={buttonRef}
                 buttonText={t('users.add')}
             />
             <UserInvitePanel

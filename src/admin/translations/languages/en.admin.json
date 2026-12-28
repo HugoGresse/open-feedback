@@ -395,6 +395,9 @@
         "save": "Save",
         "hideEventName": "Do not display the event name in the feedback, only the logo",
         "editColor": "Edit the color {{color}}",
+        "colorHue": "Hue",
+        "colorShade": "Saturation and brightness",
+        "colorShadeValue": "Saturation {{saturation}}%, brightness {{brightness}}%",
         "eventTitle": "Event",
         "themeTitle": "Theme"
     },
@@ -565,7 +568,15 @@
         },
         "itemName": "Name of the vote item",
         "itemType": "Type of the vote item",
-        "reorderItem": "drag to reorder {{name}}"
+        "reorderItem": "drag to reorder {{name}}",
+        "reorder": {
+            "roleDescription": "sortable",
+            "instructions": "To move an item, press Space or Enter. Then press the up and down arrows to move it, Space or Enter to drop it, Escape to cancel.",
+            "start": "{{name}} picked up, position {{position}} of {{total}}",
+            "move": "{{name}}: position {{position}} of {{total}}",
+            "end": "{{name}} dropped, position {{position}} of {{total}}",
+            "cancel": "Move canceled, {{name}} is back to position {{position}} of {{total}}"
+        }
     },
     "speakers": {
         "addButton": "Add speaker",

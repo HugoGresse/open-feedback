@@ -29,6 +29,7 @@ import { getListStatus } from '../utils/getListStatus'
 import { ListPlaceholder } from '../layout/ListPlaceholder.tsx'
 import { EventDataBlankState } from '../layout/EventDataBlankState.tsx'
 import { useEventDataImport } from '../eventImport/useEventDataImport.tsx'
+import { prepareFocusAfterRemoval } from '../../utils/focusAfterRemoval'
 import type { Speaker, TalksMap } from '../../../core/models'
 
 interface SpeakerToRemoveData {
@@ -49,6 +50,8 @@ export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
     const [editingSpeaker, setEditSpeaker] = useState<Speaker | null>(null)
     const [speakerToRemoveData, setSpeakerToRemoveData] =
         useState<SpeakerToRemoveData | null>()
+    // The dialog keeps the focus until it is gone
+    const moveFocusAfterDialog = useRef<(() => void) | null>(null)
     const [isRemovingSpeaker, setIsRemovingSpeaker] = useState(false)
     const { t } = useTranslation()
     const { openImport, importDialog } = useEventDataImport(addButtonRef)
@@ -77,8 +80,12 @@ export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
         setSidePanelOpen(true)
     }
 
-    const onRemoveSpeakerClicked = async (speaker: Speaker) => {
+    const onRemoveSpeakerClicked = async (
+        speaker: Speaker,
+        button: HTMLButtonElement
+    ) => {
         if (speakerNotReadableCheck()) return
+        const moveFocus = prepareFocusAfterRemoval(button, addButtonRef)
 
         const talks = await dispatch(getTalks())
         if (!talks) {
@@ -92,9 +99,11 @@ export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
         const isUsed = !isEmptyMap(linkedTalks)
 
         if (!isUsed) {
-            dispatch(removeSpeaker(speaker))
+            await dispatch(removeSpeaker(speaker))
+            moveFocus()
             return
         }
+        moveFocusAfterDialog.current = moveFocus
         setSpeakerToRemoveData({
             speaker,
             linkedTalks,
@@ -181,6 +190,10 @@ export const SpeakerList = ({ isLoading, onRetry }: ProjectDataLoad) => {
                 confirmText={t('speakers.removeConfirmButton')}
                 confirmLoading={isRemovingSpeaker}
                 open={!!speakerToRemoveData}
+                onExited={() => {
+                    // React removes the dialog right after this call
+                    setTimeout(() => moveFocusAfterDialog.current?.())
+                }}
             >
                 <TranslatedTypography i18nKey="speakers.removeConfirmDesc" />
                 <ul style={{ listStyle: 'inside' }}>

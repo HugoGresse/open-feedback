@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type RefObject, useEffect, useState } from 'react'
 import type { User } from '../../core/models'
 import RemoveButton from '@mui/icons-material/RemoveCircle'
 import IconButton from '@mui/material/IconButton'
@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { HEX_COLORS } from '../../constants/colors'
 import { OrganizationRoleInfo } from '../organization/users/OrganizationRoleInfos.tsx'
 import { useAppDispatch, useAppSelector } from '../../store'
+import { prepareFocusAfterRemoval } from '../utils/focusAfterRemoval'
 
 const Cell = styled(Grid)(({ theme }) => ({
     paddingRight: 12,
@@ -41,6 +42,8 @@ export interface UserItemProps {
     role: string
     /** Roles that can be picked, empty when the role cannot be changed. */
     userTypes: readonly string[]
+    /** Takes the focus once the last listed user is removed. */
+    emptyListFocusRef: RefObject<HTMLElement | null>
 }
 
 export const UserItem = ({
@@ -49,6 +52,7 @@ export const UserItem = ({
     currentUserId,
     role,
     userTypes,
+    emptyListFocusRef,
 }: UserItemProps) => {
     const { t } = useTranslation()
     const usersDetails = useAppSelector(getFilteredUsersSelector)
@@ -120,7 +124,14 @@ export const UserItem = ({
                 {!isOwner && !isMe && (
                     <IconButton
                         aria-label={t('users.remove', { name: userName })}
-                        onClick={() => dispatch(removeUser(userId, role))}
+                        onClick={async (event) => {
+                            const moveFocus = prepareFocusAfterRemoval(
+                                event.currentTarget,
+                                emptyListFocusRef
+                            )
+                            await dispatch(removeUser(userId, role))
+                            moveFocus()
+                        }}
                         size="large"
                     >
                         <RemoveButton />
