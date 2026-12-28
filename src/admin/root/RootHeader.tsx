@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { visuallyHidden } from '../../baseComponents/visuallyHidden'
 
 const HeaderContainer = styled('header')({
-    background: HEX_COLORS.ADMIN_PRIMARY,
+    background: HEX_COLORS.RED_ORANGE,
     padding: 32,
     marginBottom: -300,
     minHeight: 300,
@@ -42,6 +42,9 @@ const RightGrid = styled(Grid)(({ theme }) => ({
 }))
 
 const UserName = styled(Typography)({
+    // Large enough to be readable on the orange
+    fontSize: 19,
+    fontWeight: 'bold',
     lineHeight: '40px',
     marginLeft: 12,
     marginRight: 12,

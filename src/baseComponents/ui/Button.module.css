@@ -33,7 +33,7 @@
 }
 
 :where(.primary) {
-    --button-color: var(--of-primary-text, #e52900);
+    --button-color: var(--of-primary-text, #d83d00);
     --button-background: var(--of-primary-fill, var(--button-color));
     --button-color-hover: var(--of-primary-dark, #a95543);
 }

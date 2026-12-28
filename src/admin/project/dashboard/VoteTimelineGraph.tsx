@@ -64,7 +64,7 @@ export const VoteTimelineGraph = ({ votes, label }: VoteTimelineGraphProps) => {
             enableGridX={false}
             enableSlices="x"
             useMesh={true}
-            colors={HEX_COLORS.ADMIN_PRIMARY}
+            colors={HEX_COLORS.RED_ORANGE}
             motionConfig={{ tension: 300, friction: 40 }}
         />
     )
