@@ -21,10 +21,12 @@ import {
     VOTE_TYPE_TITLE,
 } from '../../../../core/contants'
 import langMap from 'langmap'
+import { flushSync } from 'react-dom'
 import { InputLangAdornment } from './InputLangAdornment.tsx'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { TFunction } from 'i18next'
+import { prepareFocusAfterRemoval } from '../../../utils/focusAfterRemoval'
 import type {
     VoteItem as VoteItemModel,
     VoteItemType,
@@ -70,6 +72,12 @@ const getTypes = (t: TFunction): VoteType[] => [
     },
 ]
 
+/** The name of its type for an item without a name, such as a separator. */
+export const getVoteItemName = (
+    { name, type }: Pick<VoteItemModel, 'name' | 'type'>,
+    t: TFunction
+) => name || getTypes(t).find((voteType) => voteType.type === type)?.name
+
 export const VoteItem = ({
     id,
     item,
@@ -94,10 +102,14 @@ export const VoteItem = ({
         transform,
         transition,
         isDragging,
-    } = useSortable({ id })
+    } = useSortable({
+        id,
+        attributes: {
+            roleDescription: t('settingsVotingForm.reorder.roleDescription'),
+        },
+    })
 
-    const itemName =
-        item.name || types.find(({ type }) => type === item.type)?.name
+    const itemName = getVoteItemName(item, t)
     const isSeparator = item.type === VOTE_TYPE_SEPARATOR
 
     const style: CSSProperties = {
@@ -240,7 +252,13 @@ export const VoteItem = ({
 
                 <IconButton
                     aria-label={t('common.deleteItem', { name: itemName })}
-                    onClick={onDelete}
+                    onClick={(event) => {
+                        const moveFocus = prepareFocusAfterRemoval(
+                            event.currentTarget
+                        )
+                        flushSync(onDelete)
+                        moveFocus()
+                    }}
                     size="large"
                 >
                     <DeleteIcon />

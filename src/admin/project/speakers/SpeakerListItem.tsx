@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { DecorativeAvatar } from '../../baseComponents/DecorativeAvatar.tsx'
 import Typography from '@mui/material/Typography'
 import type { SxProps, Theme } from '@mui/material/styles'
+import { FOCUS_AFTER_REMOVAL } from '../../utils/focusAfterRemoval'
 import type { Speaker } from '../../../core/models'
 
 /** Flex cell, padding: 12px on the right, and on top below the `xl` breakpoint. */
@@ -21,7 +22,7 @@ const cellSx: SxProps<Theme> = (theme) => ({
 export interface SpeakerListItemProps {
     speaker: Speaker
     onEdit: (speaker: Speaker) => void
-    onRemove: (speaker: Speaker) => void
+    onRemove: (speaker: Speaker, button: HTMLButtonElement) => void
 }
 
 export const SpeakerListItem = ({
@@ -45,6 +46,7 @@ export const SpeakerListItem = ({
             </Grid>
             <Grid size={{ xs: 12, sm: 2 }} sx={{ textAlign: 'right' }}>
                 <IconButton
+                    {...FOCUS_AFTER_REMOVAL}
                     aria-label={t('common.editItem', { name: speaker.name })}
                     onClick={() => onEdit(speaker)}
                     size="large"
@@ -54,7 +56,7 @@ export const SpeakerListItem = ({
 
                 <IconButton
                     aria-label={t('common.deleteItem', { name: speaker.name })}
-                    onClick={() => onRemove(speaker)}
+                    onClick={(event) => onRemove(speaker, event.currentTarget)}
                     size="large"
                 >
                     <DeleteIcon />

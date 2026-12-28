@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import Button from '@mui/material/Button'
-import Chrome, { ChromeInputType } from '@uiw/react-color-chrome'
 import {
     type ColorResult,
     type HsvaColor,
@@ -8,22 +7,12 @@ import {
     hsvaToHex,
 } from '@uiw/color-convert'
 import Dialog from '@mui/material/Dialog'
-import { styled } from '@mui/material/styles'
 import DialogTitle from '@mui/material/DialogTitle'
 import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useTranslation } from 'react-i18next'
-import { HEX_COLORS } from '../../../../constants/colors'
-
-const BorderedChromePicker = styled(Chrome)({
-    boxShadow: 'none !important',
-    border: '1px solid #ccc',
-    '& label': {
-        // Set inline by the picker, a grey too light for a text
-        color: `${HEX_COLORS.GRAY} !important`,
-    },
-})
+import { ColorPicker } from './ColorPicker.tsx'
 
 /**
  * Chip colors are stored as 6-digit hex without `#`. Older projects may hold
@@ -81,13 +70,7 @@ export const ColorBlockDialog = ({
                 {t('settingsEvent.chooseColor')}
             </DialogTitle>
             <DialogContent>
-                <BorderedChromePicker
-                    color={pickerColor}
-                    showAlpha={false}
-                    showTriangle={false}
-                    inputType={ChromeInputType.HEXA}
-                    onChange={onColorPicked}
-                />
+                <ColorPicker color={pickerColor} onChange={onColorPicked} />
                 <br />
             </DialogContent>
             <DialogActions>

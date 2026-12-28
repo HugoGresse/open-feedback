@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { OFCard } from '../../../baseComponents/OFCard.tsx'
 import { UserList } from '../../../users/UserList.tsx'
 import { UserListHeader } from '../../../users/UserListHeader.tsx'
@@ -19,6 +19,7 @@ import { getOrganizationMembersIdsSelector } from '../../../organization/core/or
 import { getFilteredUsersWithoutCurrentOneSelector } from '../../../users/core/usersSelectors'
 
 export const ProjectUsers = () => {
+    const inviteButtonRef = useRef<HTMLButtonElement>(null)
     const dispatch = useAppDispatch()
     const userIds = useAppSelector(getMemberIds)
     const ownerId = useAppSelector(getOwnerId)
@@ -38,6 +39,7 @@ export const ProjectUsers = () => {
     return (
         <OFCard>
             <UserListHeader
+                buttonRef={inviteButtonRef}
                 onFilterChange={(value) => dispatch(setUsersFilter(value))}
                 userTypes={[PROJECT_USER_ROLE_MEMBER]}
                 onUserInvite={(email, type) =>
@@ -48,8 +50,13 @@ export const ProjectUsers = () => {
                 }}
                 usersDetails={usersDetails}
             />
-            <UserList userIds={userIds} ownerId={ownerId} userTypes={[]} />
-            <UserInviteList />
+            <UserList
+                userIds={userIds}
+                ownerId={ownerId}
+                userTypes={[]}
+                emptyListFocusRef={inviteButtonRef}
+            />
+            <UserInviteList emptyListFocusRef={inviteButtonRef} />
         </OFCard>
     )
 }

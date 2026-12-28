@@ -269,9 +269,9 @@ export const hideInvite = (inviteId: string): UsersAction => ({
 })
 
 export const cancelInvite =
-    (inviteId: string): AppThunk =>
+    (inviteId: string): AppThunk<Promise<unknown>> =>
     (dispatch) => {
-        deleteDoc(doc(fireStoreMainInstance, 'invites', inviteId))
+        return deleteDoc(doc(fireStoreMainInstance, 'invites', inviteId))
             .then(() =>
                 dispatch({
                     type: USER_INVITE_REMOVE_SUCCESS,

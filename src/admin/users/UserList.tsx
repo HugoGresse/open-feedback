@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import { UserItem } from './UserItem.tsx'
 import { getUserIdSelector } from '../auth/authSelectors'
 import { useAppSelector } from '../../store'
@@ -13,9 +14,16 @@ export interface UserListProps {
     ownerId: string
     /** Roles that can be picked, empty when the role cannot be changed. */
     userTypes: readonly string[]
+    /** Takes the focus once the last listed user is removed. */
+    emptyListFocusRef: RefObject<HTMLElement | null>
 }
 
-export const UserList = ({ userIds, ownerId, userTypes }: UserListProps) => {
+export const UserList = ({
+    userIds,
+    ownerId,
+    userTypes,
+    emptyListFocusRef,
+}: UserListProps) => {
     const loggedInUserId = useAppSelector(getUserIdSelector)
 
     return (
@@ -29,6 +37,7 @@ export const UserList = ({ userIds, ownerId, userTypes }: UserListProps) => {
                         currentUserId={loggedInUserId}
                         role={role}
                         userTypes={userTypes}
+                        emptyListFocusRef={emptyListFocusRef}
                     />
                 )
             })}
