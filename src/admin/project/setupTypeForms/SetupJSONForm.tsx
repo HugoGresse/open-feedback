@@ -82,6 +82,7 @@ export const SetupJSONForm = ({
                     <JsonExample>
                         <Button
                             sx={{ width: '100%' }}
+                            aria-expanded={isExampleOpen}
                             onClick={() => setExampleOpen(!isExampleOpen)}
                         >
                             {t('settingsSetup.json.showJsonModel')}{' '}

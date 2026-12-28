@@ -39,7 +39,7 @@ export const OrganizationSettings = ({
             fullWidth={true}
             maxWidth="sm"
             onClose={onClose}
-            aria-labelledby={t('organization.settings')}
+            aria-labelledby="org-settings"
         >
             <DialogTitle id="org-settings">
                 {t('organization.settings')}
@@ -109,7 +109,7 @@ export const OrganizationSettings = ({
                     <>
                         <Divider />
                         <Box sx={{ marginTop: 2, marginBottom: 1 }}>
-                            <Typography variant="h6">
+                            <Typography variant="h6" component="h3">
                                 {t('organization.delete.sectionTitle')}
                             </Typography>
                             <Typography

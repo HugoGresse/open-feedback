@@ -57,6 +57,7 @@ export const VoteTimeline = ({ dinoStartDelay }: VoteTimelineProps) => {
                             minWidth: '20px',
                             marginTop: -2,
                         }}
+                        aria-label={t('dashboard.previousDay')}
                         onClick={() => changeDate(index - 1)}
                     >
                         <ArrowLeftIcon />
@@ -68,6 +69,7 @@ export const VoteTimeline = ({ dinoStartDelay }: VoteTimelineProps) => {
                             minWidth: '20px',
                             marginTop: -2,
                         }}
+                        aria-label={t('dashboard.nextDay')}
                         onClick={() => changeDate(index + 1)}
                     >
                         <ArrowRightIcon />
@@ -79,7 +81,10 @@ export const VoteTimeline = ({ dinoStartDelay }: VoteTimelineProps) => {
                 <NoData datas={voteByDayKeys} dinoStartDelay={dinoStartDelay}>
                     {votes && (
                         <Box sx={{ height: 300 }}>
-                            <VoteTimelineGraph votes={votes} />
+                            <VoteTimelineGraph
+                                votes={votes}
+                                label={`${t('dashboard.votesPerHour')}, ${dateTime.toLocaleString(dateFormat)}`}
+                            />
                         </Box>
                     )}
                 </NoData>

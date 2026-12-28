@@ -60,9 +60,8 @@
     max-width: 200px;
     max-height: 60px;
     margin-right: 20px;
-}
-.projectName {
-    display: none;
+    /* Of the alternative text, when the logo is broken */
+    color: var(--of-text-primary);
 }
 
 @media (min-width: 900px) {
@@ -71,8 +70,15 @@
         width: 900px;
     }
 }
-@media (min-width: 1200px) {
+/* No room for the name next to the logo */
+@media (max-width: 1199.95px) {
     .projectName {
-        display: block;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }

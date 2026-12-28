@@ -2,7 +2,6 @@ import type { SyntheticEvent } from 'react'
 import CloseIcon from '@mui/icons-material/Close'
 import ErrorIcon from '@mui/icons-material/Error'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import { green } from '@mui/material/colors'
 import {
     getCurrentNotificationSelector,
     isNotificationOpenSelector,
@@ -21,6 +20,7 @@ import IconButton from '@mui/material/IconButton'
 import { styled, type Theme } from '@mui/material/styles'
 import { useAppDispatch, useAppSelector } from '../../store'
 import type { NotificationType } from './notificationActionTypes'
+import { HEX_COLORS } from '../../constants/colors'
 
 const iconStyles = ({ theme }: { theme: Theme }) => ({
     fontSize: 20,
@@ -34,7 +34,7 @@ const variantIcon = {
 }
 
 const contentBackgroundColor = {
-    success: () => green[600],
+    success: () => HEX_COLORS.SUCCESS,
     error: (theme: Theme) => theme.palette.error.dark,
 } satisfies Record<NotificationType, (theme: Theme) => string>
 
@@ -89,7 +89,7 @@ export const Notifications = () => {
         if (notification.message) {
             const Icon = variantIcon[notification.type]
             return (
-                <Message id="client-snackbar">
+                <Message>
                     {' '}
                     <Icon /> {notification.message}{' '}
                 </Message>
@@ -115,12 +115,11 @@ export const Notifications = () => {
         >
             <NotificationContent
                 notificationType={notification?.type}
-                aria-describedby="client-snackbar"
                 message={getMessage()}
                 action={[
                     <IconButton
                         key="close"
-                        aria-label="Close"
+                        aria-label={t('common.close')}
                         color="inherit"
                         onClick={handleClose}
                         size="large"

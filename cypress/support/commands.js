@@ -1,41 +1,6 @@
 const { triggerSaveKeypress } = require('../utils/triggerSaveKeyPress')
 import 'cypress-if'
 
-Cypress.Commands.add('checkA11yWithoutFirebaseEmulatorsWarning', () => {
-    // Firebase emulators add a message the the bottom of the screen containing:
-    // "Running in emulator mode. Do not use with production credentials."
-    // which does not appear in production, we discoard this for Axe run confis
-
-    // .MuiButtonBase-root and .of-button (the feedback app) are because white
-    // text on blue or orange background is computed as having the wrong ratio but is usually better
-    // source https://uxmovement.com/buttons/the-myths-of-color-contrast-accessibility/
-    cy.checkA11y({
-        exclude: [
-            ['.firebase-emulator-warning'],
-            ['.MuiButtonBase-root'],
-            ['.of-button'],
-        ],
-    })
-})
-
-/** The H1 can be hidden depending on the project settings... */
-Cypress.Commands.add('checkA11yWithoutFirebaseEmulatorsWarningAndH1', () => {
-    cy.checkA11y(
-        {
-            exclude: [
-                ['.firebase-emulator-warning'],
-                ['.MuiButtonBase-root'],
-                ['.of-button'],
-            ],
-        },
-        {
-            rules: {
-                'page-has-heading-one': { enabled: false },
-            },
-        }
-    )
-})
-
 // Fill an input at once, usage: cy.get(...).fill("text")
 // From https://github.com/cypress-io/cypress/issues/566#issuecomment-605355300
 Cypress.Commands.add(

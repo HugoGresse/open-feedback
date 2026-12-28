@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react'
+import { type ReactNode, type Ref, useRef } from 'react'
 import Grid from '@mui/material/Grid'
 import { OFInput } from '../form/input/OFInput.tsx'
 import Fade from '@mui/material/Fade'
@@ -65,34 +65,47 @@ export const OFListHeader = ({
     buttonOptions = [],
 }: OFListHeaderProps) => {
     const { t } = useTranslation()
+    const searchRef = useRef<HTMLInputElement>(null)
+
+    const clearSearch = () => {
+        filterChange?.('')
+        // The clear button is gone with the search
+        searchRef.current?.focus()
+    }
 
     return (
         <Header container>
             {title && (
-                <Grid
-                    size={{ xs: 8, sm: 6 }}
-                    component={Typography}
-                    variant="h6"
-                >
-                    {title}
+                <Grid size={{ xs: 8, sm: 6 }}>
+                    <Typography variant="h6" component="h2">
+                        {title}
+                    </Typography>
                 </Grid>
             )}
             {!disableFilter && (
                 <Grid size={{ xs: 12, sm: 6 }}>
                     <OFInput
                         placeholder={t('baseComponents.search')}
+                        inputRef={searchRef}
+                        inputProps={{
+                            'aria-label': t('baseComponents.search'),
+                        }}
                         value={filterValue}
                         onChange={(event) => filterChange?.(event.target.value)}
                         endAdornment={
-                            <InputAdornment position="end">
-                                <IconButton
-                                    aria-label="Remove current search"
-                                    onClick={() => filterChange?.('')}
-                                    size="large"
-                                >
-                                    {filterValue ? <CloseIcon /> : ''}
-                                </IconButton>
-                            </InputAdornment>
+                            filterValue ? (
+                                <InputAdornment position="end">
+                                    <IconButton
+                                        aria-label={t(
+                                            'baseComponents.clearSearch'
+                                        )}
+                                        onClick={clearSearch}
+                                        size="large"
+                                    >
+                                        <CloseIcon />
+                                    </IconButton>
+                                </InputAdornment>
+                            ) : undefined
                         }
                     />
                 </Grid>

@@ -4,6 +4,7 @@ import Button from '@mui/material/Button'
 import EmailIcon from '@mui/icons-material/Email'
 import GitHubIcon from '@mui/icons-material/GitHub'
 import PhoneIcon from '@mui/icons-material/Phone'
+import { visuallyHidden } from '../visuallyHidden.ts'
 
 export type SignInMethod = 'google' | 'github' | 'email' | 'phone'
 
@@ -31,18 +32,6 @@ const GoogleIcon = () => (
 
 const iconSx = { fontSize: 18 }
 
-// Read by screen readers, not shown
-const visuallyHidden = {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    margin: '-1px',
-    padding: 0,
-    border: 0,
-    overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
-    whiteSpace: 'nowrap',
-} as const
 const looks: Record<
     SignInMethod,
     { background: string; color: string; icon: ReactNode }
@@ -54,12 +43,12 @@ const looks: Record<
         icon: <GitHubIcon sx={iconSx} />,
     },
     email: {
-        background: '#db4437',
+        background: '#d93c2e',
         color: '#ffffff',
         icon: <EmailIcon sx={iconSx} />,
     },
     phone: {
-        background: '#02bd7e',
+        background: '#01865a',
         color: '#ffffff',
         icon: <PhoneIcon sx={iconSx} />,
     },

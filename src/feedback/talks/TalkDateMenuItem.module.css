@@ -8,7 +8,7 @@
     color: var(--of-text-primary);
 }
 .date:hover {
-    color: var(--of-primary);
+    color: var(--of-primary-text);
 }
 .link {
     display: block;

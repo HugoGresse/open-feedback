@@ -14,10 +14,15 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useTranslation } from 'react-i18next'
+import { HEX_COLORS } from '../../../../constants/colors'
 
 const BorderedChromePicker = styled(Chrome)({
     boxShadow: 'none !important',
     border: '1px solid #ccc',
+    '& label': {
+        // Set inline by the picker, a grey too light for a text
+        color: `${HEX_COLORS.GRAY} !important`,
+    },
 })
 
 /**
@@ -60,6 +65,12 @@ export const ColorBlockDialog = ({
         onClose(color)()
     }
 
+    // The dialog may then be the one of the next color, if it is the same
+    const onDelete = () => {
+        setPickerColor(storedColorToHsva(color))
+        onColorDeleted(color)()
+    }
+
     return (
         <Dialog
             open={open}
@@ -80,7 +91,7 @@ export const ColorBlockDialog = ({
                 <br />
             </DialogContent>
             <DialogActions>
-                <Button onClick={onColorDeleted(color)}>
+                <Button onClick={onDelete}>
                     <DeleteIcon />
                     {t('settingsEvent.delete')}
                 </Button>

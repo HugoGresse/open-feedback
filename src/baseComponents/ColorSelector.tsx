@@ -47,7 +47,7 @@ export const ColorSelector: FC<ColorSelectorProps> = ({
                             <Text
                                 variant="body2"
                                 as="span"
-                                style={isSelected ? { color } : undefined}
+                                color={isSelected ? 'inherit' : 'primary'}
                             >
                                 {label}
                             </Text>

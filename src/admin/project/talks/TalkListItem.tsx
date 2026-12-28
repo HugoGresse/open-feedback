@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import EditIcon from '@mui/icons-material/Edit'
 import RoomIcon from '@mui/icons-material/Room'
 import CalendarIcon from '@mui/icons-material/CalendarToday'
@@ -36,6 +37,8 @@ export const TalkListItem = ({
     isRemoveBlocked,
     onSpeakerClicked,
 }: TalkListItemProps) => {
+    const { t } = useTranslation()
+
     return (
         <OFListItem>
             <Grid size={{ xs: 12, sm: 4, lg: 6 }} sx={cellSx}>
@@ -79,7 +82,7 @@ export const TalkListItem = ({
             </Grid>
             <Grid size={{ xs: 12, sm: 2, lg: 2 }} sx={{ textAlign: 'right' }}>
                 <IconButton
-                    aria-label="edit"
+                    aria-label={t('common.editItem', { name: item.title })}
                     onClick={() => onEdit(item)}
                     size="large"
                 >

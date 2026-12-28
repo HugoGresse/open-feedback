@@ -23,6 +23,7 @@ import { DateTime } from 'luxon'
 import { EnforceTrailingSlash } from '../utils/EnforceTrailingSlash.tsx'
 import { ROUTE_EVENT_BASE, RoutingMap } from './RoutingMap'
 import { InviteDialogFromUrl } from './users/InviteDialog.tsx'
+import { themeComponents } from './baseComponents/themeComponents.ts'
 
 // Custom palette keys of the admin theme.
 declare module '@mui/material/styles' {
@@ -40,19 +41,20 @@ declare module '@mui/material/styles' {
 
 const innerTheme = responsiveFontSizes(
     createTheme({
+        components: themeComponents,
         palette: {
             mode: 'light',
             primary: {
                 light: COLORS.LIGHT_RED_ORANGE,
-                main: COLORS.RED_ORANGE,
-                dark: COLORS.DARK_RED_ORANGE,
+                main: COLORS.ADMIN_PRIMARY,
+                dark: COLORS.ADMIN_PRIMARY_DARK,
                 contrastText: '#fff',
-                inputLabel: '#da2600',
+                inputLabel: COLORS.ADMIN_PRIMARY_TEXT,
             },
             secondary: {
                 light: '#6ec6ff',
-                main: '#2091eb',
-                dark: '#0069c0',
+                main: COLORS.ADMIN_SECONDARY,
+                dark: COLORS.ADMIN_SECONDARY_DARK,
                 contrastText: '#fff',
                 buttonSecondaryBackground: '#fff',
                 buttonSecondaryText: '#111',

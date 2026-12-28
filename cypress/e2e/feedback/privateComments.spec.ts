@@ -76,12 +76,11 @@ describe('Private comments', () => {
 
         // Its author still reads, edits and deletes it
         cy.reload()
-        cy.injectAxe()
         feedback.waitForTalkVotes()
         cy.contains(notice)
         cy.get(voteTextAreaSelector).should('have.value', comment)
         cy.get('.comments li').should('not.exist')
-        cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
+        cy.checkAccessibility()
         cy.get(voteTextAreaSelector).type(' edited')
         cy.contains('Update').click()
         waitForPrivateComments(

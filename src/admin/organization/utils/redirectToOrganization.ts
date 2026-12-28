@@ -6,6 +6,6 @@ export const redirectToOrganization = (
     navigate: NavigateFunction
 ) => {
     navigate(
-        `${window.location.pathname}${ROUTE_ORGANIZATION_SEGMENT}/${organizationId}`
+        `${window.location.pathname}${ROUTE_ORGANIZATION_SEGMENT}/${organizationId}/`
     )
 }

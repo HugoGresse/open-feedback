@@ -5,6 +5,7 @@ import DialogActions from '@mui/material/DialogActions'
 import { OFButton } from './button/OFButton.tsx'
 import DialogContentText from '@mui/material/DialogContentText'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+import { HEX_COLORS } from '../../constants/colors'
 
 export interface DonateToActivateDialogProps {
     isDialogOpen: boolean
@@ -21,11 +22,10 @@ export const DonateToActivateDialog = ({
         <Dialog
             open={isDialogOpen}
             onClose={onClose}
-            aria-labelledby="alert-dialog-title"
-            aria-describedby="alert-dialog-description"
+            aria-labelledby="donate-dialog-description"
         >
             <DialogContent>
-                <DialogContentText id="alert-dialog-description">
+                <DialogContentText id="donate-dialog-description">
                     <b>{t('common.donationHint')}</b>
                 </DialogContentText>
             </DialogContent>
@@ -41,7 +41,7 @@ export const DonateToActivateDialog = ({
                     href="https://github.com/sponsors/HugoGresse"
                     target="_blank"
                     endIcon={<OpenInNewIcon />}
-                    style={{ customBg: '#FF2222' }}
+                    style={{ customBg: HEX_COLORS.DANGER }}
                 >
                     {t('common.donationContinue')}
                 </OFButton>

@@ -66,7 +66,9 @@ export const OrganizationHeader = ({
                 </Grid>
             </Grid>
 
-            <Typography variant="h5">{t('organization.title')}</Typography>
+            <Typography variant="h5" component="p">
+                {t('organization.title')}
+            </Typography>
 
             {settingsDisplayed && (
                 <OrganizationSettings

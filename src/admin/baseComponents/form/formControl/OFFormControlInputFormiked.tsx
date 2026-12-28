@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
 import { OFInput } from '../input/OFInput.tsx'
 import { Field, type FieldProps } from 'formik'
-import { OFFormControl, type OFFormControlProps } from './OFFormControl.tsx'
+import {
+    getFieldErrorId,
+    OFFormControl,
+    type OFFormControlProps,
+} from './OFFormControl.tsx'
 
 export interface OFFormControlInputFormikedProps {
     // Label displayed above the input
@@ -33,9 +37,15 @@ export const OFFormControlInputFormiked = ({
             color={color}
         >
             <Field type={type} name={fieldName} disabled={isSubmitting}>
-                {({ field, form }: FieldProps) => (
+                {({ field, form, meta }: FieldProps) => (
                     <OFInput
                         error={!!form.errors[field.name]}
+                        aria-describedby={
+                            meta.error &&
+                            (displayErrorMessageDirectly || meta.touched)
+                                ? getFieldErrorId(fieldName)
+                                : undefined
+                        }
                         disabled={isSubmitting}
                         autoFocus={autoFocus}
                         {...field}

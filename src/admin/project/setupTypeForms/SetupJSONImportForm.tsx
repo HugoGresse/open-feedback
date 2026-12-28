@@ -147,12 +147,14 @@ export const SetupJSONImportForm = ({
                         </Button>
 
                         <Typography
+                            id="json-text-label"
                             variant="body2"
                             sx={{ marginTop: 2, marginBottom: 1 }}
                         >
                             {t('settingsSetup.jsonImport.orPaste')}
                         </Typography>
                         <TextField
+                            id="jsonText"
                             name="jsonText"
                             disabled={isSubmitting}
                             multiline
@@ -173,6 +175,7 @@ export const SetupJSONImportForm = ({
                                     sx: { whiteSpace: 'pre-line' },
                                 },
                                 htmlInput: {
+                                    'aria-labelledby': 'json-text-label',
                                     style: {
                                         fontFamily: 'monospace',
                                         fontSize: 12,
@@ -184,6 +187,7 @@ export const SetupJSONImportForm = ({
                         <JsonExample>
                             <Button
                                 sx={{ width: '100%' }}
+                                aria-expanded={isExampleOpen}
                                 onClick={() => setExampleOpen(!isExampleOpen)}
                             >
                                 {t('settingsSetup.json.showJsonModel')}{' '}

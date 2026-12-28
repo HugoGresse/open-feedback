@@ -22,9 +22,11 @@ describe('Test organization as owner role', function () {
     it('Create a new organization, change voting form, langs, theme, and verify on project', function () {
         app.organization.newOrganization(data.orgName)
         app.organization.assertNewOrgScreen(data.orgName, ['currentOne?'])
+        cy.checkAccessibility()
 
         app.organization.openUserRoleInfo(0)
         app.organization.assertUserRoleInfo()
+        cy.checkAccessibility()
         app.organization.closeUserRoleInfo()
 
         const newOrgName = stringGenerator()
@@ -47,17 +49,28 @@ describe('Test organization as owner role', function () {
             data.voteItem,
             langLabel
         )
+        cy.checkAccessibility()
 
         cy.wait(3000) // multiple saved snackbar messages
         app.votingForm.save(false, true)
 
         app.organization.openTheme()
         app.eventTheme.addChipColors()
+        cy.checkAccessibility()
         const imageUrl =
             'https://openfeedback.io/static/logos/openfeedback%20black%20orange-1x.png'
         app.eventTheme.setFavicon(imageUrl)
         app.eventTheme.setLogo(imageUrl)
         app.eventTheme.save()
+
+        app.organization.openIntegration()
+        cy.contains('button', 'Generate').click()
+        cy.contains('button', 'Rotate').click()
+        cy.contains('[role=dialog]', 'Rotate API key?').should('be.visible')
+        cy.checkAccessibility()
+        cy.contains('button', 'Cancel').click()
+        cy.contains('Rotate API key?').should('not.exist')
+        cy.checkAccessibility()
         app.organization.close()
 
         // New event
@@ -88,13 +101,28 @@ describe('Test organization as owner role', function () {
         app.organization.assertNewOrgScreen(orgName, ['currentOne?'])
 
         app.organization.cancelInlineRename('not saved')
-        cy.get('h2').should('contain', orgName)
+        app.organization.getWindow().find('h2').should('contain', orgName)
 
         app.organization.renameInline(renamedOrgName)
-        cy.get('h2').should('contain', renamedOrgName)
+        app.organization
+            .getWindow()
+            .find('h2')
+            .should('contain', renamedOrgName)
         cy.contains('Organization saved')
 
+        // Closed, the window gives the focus back to the link that opened it
+        app.organization.close()
+        app.organization.getWindow().should('not.exist')
+        const editLink = `a[aria-label="Edit organization ${renamedOrgName}"]`
+        cy.get(editLink).focus().click()
+        app.organization.assertNewOrgScreen(renamedOrgName, ['currentOne?'])
+        app.organization.close()
+        app.organization.getWindow().should('not.exist')
+        cy.get(editLink).should('have.focus').click()
+
         app.organization.openSettings()
+        cy.contains('Danger zone').should('be.visible')
+        cy.checkAccessibility()
         app.organization.deleteOrganization(renamedOrgName)
 
         cy.contains('Organization deleted!')

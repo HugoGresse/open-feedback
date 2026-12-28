@@ -9,6 +9,8 @@ export const plainThemeVariables = ({
     palette,
 }: Theme): CSSProperties & Record<`--of-${string}`, string> => ({
     '--of-primary': palette.primary.main,
+    '--of-primary-fill': palette.primary.main,
+    '--of-primary-text': palette.primary.inputLabel ?? palette.primary.main,
     '--of-primary-dark': palette.primary.dark,
     '--of-primary-contrast': palette.primary.contrastText,
     '--of-text-primary': palette.text.primary,

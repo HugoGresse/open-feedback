@@ -39,8 +39,8 @@ describe('Test creating a new project', function () {
     })
 
     it('New OpenFeedback project', function () {
-        cy.contains('Create a new event') // prevent axe to fail on unloaded document
-        cy.checkA11yWithoutFirebaseEmulatorsWarning()
+        cy.contains('Local test project')
+        cy.checkAccessibility()
 
         // -- The talks of the event opened before must not show in the new one
         cy.contains('Local test project').click()
@@ -53,14 +53,15 @@ describe('Test creating a new project', function () {
 
         // -- A new event opens on its talks, empty at first
         cy.location('pathname').should('match', /\/admin\/event\/.+\/talks\/$/)
-        cy.contains('main h3', 'No talks yet')
+        cy.contains('main h2', 'No talks yet')
 
         cy.contains('a', 'Speakers').click()
-        cy.contains('main h3', 'No speakers yet')
+        cy.contains('main h2', 'No speakers yet')
         app.openPanelFromBlankState('Add speaker', 'Add a new speaker')
 
         cy.contains('a', 'Moderation').click()
-        cy.contains('main h3', 'No comments to moderate')
+        cy.contains('main h2', 'No comments to moderate')
+        cy.checkAccessibility()
         cy.contains('main a', 'Go to talks').click()
 
         app.openPanelFromBlankState('Add talks', 'Add a new talk')
@@ -68,7 +69,7 @@ describe('Test creating a new project', function () {
         cy.contains('No talks yet').should('not.exist')
 
         cy.get('main input[placeholder=Search]').type('nothing like it')
-        cy.contains('main h3', 'Nothing matches')
+        cy.contains('main h2', 'Nothing matches')
         cy.contains('No talks yet').should('not.exist')
         cy.get('button[aria-label="Remove current search"]').click()
 

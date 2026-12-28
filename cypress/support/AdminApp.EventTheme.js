@@ -100,9 +100,15 @@ export class EventTheme {
             .first()
             .click()
 
+        cy.checkAccessibility()
+
         // We force it as the element is not visible (need to scroll) and the scroll don't work...
-        cy.get(`li[aria-label="${hour} hours"]`).click({ force: true })
-        cy.get(`li[aria-label="${minute} minutes"]`).click({ force: true })
+        cy.get(`li[aria-label="${String(hour).padStart(2, '0')} hours"]`).click(
+            { force: true }
+        )
+        cy.get(
+            `li[aria-label="${String(minute).padStart(2, '0')} minutes"]`
+        ).click({ force: true })
     }
 
     editVoteRangeEndTime(date, hour, minute) {
@@ -143,6 +149,7 @@ export class EventTheme {
         // saturated red (the exact value depends on the picker's pixel size).
         cy.get('.w-color-hue').click(0, 0)
         cy.get('.w-color-saturation').click(200, 5)
+        cy.checkAccessibility()
         cy.contains('Pick').click()
         cy.get('#chipColors button')
             .eq(index)

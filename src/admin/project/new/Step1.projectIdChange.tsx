@@ -1,10 +1,12 @@
-import Menu from '@mui/material/Menu'
+import { useId } from 'react'
+import Popover from '@mui/material/Popover'
 import CardContent from '@mui/material/CardContent'
 import { TranslatedTypography } from '../../baseComponents/TranslatedTypography.tsx'
 import { OFFormControlInputFormiked } from '../../baseComponents/form/formControl/OFFormControlInputFormiked.tsx'
 import Box from '@mui/material/Box'
 import { OFButton } from '../../baseComponents/button/OFButton.tsx'
 import { useTranslation } from 'react-i18next'
+import { HEX_COLORS } from '../../../constants/colors'
 
 export interface ProjectIdChangeProps {
     anchorElement: HTMLElement | null
@@ -20,17 +22,28 @@ export const ProjectIdChange = ({
     onCancel,
 }: ProjectIdChangeProps) => {
     const { t } = useTranslation()
+    const titleId = useId()
 
     return (
-        <Menu
+        <Popover
             anchorEl={anchorElement}
-            keepMounted
             open={Boolean(anchorElement)}
             onClose={onCancel}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+            slotProps={{
+                paper: {
+                    role: 'dialog',
+                    'aria-modal': true,
+                    'aria-labelledby': titleId,
+                    sx: { paddingY: 1 },
+                },
+            }}
         >
-            <CardContent sx={{ maxWidth: 400, '&:focus': 'none' }}>
+            <CardContent sx={{ maxWidth: 400 }}>
                 <TranslatedTypography
+                    id={titleId}
                     variant="h6"
+                    component="h3"
                     i18nKey="newEvent.step1.eventIdName"
                 >
                     Event ID
@@ -63,12 +76,12 @@ export const ProjectIdChange = ({
                     <OFButton
                         disabled={disableSave}
                         onClick={onSave}
-                        style={{ customBg: '#FF2222' }}
+                        style={{ customBg: HEX_COLORS.DANGER }}
                     >
                         {t('common.save')}
                     </OFButton>
                 </Box>
             </CardContent>
-        </Menu>
+        </Popover>
     )
 }

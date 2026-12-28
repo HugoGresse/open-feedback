@@ -22,8 +22,12 @@ export class Organization {
         cy.get('#tab-2').click()
     }
 
+    openIntegration() {
+        cy.get('#tab-3').click()
+    }
+
     assertNewOrgScreen(orgName, users = []) {
-        cy.get('h2').should('contain', orgName)
+        this.getWindow().find('h2').should('contain', orgName)
         cy.get('#orgUsers ul').should('have.length', users.length)
 
         if (users.length === 1) {
@@ -49,11 +53,11 @@ export class Organization {
     }
 
     assertUserRoleInfo() {
-        cy.get('div[role=dialog]').should('contain', 'Admin')
-        cy.get('div[role=dialog]').should('contain', 'Owner')
-        cy.get('div[role=dialog]').should('contain', 'Editor')
-        cy.get('div[role=dialog]').should('contain', 'Viewer')
-        cy.get('div[role=dialog] p').should('have.length', 4)
+        cy.get('.MuiDialog-paper').should('contain', 'Admin')
+        cy.get('.MuiDialog-paper').should('contain', 'Owner')
+        cy.get('.MuiDialog-paper').should('contain', 'Editor')
+        cy.get('.MuiDialog-paper').should('contain', 'Viewer')
+        cy.get('.MuiDialog-paper p').should('have.length', 4)
         cy.get('button').should('contain', 'Back').should('be.visible')
     }
 
@@ -87,6 +91,7 @@ export class Organization {
         cy.contains('button', 'Delete organization').click()
         cy.get('[aria-labelledby=delete-org-dialog-title]').within(() => {
             cy.contains('button', 'Delete organization').should('be.disabled')
+            cy.checkAccessibility()
             cy.get('input[name=confirmOrganizationName]').type(name)
             cy.contains('button', 'Delete organization').click()
         })

@@ -65,14 +65,14 @@ describe('Single talk', function () {
             .should('contain', 'Friday, June 28')
             .should('contain', '9:00')
             .should('contain', '9:50')
-        cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
+        cy.checkAccessibility()
     })
 
     it('Check that boolean vote does work (increment/decrement count)', function () {
         feedback.clearUserSession()
 
         readBooleanVoteCount().then((originalVoteCount) => {
-            cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
+            cy.checkAccessibility()
             clickBooleanVote()
             cy.voteCount(booleanVoteItem.name).should(
                 'equal',
@@ -93,7 +93,7 @@ describe('Single talk', function () {
                 'equal',
                 originalVoteCount
             )
-            cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
+            cy.checkAccessibility()
             waitForAggregatedVotes('the vote removal', (votes) =>
                 isBooleanVoteCount(votes, originalVoteCount)
             )
@@ -104,7 +104,7 @@ describe('Single talk', function () {
         feedback.clearUserSession()
 
         readBooleanVoteCount().then((originalVoteCount) => {
-            cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
+            cy.checkAccessibility()
             clickBooleanVote()
 
             const inputText = stringGenerator()
@@ -155,7 +155,7 @@ describe('Single talk', function () {
 
     it('Check that text vote does work (post, edit and delete)', function () {
         feedback.clearUserSession()
-        cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
+        cy.checkAccessibility()
 
         const inputText = stringGenerator()
         const textEdited = stringGenerator()

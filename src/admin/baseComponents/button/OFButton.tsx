@@ -42,6 +42,7 @@ export const OFButton = ({
     ...otherProps
 }: OFButtonProps) => {
     const theme = useTheme()
+    const filledText = style.customText ?? COLORS.WHITE
 
     return (
         <Button
@@ -54,11 +55,10 @@ export const OFButton = ({
                         : style.customBg
                           ? style.customBg
                           : theme.palette[color].main,
-                color: style.customText
-                    ? style.customText
-                    : style.design === 'text'
-                      ? theme.palette.text.primary
-                      : COLORS.WHITE,
+                color:
+                    style.design === 'text' && !style.customText
+                        ? theme.palette.text.primary
+                        : filledText,
                 padding:
                     style.type === 'big'
                         ? '12px 32px'
@@ -74,7 +74,11 @@ export const OFButton = ({
                               : theme.palette[color].dark,
                 },
                 ':disabled': {
-                    color: theme.palette[color].dark,
+                    // Dimmed, still readable: it may say what is going on
+                    color:
+                        style.design === 'text'
+                            ? theme.palette[color].dark
+                            : alpha(filledText, 0.7),
                 },
             }}
         >

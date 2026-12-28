@@ -15,8 +15,7 @@ import { getSortedProjectsByOrganizationIdsSelector } from '../../project/core/p
 import { deleteOrganization } from '../core/actions/deleteOrganization'
 import { isOrganizationDeleteConfirmed } from '../utils/organizationName'
 import { isComposingKeyEvent } from '../../../utils/isComposingKeyEvent'
-
-const DANGER_COLOR = '#FF2222'
+import { HEX_COLORS } from '../../../constants/colors'
 
 export interface DeleteOrganizationProps {
     organizationId: string
@@ -67,7 +66,7 @@ export const DeleteOrganization = ({
     return (
         <>
             <OFButton
-                style={{ design: 'text', customText: DANGER_COLOR }}
+                style={{ design: 'text', customText: HEX_COLORS.DANGER }}
                 onClick={() => setDialogOpen(true)}
             >
                 <DeleteForeverIcon />
@@ -82,7 +81,7 @@ export const DeleteOrganization = ({
             >
                 <DialogTitle
                     id="delete-org-dialog-title"
-                    style={{ background: DANGER_COLOR, color: 'white' }}
+                    style={{ background: HEX_COLORS.DANGER, color: 'white' }}
                 >
                     {t('organization.delete.confirmTitle')}
                 </DialogTitle>
@@ -147,7 +146,7 @@ export const DeleteOrganization = ({
                         onClick={onConfirm}
                         disabled={!canDelete}
                         style={{
-                            customBg: DANGER_COLOR,
+                            customBg: HEX_COLORS.DANGER,
                             // Keep it readable while disabled
                             color: 'white',
                             opacity: canDelete || isDeleting ? 1 : 0.5,

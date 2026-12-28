@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { SideBar } from './SideBar.tsx'
 import { Header } from './Header.tsx'
+import { themeComponents } from '../../baseComponents/themeComponents.ts'
 import { HEX_COLORS } from '../../../constants/colors'
 import { Helmet } from 'react-helmet-async'
 import { useAppSelector } from '../../../store'
@@ -12,12 +13,14 @@ import Container from '@mui/material/Container'
 import Box from '@mui/material/Box'
 
 const innerTheme = createTheme({
+    components: themeComponents,
     palette: {
         primary: {
             light: '#ff9c76',
-            main: '#ff6a49',
-            dark: '#c6381e',
+            main: HEX_COLORS.ADMIN_PRIMARY,
+            dark: HEX_COLORS.ADMIN_PRIMARY_DARK,
             contrastText: '#fff',
+            inputLabel: HEX_COLORS.ADMIN_PRIMARY_TEXT,
         },
     },
 })

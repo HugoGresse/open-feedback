@@ -12,9 +12,12 @@ describe('Private comments setting', () => {
         app.loginIfNeeded()
         app.create(`private-comments ${stringGenerator()}`)
         app.settings.open()
+        cy.get(privateCommentsSwitch).should('not.be.checked')
+        cy.checkAccessibility()
 
         cy.get(privateCommentsSwitch).should('not.be.checked').click()
         cy.contains('Make the comments private?')
+        cy.checkAccessibility()
         cy.contains('button', 'Cancel').click()
         cy.contains('Make the comments private?').should('not.exist')
         cy.get(privateCommentsSwitch).should('not.be.checked').click()

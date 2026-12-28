@@ -19,7 +19,14 @@ export const Header = ({ project }: HeaderProps) => {
     const hideHeader = useQuery().get('hideHeader')
 
     if (hideHeader && hideHeader === 'true') {
-        return null
+        // An embedded page needs a title too
+        return (
+            <header>
+                <Text variant="h1" visuallyHidden>
+                    {project.name}
+                </Text>
+            </header>
+        )
     }
 
     return (
@@ -60,12 +67,10 @@ export const Header = ({ project }: HeaderProps) => {
                     />
                     <Text
                         variant="h1"
+                        visuallyHidden={project.hideEventName}
                         className={styles.projectName}
-                        aria-label={
-                            project.hideEventName ? project.name : undefined
-                        }
                     >
-                        {!project.hideEventName && project.name}
+                        {project.name}
                     </Text>
                 </div>
             </div>

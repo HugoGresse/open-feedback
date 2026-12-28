@@ -20,6 +20,10 @@ const OFInputBase = muiStyled(InputBase)({
         '&:-internal-autofill-selected': {
             backgroundColor: 'transparent',
         },
+        '&::placeholder': {
+            color: COLORS.GRAY,
+            opacity: 1,
+        },
     },
 })
 
@@ -39,9 +43,6 @@ const OFInputStyled = styled(OFInputBase)<{ $primaryColor: string }>`
     ${space}
     color:${COLORS.DARK_GRAY};
 
-    &::placeholder {
-        color: ${COLORS.LIGHT_GRAY};
-    }
     &::selected {
         background-color: 'transparent';
     }

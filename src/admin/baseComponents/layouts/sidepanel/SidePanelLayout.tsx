@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useId } from 'react'
 import Typography from '@mui/material/Typography'
 import Box from '@mui/material/Box'
 import CloseIcon from '@mui/icons-material/Close'
 import IconButton from '@mui/material/IconButton'
 import Drawer, { drawerClasses, type DrawerProps } from '@mui/material/Drawer'
 import { styled } from '@mui/material/styles'
+import { useTranslation } from 'react-i18next'
 
 const SidePanelDrawer = styled(Drawer)(({ theme }) => ({
     [`& .${drawerClasses.paper}`]: {
@@ -36,24 +37,30 @@ export const SidePanelLayout = ({
     children,
     containerProps,
 }: SidePanelLayoutProps) => {
+    const { t } = useTranslation()
+    const titleId = useId()
+
     return (
         <SidePanelDrawer
             anchor="right"
             open={isOpen}
             onClose={onClose}
+            slotProps={{ paper: { 'aria-labelledby': titleId } }}
             {...containerProps}
         >
             <Box sx={{ margin: 1 }}>
                 <Box sx={{ textAlign: 'right', marginBottom: 2 }}>
                     <IconButton
-                        aria-label="Close the side panel"
+                        aria-label={t('baseComponents.closePanel')}
                         onClick={onClose}
                         size="large"
                     >
                         <CloseIcon />
                     </IconButton>
                 </Box>
-                <Typography variant="h6">{title}</Typography>
+                <Typography id={titleId} variant="h6" component="h2">
+                    {title}
+                </Typography>
                 {children}
             </Box>
         </SidePanelDrawer>

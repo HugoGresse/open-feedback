@@ -10,6 +10,7 @@ interface SetupTypeBoxProps {
 export const SetupTypeBox = ({ title, isSelected }: SetupTypeBoxProps) => {
     return (
         <Box
+            component="label"
             sx={{
                 display: 'flex',
                 alignItems: 'flex-start',
@@ -30,6 +31,7 @@ export const SetupTypeBox = ({ title, isSelected }: SetupTypeBoxProps) => {
             />
             <Typography
                 variant="h6"
+                component="span"
                 style={{
                     marginLeft: 10,
                     fontWeight: 400,

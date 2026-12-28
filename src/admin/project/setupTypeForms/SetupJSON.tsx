@@ -36,7 +36,11 @@ export const SetupJSON = ({
     return (
         <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 6 }}>
-                <Typography variant="h5">{leftColumnTitle}</Typography>
+                {leftColumnTitle && (
+                    <Typography variant="h5" component="h3">
+                        {leftColumnTitle}
+                    </Typography>
+                )}
                 <SetupJSONForm
                     submitText={submitText}
                     backText={backText}
@@ -50,7 +54,7 @@ export const SetupJSON = ({
             </Grid>
             {isFieldNotEmpty && (
                 <Grid size={{ xs: 12, sm: 6 }}>
-                    <Typography variant="h5" gutterBottom>
+                    <Typography variant="h5" component="h3" gutterBottom>
                         {rightColumnTitle}
                     </Typography>
                     <SetupValidationContainer

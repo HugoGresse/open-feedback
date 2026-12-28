@@ -91,6 +91,8 @@ export const Step1 = ({ onCancel, onSubmit, initialValues }: Step1Props) => {
                             <Chip
                                 avatar={<EditIcon />}
                                 label={values.id}
+                                aria-label={`${t('newEvent.step1.eventIdName')}: ${values.id}`}
+                                aria-haspopup="dialog"
                                 onClick={(event) => handleProjectIdClick(event)}
                                 variant="outlined"
                                 disabled={values.name.length === 0}
@@ -104,10 +106,11 @@ export const Step1 = ({ onCancel, onSubmit, initialValues }: Step1Props) => {
 
                             {errors.id && (
                                 <ErrorIcon
+                                    titleAccess={errors.id}
+                                    color="error"
                                     style={{
                                         top: 7,
                                         position: 'relative',
-                                        color: 'red',
                                     }}
                                 />
                             )}

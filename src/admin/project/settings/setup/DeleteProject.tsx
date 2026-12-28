@@ -10,6 +10,7 @@ import DialogContentText from '@mui/material/DialogContentText'
 import { useAppDispatch, useAppSelector } from '../../../../store'
 import { getSelectedProjectIdSelector } from '../../core/projectSelectors'
 import CircularProgress from '@mui/material/CircularProgress'
+import { HEX_COLORS } from '../../../../constants/colors'
 import { deleteProject } from '../../core/actions/deleteProject'
 import { useNavigate } from '../../../../utils/router'
 
@@ -39,7 +40,7 @@ export const DeleteProject = () => {
             >
                 <DialogTitle
                     id="alert-dialog-title"
-                    style={{ background: '#FF2222', color: 'white' }}
+                    style={{ background: HEX_COLORS.DANGER, color: 'white' }}
                 >
                     {t('settingsSetup.deleteEvent.confirmTitle')}
                 </DialogTitle>
@@ -74,7 +75,7 @@ export const DeleteProject = () => {
                                 })
                         }}
                         disabled={isDeleting}
-                        style={{ customBg: '#FF2222' }}
+                        style={{ customBg: HEX_COLORS.DANGER }}
                     >
                         {t('settingsSetup.deleteEvent.button')}
                         {isDeleting && (

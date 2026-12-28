@@ -19,7 +19,7 @@ export const defaultUsage = () => (
             [name]: '',
         }}
     >
-        <RadioButtonGroup fieldName={name}>
+        <RadioButtonGroup label="Event type" fieldName={name}>
             <Field
                 component={OFRadioButton}
                 name={name}

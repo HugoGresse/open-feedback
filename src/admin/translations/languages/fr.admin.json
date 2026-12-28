@@ -64,7 +64,8 @@
                 "linkFailed": "La connexion a réussi, mais {{provider}} n'a pas pu être ajouté à votre compte.",
                 "continueAs": "Continuer avec {{account}}",
                 "notThisMethod": "Cette méthode n'est pas non plus liée au compte de {{email}}. Essayez-en une autre."
-            }
+            },
+            "title": "Se connecter à OpenFeedback"
         }
     },
     "baseComponents": {
@@ -72,7 +73,11 @@
         "moreOptions": "Plus d'options",
         "imageUrl": "URL de l'image",
         "uploadImage": "Charger l'image",
-        "imageHelp": "L'image doit être au format png, jpeg ou svg et faire moins de 20 Mo"
+        "imageHelp": "L'image doit être au format png, jpeg ou svg et faire moins de 20 Mo",
+        "clearSearch": "Effacer la recherche",
+        "closePanel": "Fermer le panneau latéral",
+        "hours": "{{value}} heures",
+        "minutes": "{{value}} minutes"
     },
     "blankState": {
         "loadErrorHint": "Vérifiez votre connexion et, si les données viennent d'un autre service, qu'il répond toujours.",
@@ -113,7 +118,9 @@
         "donate": "Faire un don",
         "donationHint": "Cette fonctionnalité est onéreuse, nous avons besoin de votre soutien pour qu'elle reste gratuite. Si vous aimez cette application, pensez à faire un don.",
         "donationContinue": "Ouvrir la page des dons",
-        "becomeSponsor": "Devenir sponsor"
+        "becomeSponsor": "Devenir sponsor",
+        "editItem": "Modifier {{name}}",
+        "deleteItem": "Supprimer {{name}}"
     },
     "project": {
         "errorProjectsLoad": "Erreur lors du chargement des projets.",
@@ -145,7 +152,11 @@
         "voteSummaryDate": "Chiffres du {{date}}. Ouvrir cette page les actualise, au plus toutes les 15 minutes.",
         "voteSummaryError": "Les votes n'ont pas pu être chargés.",
         "voteSummaryRefreshing": "Chiffres du {{date}}, actualisation en cours…",
-        "voteSummaryRefreshError": "L'actualisation a échoué, ces chiffres datent du {{date}}."
+        "voteSummaryRefreshError": "L'actualisation a échoué, ces chiffres datent du {{date}}.",
+        "previousDay": "Jour précédent",
+        "nextDay": "Jour suivant",
+        "previousPage": "Page précédente",
+        "nextPage": "Page suivante"
     },
     "defaultVotingForm": {
         "fun": "Drôle/original 😃",
@@ -164,11 +175,19 @@
         "seeEvent": "Voir l'évènement",
         "sidebar": {
             "data": "DONNÉES",
-            "settings": "RÉGLAGES"
+            "settings": "RÉGLAGES",
+            "label": "Barre latérale",
+            "mainMenu": "Menu principal",
+            "settingsMenu": "Menu des paramètres"
         },
         "faq": "FAQ",
         "support": "Support",
-        "closeSupport": "Fermer le support"
+        "closeSupport": "Fermer le support",
+        "changeEvent": "changer d'évènement",
+        "openMenu": "Ouvrir le menu",
+        "help": "Aide",
+        "qrCode": "QR code de l'évènement",
+        "signOut": "Se déconnecter"
     },
     "newEvent": {
         "step1": {
@@ -221,7 +240,8 @@
         "organization": {
             "noOrganizationName": "Vos évènements OpenFeedback"
         },
-        "selectEvent": "Sélectionner l'évènement "
+        "selectEvent": "Sélectionner l'évènement ",
+        "title": "Vos évènements et organisations"
     },
     "organization": {
         "title": "Organisation",
@@ -264,7 +284,8 @@
             "permissionDenied": "Seul le propriétaire de l'organisation peut la supprimer.",
             "success": "Organisation supprimée !",
             "fail": "Échec de la suppression de l'organisation, "
-        }
+        },
+        "tabs": "Onglets de l'organisation"
     },
     "rooting": {
         "dashboard": "Statistiques",
@@ -320,7 +341,10 @@
         "fieldVoteRange": "Restreindre la date de début/fin des votes",
         "pick": "Choisir",
         "save": "Sauvegarder",
-        "hideEventName": "Ne pas afficher le nom de l'évènement dans les feedbacks (uniquement le logo)"
+        "hideEventName": "Ne pas afficher le nom de l'évènement dans les feedbacks (uniquement le logo)",
+        "editColor": "Modifier la couleur {{color}}",
+        "eventTitle": "Évènement",
+        "themeTitle": "Thème"
     },
     "settingsSetup": {
         "cannotChange": "Vous ne pouvez pas changer le mode de configuration après avoir créé l'évènement.",
@@ -448,7 +472,10 @@
         "inviteOpenOrganization": "Ouvrir l'organisation",
         "inviteFailed": "Cette invitation a échoué. Demandez à l'organisateur de vous inviter à nouveau.",
         "inviteWrongAccount": "Cette invitation ne peut pas être ouverte avec le compte connecté ({{account}}) : elle a été envoyée à une autre adresse email. Déconnectez-vous puis connectez-vous avec l'adresse email qui a reçu l'invitation.",
-        "inviteLogout": "Se déconnecter"
+        "inviteLogout": "Se déconnecter",
+        "roleOf": "Rôle de {{name}}",
+        "remove": "Retirer {{name}}",
+        "cancelInvite": "Annuler l'invitation de {{name}}"
     },
     "settingsVotingForm": {
         "new": "Nouveau choix de vote",
@@ -466,7 +493,10 @@
         "typeChangeDialogConfirm": "Sauvegarder",
         "saveSuccess": "Bulletin de vote sauvegardé",
         "saveFail": "Sauvegarde échoué, ",
-        "tipLanguagesContent": "Traduisez le bulletin de vote dans plusieurs langues en les ajoutant dans les "
+        "tipLanguagesContent": "Traduisez le bulletin de vote dans plusieurs langues en les ajoutant dans les ",
+        "itemName": "Nom du choix de vote",
+        "itemType": "Type du choix de vote",
+        "reorderItem": "déplacer {{name}}"
     },
     "speakers": {
         "addButton": "Ajouter un orateur·rice",
@@ -531,7 +561,8 @@
         "blankTitle": "Aucun commentaire à modérer",
         "blankDescription": "Les commentaires laissés par les votants apparaîtront ici, où vous pourrez cacher les indésirables.",
         "blankNoTalks": "Les votants commentent les présentations, et cet évènement n'en a pas encore.",
-        "blankOpenTalks": "Aller aux présentations"
+        "blankOpenTalks": "Aller aux présentations",
+        "readMore": "Lire la suite"
     },
     "qrCode": {
         "switchToLightMode": "Mode clair qui illumine vos yeux",

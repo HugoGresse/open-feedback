@@ -37,8 +37,6 @@ export const Button = ({
     ...props
 }: ButtonProps) => {
     const classes = classNames(
-        // Not from the module: what the E2E accessibility checks look for
-        'of-button',
         styles.button,
         styles[variant],
         styles[color],

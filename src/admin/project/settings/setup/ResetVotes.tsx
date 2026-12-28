@@ -10,6 +10,7 @@ import DialogContentText from '@mui/material/DialogContentText'
 import { useAppDispatch, useAppSelector } from '../../../../store'
 import { getSelectedProjectIdSelector } from '../../core/projectSelectors'
 import CircularProgress from '@mui/material/CircularProgress'
+import { HEX_COLORS } from '../../../../constants/colors'
 import { resetProjectVotes } from '../../core/actions/resetProjectVotes'
 
 export const ResetVotes = () => {
@@ -40,7 +41,7 @@ export const ResetVotes = () => {
             >
                 <DialogTitle
                     id="alert-dialog-title"
-                    style={{ background: '#FF2222', color: 'white' }}
+                    style={{ background: HEX_COLORS.DANGER, color: 'white' }}
                 >
                     {t('settingsSetup.resetVotes.confirmTitle')}
                 </DialogTitle>
@@ -83,7 +84,7 @@ export const ResetVotes = () => {
                                 })
                         }}
                         disabled={isOngoing}
-                        style={{ customBg: '#FF2222' }}
+                        style={{ customBg: HEX_COLORS.DANGER }}
                     >
                         {t('settingsSetup.resetVotes.button')}
                         {isOngoing && (
