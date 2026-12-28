@@ -61,7 +61,7 @@ const initState: ProjectState = {
 }
 
 /** The text votes of a vote item, `{}` when it holds none (or a counter). */
-const asTextVotes = (value: TalkVotes[string]): AggregatedTextVotes =>
+export const asTextVotes = (value: TalkVotes[string]): AggregatedTextVotes =>
     typeof value === 'object' && value !== null && !isScaleCounts(value)
         ? value
         : {}
@@ -94,7 +94,7 @@ export const projectReducer = (
             }
         }
         case INCREMENT_VOTE_LOCALLY: {
-            const { vote, amount } = action.payload
+            const { vote, amount, removedTextVote } = action.payload
 
             // undefined when the talk has no votes loaded yet
             const precedentData =
@@ -132,6 +132,15 @@ export const projectReducer = (
                             ...precedentTextVotes,
                         }
                         delete newVoteValue[vote.id]
+                    }
+                } else if (removedTextVote) {
+                    newVoteValue = {
+                        ...precedentTextVotes,
+                        [vote.id]: {
+                            // Results loaded since the removal are newer
+                            ...(precedentTextVotes[vote.id] ?? removedTextVote),
+                            text: vote.text,
+                        },
                     }
                 } else if (vote.plus) {
                     newVoteValue = {

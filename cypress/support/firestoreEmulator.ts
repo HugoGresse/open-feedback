@@ -147,6 +147,16 @@ const getTextVotes = (
         : []
 }
 
+/** The id of the text vote with this text on a text vote item, if any. */
+export const findTextVoteId = (
+    votes: AggregatedTalkVotes,
+    voteItemId: string,
+    text: string
+): string | undefined =>
+    Object.entries(votes[voteItemId] ?? {}).find(
+        ([, vote]) => vote?.text === text
+    )?.[0]
+
 /** The text vote with this text on a text vote item, if any. */
 export const findTextVote = (
     votes: AggregatedTalkVotes,
@@ -347,16 +357,12 @@ const toFieldPath = (field: string) =>
         ? field
         : `\`${field.replaceAll('\\', '\\\\').replaceAll('`', '\\`')}\``
 
-/**
- * Changes fields of the test project document, `undefined` removes one. Fails if it doesn't exist,
- * for instance on the wrong Firebase project, instead of creating it.
- */
-export const updateTestProject = (
-    fields: Record<string, FirestoreValue | undefined>
-) =>
+type FirestoreFields = Record<string, FirestoreValue | undefined>
+
+const updateDocument = (path: string, fields: FirestoreFields) =>
     cy.request({
         method: 'PATCH',
-        url: `${testProjectUrl()}?${[
+        url: `${testProjectUrl(path)}?${[
             ...Object.keys(fields).map(
                 (field) =>
                     `updateMask.fieldPaths=${encodeURIComponent(toFieldPath(field))}`
@@ -366,6 +372,17 @@ export const updateTestProject = (
         headers: OWNER_HEADERS,
         body: { fields },
     })
+
+/**
+ * Changes fields of the test project document, `undefined` removes one. Fails if it doesn't exist,
+ * for instance on the wrong Firebase project, instead of creating it.
+ */
+export const updateTestProject = (fields: FirestoreFields) =>
+    updateDocument('', fields)
+
+/** Changes fields of a user vote, without the security rules. */
+export const updateUserVote = (voteId: string, fields: FirestoreFields) =>
+    updateDocument(`/userVotes/${voteId}`, fields)
 
 const COMMENT_VOTE_ITEM_ID = 'QsaKifIocXRP2IdAzMOW'
 

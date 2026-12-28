@@ -5,8 +5,10 @@ import { VOTE_ITEM_TYPES } from '../../support/AdminApp.VotingForm'
 import {
     booleanVoteCount,
     findTextVote,
+    findTextVoteId,
     getAggregatedTalkVotes,
     updateTestProject,
+    updateUserVote,
     waitForAggregatedTalkVotes,
     waitForSettledTalkVotes,
 } from '../../support/firestoreEmulator'
@@ -40,6 +42,18 @@ const readBooleanVoteCount = () =>
 
 const clickBooleanVote = () =>
     cy.contains(booleanVoteItem.name).parent().click()
+
+// Types at once, without the limit of the field. React only sees a value set
+// through the prototype.
+const setCommentText = (field, text) => {
+    const { HTMLTextAreaElement, Event } = field.ownerDocument.defaultView
+    field.removeAttribute('maxlength')
+    Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        'value'
+    ).set.call(field, text)
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+}
 
 describe('Single talk', function () {
     const feedback = new FeedbackApp()
@@ -190,20 +204,12 @@ describe('Single talk', function () {
     it('Check that a comment refused by Firestore can be deleted, or saved again', function () {
         feedback.clearUserSession()
 
-        // Longer than what the rules accept, without the limit of the field.
-        // React only sees a value set through the prototype.
+        // Longer than what the rules accept
         const saveRefusedComment = () => {
             const text = 'a'.repeat(COMMENT_MAX_LENGTH + 1)
-            cy.get(voteTextAreaSelector).then(([field]) => {
-                const { HTMLTextAreaElement, Event } =
-                    field.ownerDocument.defaultView
-                field.removeAttribute('maxlength')
-                Object.getOwnPropertyDescriptor(
-                    HTMLTextAreaElement.prototype,
-                    'value'
-                ).set.call(field, text)
-                field.dispatchEvent(new Event('input', { bubbles: true }))
-            })
+            cy.get(voteTextAreaSelector).then(([field]) =>
+                setCommentText(field, text)
+            )
             cy.contains('Save').click()
             cy.contains('Unable to save the vote')
             cy.get('.comments').should('not.contain', text)
@@ -231,6 +237,52 @@ describe('Single talk', function () {
             'the text vote removal',
             (votes) => !findTextVote(votes, textVoteItemId, inputText)
         )
+    })
+
+    it('Check that a refused comment deletion keeps the text typed since', function () {
+        feedback.clearUserSession()
+
+        const inputText = stringGenerator()
+        const newText = stringGenerator()
+        cy.get(voteTextAreaSelector).type(inputText)
+        cy.contains('Save').click()
+        waitForAggregatedVotes('the text vote', (votes) =>
+            findTextVote(votes, textVoteItemId, inputText)
+        ).then((votes) =>
+            // The rules refuse to change a vote that names another event
+            updateUserVote(findTextVoteId(votes, textVoteItemId, inputText), {
+                projectId: { stringValue: 'another-event' },
+            })
+        )
+
+        cy.get(voteTextAreaSelector).then(async ([field]) => {
+            Cypress.$('button:contains("Delete")')[0].click()
+            // React renders, Firestore did not answer yet
+            await new Promise((resolve) => setTimeout(resolve))
+            expect(field.value).to.equal('')
+            setCommentText(field, newText)
+        })
+        cy.contains('Unable to save the vote')
+        cy.contains('.comments li', inputText).should('contain', '1 vote')
+        cy.get(voteTextAreaSelector).should('have.value', newText)
+
+        // It edits the comment, and names the right event again
+        cy.contains('Update').click()
+        waitForAggregatedVotes(
+            'the edited text vote',
+            (votes) =>
+                findTextVote(votes, textVoteItemId, newText) &&
+                !findTextVote(votes, textVoteItemId, inputText)
+        )
+        cy.get('.comments').should('not.contain', inputText)
+
+        cy.contains('Delete').click()
+        cy.get(voteTextAreaSelector).should('have.value', '')
+        waitForAggregatedVotes(
+            'the text vote removal',
+            (votes) => !findTextVote(votes, textVoteItemId, newText)
+        )
+        cy.get('.comments').should('not.contain', newText)
     })
 })
 

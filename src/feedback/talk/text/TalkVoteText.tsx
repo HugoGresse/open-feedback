@@ -9,11 +9,12 @@ import { Text } from '../../../baseComponents/ui/Text.tsx'
 import { GridItem } from '../../layout/Grid.tsx'
 import { TalkVoteTextResult } from './TalkVoteTextResult.tsx'
 import { findTextVote } from './findTextVote.ts'
+import { showTextVote, type TextVoteFormState } from './textVoteForm.ts'
 import { Trans, useTranslation } from 'react-i18next'
 import { COMMENT_MAX_LENGTH, VOTE_STATUS_HIDDEN } from '../../../core/contants'
 import { arePrivateCommentsSelector } from '../../project/projectSelectors'
 import { useAppSelector } from '../../../store'
-import type { Vote, VoteItem, VoteStatus } from '../../../core/models'
+import type { Vote, VoteItem } from '../../../core/models'
 import type { OnVoteChange } from '../TalkVote.tsx'
 import type { TextVoteResult } from '../core/getVoteResultSelectorSelector'
 import styles from './TalkVoteText.module.css'
@@ -25,14 +26,6 @@ interface TalkVoteTextProps {
     voteItem: VoteItem
     voteResult?: TextVoteResult[]
     chipColors?: string[]
-}
-
-interface TextVoteFormState {
-    comment: string
-    status: VoteStatus | null
-    dataLoaded: boolean
-    /** The user text vote being edited. */
-    vote?: Vote | null
 }
 
 export const TalkVoteText = ({
@@ -55,12 +48,7 @@ export const TalkVoteText = ({
         if (currentUserVotes && (!data.dataLoaded || !data.vote)) {
             const foundTextVote = findTextVote(currentUserVotes)
             if (foundTextVote) {
-                setData({
-                    dataLoaded: true,
-                    comment: foundTextVote.text,
-                    status: foundTextVote.status,
-                    vote: foundTextVote,
-                })
+                setData((form) => showTextVote(form, foundTextVote))
             }
         }
     }, [currentUserVotes, data.vote, data.dataLoaded])

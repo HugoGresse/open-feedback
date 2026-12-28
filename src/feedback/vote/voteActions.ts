@@ -25,7 +25,11 @@ import {
 } from 'firebase/firestore'
 import { fireStoreMainInstance } from '../../firebase.ts'
 import { getUserSelector } from '../auth/authSelectors'
-import { getProjectSelector } from '../project/projectSelectors'
+import {
+    getProjectSelector,
+    getProjectVoteResultsSelector,
+} from '../project/projectSelectors'
+import { asTextVotes } from '../project/projectReducer'
 import { getCurrentUserVotesSelector } from './voteSelectors'
 import { INCREMENT_VOTE_LOCALLY } from '../project/projectActionTypes'
 import {
@@ -39,7 +43,12 @@ import { getVoteId } from './getVoteId'
 import { trackVoteWrite } from './trackVoteWrite'
 import { isVoteAllowed } from './actions/isVoteAllowed'
 import type { TFunction } from 'i18next'
-import type { Vote, VoteItem, VotesMap } from '../../core/models'
+import type {
+    AggregatedTextVote,
+    Vote,
+    VoteItem,
+    VotesMap,
+} from '../../core/models'
 import type { AppThunk } from '../../store'
 
 // The thunks below run from the Talk page: the project is loaded and the
@@ -186,6 +195,11 @@ export const removeVote = (
         }
 
         const project = getProjectSelector(getState())!
+        const removedTextVote: AggregatedTextVote | undefined = asTextVotes(
+            getProjectVoteResultsSelector(getState())?.[voteToDelete.talkId]?.[
+                voteToDelete.voteItemId
+            ]
+        )[voteToDelete.id]
 
         dispatch({
             type: REMOVE_VOTE_BEFORE_SUCCESS,
@@ -241,8 +255,12 @@ export const removeVote = (
                     },
                 })
 
-                // A comment hidden by the moderation is not in the results
-                if (savedVote?.status !== VOTE_STATUS_ACTIVE) {
+                // A comment hidden by the moderation is not in the results,
+                // nor is one not aggregated yet
+                if (
+                    savedVote?.status !== VOTE_STATUS_ACTIVE ||
+                    (savedVote.text && !removedTextVote)
+                ) {
                     return
                 }
 
@@ -251,6 +269,7 @@ export const removeVote = (
                     payload: {
                         vote: savedVote,
                         amount: 1,
+                        removedTextVote,
                     },
                 })
             })
