@@ -53,7 +53,7 @@ const LeftContainer = styled(Grid)({
 })
 
 const RightContainer = styled(Grid)({
-    background: COLORS.ADMIN_PRIMARY,
+    background: COLORS.RED_ORANGE,
 })
 
 export interface NewProjectProps {

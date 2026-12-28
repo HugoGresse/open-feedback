@@ -53,7 +53,7 @@ const innerTheme = createTheme({
 const StyledAppBar = styled(AppBar, {
     shouldForwardProp: (prop) => prop !== 'noShadow',
 })<{ noShadow: boolean }>(({ noShadow }) => ({
-    background: COLORS.ADMIN_PRIMARY,
+    background: COLORS.RED_ORANGE,
     // Hides the AppBar elevation until the content is scrolled
     ...(noShadow && { boxShadow: 'none' }),
 }))
@@ -79,6 +79,13 @@ const TopRight = styled(Grid)({
 const ChangeEventButton = styled(Button)({
     textTransform: 'none',
     color: COLORS.WHITE,
+    // Large enough to be readable on the orange
+    fontSize: 19,
+    fontWeight: 'bold',
+    lineHeight: 1.4,
+    '&:hover': {
+        background: 'rgba(0, 0, 0, 0.12)',
+    },
 })
 
 export interface HeaderProps {

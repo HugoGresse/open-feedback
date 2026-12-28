@@ -12,7 +12,7 @@ const DropZone = styled('div', {
     shouldForwardProp: (prop) => prop !== 'isDragActive',
 })<{ isDragActive: boolean }>(({ isDragActive }) => ({
     border: `2px dashed ${
-        isDragActive ? HEX_COLORS.ADMIN_PRIMARY : HEX_COLORS.LIGHT_GRAY
+        isDragActive ? HEX_COLORS.RED_ORANGE : HEX_COLORS.LIGHT_GRAY
     }`,
     background: 'rgba(0,0,0,0.04)',
     color: HEX_COLORS.GRAY,

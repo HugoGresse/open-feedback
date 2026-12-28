@@ -123,7 +123,7 @@ export const Login = memo(({ children }: LoginProps) => {
             component="main"
             sx={{
                 height: '100vh',
-                bgcolor: HEX_COLORS.ADMIN_PRIMARY,
+                bgcolor: HEX_COLORS.RED_ORANGE,
                 padding: 1,
                 display: 'flex',
                 boxSizing: 'border-box',
@@ -173,7 +173,17 @@ export const Login = memo(({ children }: LoginProps) => {
                     </Suspense>
                 </Box>
                 {loginError && (
-                    <Box role="alert" sx={{ color: 'white' }}>
+                    <Box
+                        role="alert"
+                        sx={{
+                            mt: 2,
+                            paddingX: 2,
+                            paddingY: 1,
+                            borderRadius: 1,
+                            bgcolor: 'background.paper',
+                            color: 'error.main',
+                        }}
+                    >
                         {loginError}
                     </Box>
                 )}
