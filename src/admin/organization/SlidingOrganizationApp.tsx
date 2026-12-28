@@ -1,5 +1,6 @@
 import { useEffect, useState, forwardRef, useRef } from 'react'
 import { useRoute } from 'wouter'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from '../../utils/router'
 import { Modal, Slide } from '@mui/material'
 import { OrganizationApp } from './OrganizationApp.tsx'
@@ -31,6 +32,7 @@ export const SlidingOrganizationApp = forwardRef<
     Record<string, never>
 >(function SlidingOrganizationApp(_props, ref) {
     const navigate = useNavigate()
+    const { t } = useTranslation()
     const [open, setOpen] = useState(false)
     const [isClosing, setClosing] = useState(false)
     const [, params] = useRoute<{ organizationId: string }>(
@@ -74,7 +76,14 @@ export const SlidingOrganizationApp = forwardRef<
                     setClosing(false)
                 }}
             >
-                <SlidingContainer maxWidth="md" fixed disableGutters>
+                <SlidingContainer
+                    maxWidth="md"
+                    fixed
+                    disableGutters
+                    role="dialog"
+                    aria-modal
+                    aria-label={t('organization.title')}
+                >
                     {open && organizationId && (
                         <OrganizationApp
                             key={organizationId}

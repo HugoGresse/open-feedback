@@ -35,7 +35,7 @@ const Or = styled('div')({
     textAlign: 'center',
     '& span': {
         backgroundColor: 'white',
-        color: '#BBB',
+        color: HEX_COLORS.GRAY,
         padding: 4,
     },
 })

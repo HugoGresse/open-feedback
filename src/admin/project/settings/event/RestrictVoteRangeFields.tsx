@@ -18,16 +18,20 @@ export const RestrictVoteRangeFields = ({
 }: RestrictVoteRangeFieldsProps) => {
     const { t } = useTranslation()
 
-    const [startField, startMeta] = useField<DateTime>(fieldNameVoteStartTime)
-    const [endField, endMeta, endHelpers] =
-        useField<DateTime>(fieldNameVoteEndTime)
+    const [startField, startMeta] = useField<DateTime | null>(
+        fieldNameVoteStartTime
+    )
+    const [endField, endMeta, endHelpers] = useField<DateTime | null>(
+        fieldNameVoteEndTime
+    )
 
     useEffect(() => {
         if (
+            startField.value &&
             startField.value.toMillis() !==
                 startMeta.initialValue?.toMillis() &&
             !endMeta.touched &&
-            startField.value.toMillis() !== endField.value.toMillis()
+            startField.value.toMillis() !== endField.value?.toMillis()
         ) {
             endHelpers.setValue(startField.value)
         }

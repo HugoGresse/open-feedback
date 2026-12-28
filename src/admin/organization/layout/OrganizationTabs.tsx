@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Tab, Tabs } from '@mui/material'
 import { tabsClasses } from '@mui/material/Tabs'
 import { styled } from '@mui/material/styles'
@@ -10,10 +11,13 @@ import {
     ROUTE_ORGANIZATION_SEGMENT,
 } from '../../RoutingMap'
 
+// The tabs are links: one panel holds the page of the selected one
+const TAB_PANEL_ID = 'organization-tabpanel'
+
 function a11yProps(index: number) {
     return {
         id: `tab-${index}`,
-        'aria-controls': `tabpanel-${index}`,
+        'aria-controls': TAB_PANEL_ID,
     }
 }
 
@@ -26,9 +30,14 @@ const OFTabs = styled(Tabs)(({ theme }) => ({
 
 export interface OrganizationTabsProps {
     baseUrl: string
+    /** The page of the selected tab. */
+    children?: ReactNode
 }
 
-export const OrganizationTabs = ({ baseUrl }: OrganizationTabsProps) => {
+export const OrganizationTabs = ({
+    baseUrl,
+    children,
+}: OrganizationTabsProps) => {
     const { t } = useTranslation()
 
     const userPath = `${baseUrl}${ORGANIZATION_ROUTES.users.url}`
@@ -58,33 +67,43 @@ export const OrganizationTabs = ({ baseUrl }: OrganizationTabsProps) => {
               : 0
 
     return (
-        <Box sx={{ marginTop: 2 }}>
-            <OFTabs value={selectedTab} aria-label="Organization tabs">
-                <Tab
-                    label={t('rooting.settingUsers')}
-                    {...a11yProps(0)}
-                    component={Link}
-                    to={userPath}
-                />
-                <Tab
-                    label={t('rooting.settingVotingform')}
-                    {...a11yProps(1)}
-                    component={Link}
-                    to={votingFormPath}
-                />
-                <Tab
-                    label={t('organization.tabTheme')}
-                    {...a11yProps(2)}
-                    component={Link}
-                    to={themePath}
-                />
-                <Tab
-                    label={t('rooting.settingIntegration')}
-                    {...a11yProps(3)}
-                    component={Link}
-                    to={integrationPath}
-                />
-            </OFTabs>
-        </Box>
+        <>
+            <Box sx={{ marginTop: 2 }}>
+                <OFTabs value={selectedTab} aria-label={t('organization.tabs')}>
+                    <Tab
+                        label={t('rooting.settingUsers')}
+                        {...a11yProps(0)}
+                        component={Link}
+                        to={userPath}
+                    />
+                    <Tab
+                        label={t('rooting.settingVotingform')}
+                        {...a11yProps(1)}
+                        component={Link}
+                        to={votingFormPath}
+                    />
+                    <Tab
+                        label={t('organization.tabTheme')}
+                        {...a11yProps(2)}
+                        component={Link}
+                        to={themePath}
+                    />
+                    <Tab
+                        label={t('rooting.settingIntegration')}
+                        {...a11yProps(3)}
+                        component={Link}
+                        to={integrationPath}
+                    />
+                </OFTabs>
+            </Box>
+            <Box
+                id={TAB_PANEL_ID}
+                role="tabpanel"
+                aria-labelledby={`tab-${selectedTab}`}
+                sx={{ marginTop: 1 }}
+            >
+                {children}
+            </Box>
+        </>
     )
 }

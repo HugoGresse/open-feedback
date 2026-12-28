@@ -112,6 +112,8 @@ export const VoteItem = ({
         isDragging,
     } = useSortable({ id })
 
+    const itemName =
+        item.name || types.find(({ type }) => type === item.type)?.name
     const isSeparator = item.type === VOTE_TYPE_SEPARATOR
 
     const style: CSSProperties = {
@@ -177,6 +179,9 @@ export const VoteItem = ({
                     // null for a separator: React would keep the previous text
                     value={item.name ?? ''}
                     inputRef={inputRef}
+                    inputProps={{
+                        'aria-label': t('settingsVotingForm.itemName'),
+                    }}
                     disabled={isSeparator}
                     error={!!item.scale && !item.name?.trim()}
                     autoFocus={autoFocus}
@@ -189,6 +194,9 @@ export const VoteItem = ({
                     languages.map((langTag, index) => (
                         <OFInput
                             key={langTag}
+                            inputProps={{
+                                'aria-label': `${t('settingsVotingForm.itemName')} - ${langMap[langTag].nativeName} (${langTag})`,
+                            }}
                             value={item.languages?.[langTag] || ''}
                             inputRef={(input: HTMLInputElement | null) => {
                                 langInputs.current[index] = input
@@ -218,7 +226,9 @@ export const VoteItem = ({
             </Grid>
             <Grid size={{ xs: 12, sm: 2 }}>
                 <Select<VoteItemType>
-                    id="vote-item-type"
+                    SelectDisplayProps={{
+                        'aria-label': `${t('settingsVotingForm.itemType')} - ${itemName}`,
+                    }}
                     value={item.type}
                     onChange={handleTypeChange}
                     input={<OFInput />}
@@ -232,7 +242,9 @@ export const VoteItem = ({
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }} sx={{ textAlign: 'right' }}>
                 <IconButton
-                    aria-label="drag to reorder"
+                    aria-label={t('settingsVotingForm.reorderItem', {
+                        name: itemName,
+                    })}
                     size="large"
                     sx={{
                         cursor: 'grab',
@@ -246,7 +258,11 @@ export const VoteItem = ({
                     <DragIndicatorIcon />
                 </IconButton>
 
-                <IconButton aria-label="delete" onClick={onDelete} size="large">
+                <IconButton
+                    aria-label={t('common.deleteItem', { name: itemName })}
+                    onClick={onDelete}
+                    size="large"
+                >
                     <DeleteIcon />
                 </IconButton>
             </Grid>

@@ -11,7 +11,7 @@ import {
 } from './core/actions/usersActions'
 import { getFilteredUsersSelector } from './core/usersSelectors'
 import { OFListItem } from '../baseComponents/layouts/OFListItem.tsx'
-import Avatar from '@mui/material/Avatar'
+import { DecorativeAvatar } from '../baseComponents/DecorativeAvatar.tsx'
 import { Box } from '@mui/material'
 import Typography from '@mui/material/Typography'
 import { UserRoleSelect } from './components/UserRoleSelect.tsx'
@@ -19,6 +19,7 @@ import { ORGANIZATION_USER_ROLE_OWNER } from '../organization/core/organizationC
 import { SimpleDialog } from '../baseComponents/layouts/SimpleDialog.tsx'
 import { TranslatedTypography } from '../baseComponents/TranslatedTypography.tsx'
 import { useTranslation } from 'react-i18next'
+import { HEX_COLORS } from '../../constants/colors'
 import { OrganizationRoleInfo } from '../organization/users/OrganizationRoleInfos.tsx'
 import { useAppDispatch, useAppSelector } from '../../store'
 
@@ -82,18 +83,20 @@ export const UserItem = ({
         return ''
     }
 
+    const userName = user.displayName || user.email || ''
+
     return (
         <OFListItem>
             <Cell size={{ xs: 12, sm: 7 }}>
                 <Box sx={{ display: 'flex' }}>
-                    <Avatar
-                        alt={user.displayName ?? undefined}
-                        src={user.photoURL ?? undefined}
+                    <DecorativeAvatar
+                        name={user.displayName}
+                        src={user.photoURL}
                         style={{ marginRight: 12, marginTop: 2 }}
                     />
                     <Box>
                         <Typography>{user.displayName}</Typography>
-                        <Typography style={{ color: '#999' }}>
+                        <Typography style={{ color: HEX_COLORS.GRAY }}>
                             {user.email}
                         </Typography>
                     </Box>
@@ -104,6 +107,7 @@ export const UserItem = ({
                     <UserRoleSelect
                         disabled={isMe || isOwner}
                         selectedUserRole={role}
+                        userName={userName}
                         userTypes={userTypes}
                         onRoleChange={(newRole) =>
                             onUserRoleValueChange(userId, role, newRole)
@@ -115,7 +119,7 @@ export const UserItem = ({
             <ButtonCell size={{ xs: 12, sm: 2 }}>
                 {!isOwner && !isMe && (
                     <IconButton
-                        aria-label="Remove the user from the event"
+                        aria-label={t('users.remove', { name: userName })}
                         onClick={() => dispatch(removeUser(userId, role))}
                         size="large"
                     >

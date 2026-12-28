@@ -15,7 +15,7 @@ export const ImportEventData = () => {
     return (
         <OFCard style={{ marginTop: 32 }}>
             <CardContent>
-                <Typography variant="h5" gutterBottom>
+                <Typography variant="h5" component="h2" gutterBottom>
                     {t('settingsSetup.eventImport.title')}
                 </Typography>
                 <Typography sx={{ marginBottom: 2 }}>

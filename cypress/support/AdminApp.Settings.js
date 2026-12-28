@@ -4,7 +4,7 @@ export class Settings {
     }
 
     assertSettingsDisplayed() {
-        cy.contains('h5', 'Settings').should('be.visible')
+        cy.contains('h2', 'Settings').should('be.visible')
     }
 
     addLanguage(lang) {

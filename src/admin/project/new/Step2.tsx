@@ -69,7 +69,10 @@ export const Step2 = ({
                     onCancel={onCancel}
                 >
                     <Form method="POST">
-                        <RadioButtonGroup fieldName="projectType">
+                        <RadioButtonGroup
+                            fieldName="projectType"
+                            label={t('newEvent.step2.title')}
+                        >
                             <Field
                                 component={OFRadioButton}
                                 name="projectType"
@@ -78,7 +81,7 @@ export const Step2 = ({
                                     <div>
                                         <TranslatedTypography
                                             i18nKey="newEvent.step2.projectTypeOpenfeedback"
-                                            component="h4"
+                                            component="p"
                                             variant="h6"
                                         >
                                             title
@@ -101,7 +104,7 @@ export const Step2 = ({
                                     <div>
                                         <TranslatedTypography
                                             i18nKey="newEvent.step2.projectTypeHoverboard"
-                                            component="h4"
+                                            component="p"
                                             variant="h6"
                                         >
                                             title
@@ -125,7 +128,7 @@ export const Step2 = ({
                                     <div>
                                         <TranslatedTypography
                                             i18nKey="newEvent.step2.projectTypeJsonurl"
-                                            component="h4"
+                                            component="p"
                                             variant="h6"
                                         >
                                             title
@@ -149,7 +152,7 @@ export const Step2 = ({
                                     <div>
                                         <TranslatedTypography
                                             i18nKey="newEvent.step2.projectTypeJsonimport"
-                                            component="h4"
+                                            component="p"
                                             variant="h6"
                                         >
                                             title

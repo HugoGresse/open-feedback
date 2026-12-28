@@ -76,7 +76,7 @@ describe('Report a comment', () => {
         stubReport(200, { result: { status: 'sent' } })
         // Its texts are transparent while it opens
         cy.get('dialog[open]').should('have.css', 'opacity', '1')
-        cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
+        cy.checkAccessibility()
         inDialog('button', 'Report').click()
 
         inDialog('p', 'Thank you, the comment was reported')

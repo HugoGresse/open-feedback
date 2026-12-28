@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { LoaderMatchParent } from '../../../../baseComponents/customComponent/LoaderMatchParent.tsx'
 import { DashboardCard } from './DashboardCard.tsx'
@@ -28,7 +29,7 @@ const titleSx: SxProps<Theme> = {
 }
 
 const countSx: SxProps<Theme> = {
-    color: HEX_COLORS.RED_ORANGE,
+    color: HEX_COLORS.ADMIN_PRIMARY,
     textAlign: 'right',
     fontSize: '16px',
     fontWeight: 'bold',
@@ -38,7 +39,7 @@ const countSx: SxProps<Theme> = {
 }
 
 const Speakers = styled('div')({
-    color: HEX_COLORS.LIGHT_GRAY,
+    color: HEX_COLORS.GRAY,
 })
 
 export interface TalkVotesListProps<T extends TalkWithVotes> {
@@ -67,6 +68,7 @@ export const TalkVotesList = <T extends TalkWithVotes>({
     renderCount,
     countSize = 2,
 }: TalkVotesListProps<T>) => {
+    const { t } = useTranslation()
     const [selectedIndex, setIndex] = useState(0)
 
     if (loading) {
@@ -99,6 +101,7 @@ export const TalkVotesList = <T extends TalkWithVotes>({
                             display:
                                 selectedIndex === 0 ? 'none' : 'inline-flex',
                         }}
+                        aria-label={t('dashboard.previousPage')}
                         onClick={() => setIndex(selectedIndex - 1)}
                     >
                         <ArrowLeftIcon />
@@ -115,6 +118,7 @@ export const TalkVotesList = <T extends TalkWithVotes>({
                             marginTop: -2,
                             display: hasMore ? 'inline-flex' : 'none',
                         }}
+                        aria-label={t('dashboard.nextPage')}
                         onClick={() => setIndex(selectedIndex + 1)}
                     >
                         <ArrowRightIcon />

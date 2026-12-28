@@ -15,7 +15,7 @@ const HeaderCell = styled(Grid)({
     paddingBottom: 16,
 })
 
-const Title = styled(Typography)({
+const Title = styled(Typography)<{ component: 'h2' }>({
     wordBreak: 'break-word',
     fontWeight: 'bold',
     lineHeight: '40px',
@@ -50,7 +50,9 @@ export const TalkListItem = ({
     return (
         <OFListItem>
             <HeaderCell size={{ xs: 12, sm: 8 }}>
-                <Title variant="h6">{talk.title}</Title>
+                <Title variant="h6" component="h2">
+                    {talk.title}
+                </Title>
             </HeaderCell>
             <HeaderCell size={{ xs: 12, sm: 4 }}>
                 <TalkListItemSpeakerList

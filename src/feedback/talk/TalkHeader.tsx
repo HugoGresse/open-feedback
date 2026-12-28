@@ -23,7 +23,14 @@ export const TalkHeader = ({ talk, speakers }: TalkHeaderProps) => {
     const displayFullDates = useAppSelector(isFullDatesDisplayedSelector)
 
     if (hideHeader && hideHeader === 'true') {
-        return <div className={styles.hidden} />
+        return (
+            <>
+                <Text variant="h2" visuallyHidden>
+                    {talk.title}
+                </Text>
+                <div className={styles.hidden} />
+            </>
+        )
     }
 
     return (

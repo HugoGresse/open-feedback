@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { ColorBlockDialog } from './ColorBlockDialog.tsx'
 
@@ -42,12 +43,11 @@ export const ColorBlock = ({
     className,
     disabled,
 }: ColorBlockProps) => {
+    const { t } = useTranslation()
     const [isPickerOpen, setPickerOpen] = useState(false)
-    const [stateColor, setColor] = useState(color)
 
     const onColorPicked = (color: string) => {
         setPickerOpen(false)
-        setColor(color)
         onColorChanged(color)
     }
 
@@ -66,15 +66,21 @@ export const ColorBlock = ({
         <>
             <Color
                 type="button"
-                color={stateColor}
+                aria-label={t('settingsEvent.editColor', {
+                    color: `#${color}`,
+                })}
+                aria-haspopup="dialog"
+                color={color}
                 className={className}
                 disabled={disabled}
                 onClick={() => onColorClicked()}
             />
 
             <ColorBlockDialog
+                // The picker starts from the color, a deletion changes it too
+                key={color}
                 open={isPickerOpen}
-                color={stateColor}
+                color={color}
                 onClose={(color) => () => onColorPicked(color)}
                 onColorDeleted={(color) => () => onColorDelete(color)}
             />

@@ -5,20 +5,25 @@ import { Typography } from '@mui/material'
 
 export interface RadioButtonGroupProps {
     fieldName: string
+    /** Accessible name of the group. */
+    label: string
     children?: ReactNode
 }
 
 export const RadioButtonGroup = ({
     fieldName,
+    label,
     children,
 }: RadioButtonGroupProps) => {
     return (
-        <RadioGroup>
+        <RadioGroup aria-label={label}>
             {children}
             <ErrorMessage
                 name={fieldName}
                 render={(msg) => (
-                    <Typography style={{ color: 'red' }}>{msg}</Typography>
+                    <Typography color="error" role="alert">
+                        {msg}
+                    </Typography>
                 )}
             />
         </RadioGroup>

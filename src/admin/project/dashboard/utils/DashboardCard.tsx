@@ -57,7 +57,7 @@ export const DashboardCard = ({
                         // Narrower than this, the right side goes below
                         sx={{ flexBasis: { sm: 140 } }}
                     >
-                        <Typography component="h3" gutterBottom>
+                        <Typography component="h2" gutterBottom>
                             <Icon>{titleIcon}</Icon>
                             {title}
                         </Typography>

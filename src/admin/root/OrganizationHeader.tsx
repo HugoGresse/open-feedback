@@ -33,7 +33,6 @@ export const OrganizationHeader = ({
                     <Grid size={{ xs: 12, md: isOrganization ? 8 : 12 }}>
                         <Typography
                             variant="h2"
-                            component="h1"
                             sx={{
                                 color: isOrganization
                                     ? theme.palette.secondary.main
@@ -53,17 +52,16 @@ export const OrganizationHeader = ({
                                 justifyContent: 'flex-end',
                             }}
                         >
-                            <Link
-                                to={`${ROUTE_ADMIN}${ROUTE_ORGANIZATION_SEGMENT}/${organizationId}`}
+                            <OFButton
+                                component={Link}
+                                href={`${ROUTE_ADMIN}${ROUTE_ORGANIZATION_SEGMENT}/${organizationId}/`}
                                 title={`${t('organization.edit')} ${title}`}
+                                aria-label={`${t('organization.edit')} ${title}`}
+                                color="secondary"
+                                startIcon={<EditIcon />}
                             >
-                                <OFButton
-                                    color="secondary"
-                                    startIcon={<EditIcon />}
-                                >
-                                    {t('organization.edit')}
-                                </OFButton>
-                            </Link>
+                                {t('organization.edit')}
+                            </OFButton>
                         </Grid>
                     )}
                 </Grid>

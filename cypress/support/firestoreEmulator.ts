@@ -367,6 +367,85 @@ export const updateTestProject = (
         body: { fields },
     })
 
+const COMMENT_VOTE_ITEM_ID = 'QsaKifIocXRP2IdAzMOW'
+
+/**
+ * Posts comments on a talk of the test project, as other users would. The
+ * specs share this project: pass the ids to removeComments afterwards.
+ */
+export const addComments = (
+    talkId: string,
+    comments: { id: string; text: string; isHidden?: boolean }[]
+) => {
+    const now = { timestampValue: new Date().toISOString() }
+    for (const { id, text, isHidden } of comments) {
+        cy.request({
+            method: 'PATCH',
+            url: testProjectUrl(`/userVotes/${id}`),
+            headers: OWNER_HEADERS,
+            body: {
+                fields: {
+                    projectId: {
+                        stringValue: Cypress.expose('firestoreTestProjectId'),
+                    },
+                    talkId: { stringValue: talkId },
+                    voteItemId: { stringValue: COMMENT_VOTE_ITEM_ID },
+                    userId: { stringValue: `user-${id}` },
+                    status: { stringValue: isHidden ? 'hidden' : 'active' },
+                    text: { stringValue: text },
+                    createdAt: now,
+                    updatedAt: now,
+                    ...(isHidden && { hiddenAt: now }),
+                },
+            },
+        })
+    }
+    const visibleTexts = comments
+        .filter(({ isHidden }) => !isHidden)
+        .map(({ text }) => text)
+    return waitForAggregatedTalkVotes(talkId, 'the added comments', (votes) =>
+        visibleTexts.every((text) =>
+            findTextVote(votes, COMMENT_VOTE_ITEM_ID, text)
+        )
+    )
+}
+
+/** Out of the results of the talk too: only an update of a vote changes them. */
+export const removeComments = (talkId: string, ids: string[]) => {
+    for (const id of ids) {
+        cy.request({
+            method: 'PATCH',
+            url: testProjectUrl(
+                `/userVotes/${id}?updateMask.fieldPaths=status`
+            ),
+            headers: OWNER_HEADERS,
+            body: { fields: { status: { stringValue: 'deleted' } } },
+        })
+    }
+    waitForAggregatedTalkVotes(talkId, 'the removed comments', (votes) => {
+        const comments = votes[COMMENT_VOTE_ITEM_ID]
+        return (
+            typeof comments !== 'object' ||
+            ids.every((id) => comments[id]?.text === undefined)
+        )
+    })
+    for (const id of ids) {
+        cy.request({
+            method: 'DELETE',
+            url: testProjectUrl(`/userVotes/${id}`),
+            headers: OWNER_HEADERS,
+        })
+    }
+}
+
+/** The dashboard makes it again when it is opened. */
+export const removeVoteSummary = () =>
+    cy.request({
+        method: 'DELETE',
+        url: testProjectUrl('/private/voteSummary'),
+        headers: OWNER_HEADERS,
+    })
+
 const userIds = (ids: string[]): FirestoreValue => ({
     arrayValue: { values: ids.map((id) => ({ stringValue: id })) },
 })

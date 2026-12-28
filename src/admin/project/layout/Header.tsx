@@ -79,6 +79,13 @@ const TopRight = styled(Grid)({
 const ChangeEventButton = styled(Button)({
     textTransform: 'none',
     color: COLORS.WHITE,
+    // Large enough to be readable on the orange
+    fontSize: 19,
+    fontWeight: 'bold',
+    lineHeight: 1.4,
+    '&:hover': {
+        background: 'rgba(0, 0, 0, 0.12)',
+    },
 })
 
 export interface HeaderProps {
@@ -115,8 +122,7 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
     const handleChangeEventMenuOpen = (
         event: MouseEvent<HTMLButtonElement>
     ) => {
-        // DOM boundary: the clicked element inside the button
-        setAnchorEventSelect(event.target as Element)
+        setAnchorEventSelect(event.currentTarget)
     }
 
     const handleMenuClose = () => {
@@ -138,6 +144,10 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
     })
 
     const menuId = 'primary-project-selection-menu'
+    const eventName =
+        selectedProject &&
+        selectedProject.name +
+            (selectedOrganization ? ` (${selectedOrganization.name})` : '')
 
     return (
         <>
@@ -160,6 +170,9 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                                             <Grid size={{ xs: 12, sm: 7 }}>
                                                 {!isMdUp && (
                                                     <IconButton
+                                                        aria-label={t(
+                                                            'layout.openMenu'
+                                                        )}
                                                         onClick={(event) =>
                                                             toggleDrawer(event)
                                                         }
@@ -171,18 +184,19 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
 
                                                 {selectedProject && (
                                                     <ChangeEventButton
-                                                        aria-label="change event"
+                                                        aria-label={`${eventName}, ${t('layout.changeEvent')}`}
                                                         aria-controls={menuId}
-                                                        aria-haspopup="true"
+                                                        aria-expanded={
+                                                            !!anchorEventSelect
+                                                        }
+                                                        aria-haspopup="menu"
                                                         onClick={(event) =>
                                                             handleChangeEventMenuOpen(
                                                                 event
                                                             )
                                                         }
                                                     >
-                                                        {selectedProject.name}
-                                                        {selectedOrganization &&
-                                                            ` (${selectedOrganization.name})`}
+                                                        {eventName}
                                                         <ArrowDownIcon
                                                             sx={{
                                                                 marginLeft:
@@ -197,6 +211,10 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
 
                                                 {selectedProject && (
                                                     <IconButton
+                                                        aria-label={t(
+                                                            'layout.qrCode'
+                                                        )}
+                                                        aria-haspopup="dialog"
                                                         onClick={() =>
                                                             setQRCodeDialogOpen(
                                                                 true
@@ -240,7 +258,7 @@ export const Header = ({ refTarget, toggleDrawer }: HeaderProps) => {
                                     <Grid size={12}>
                                         <Typography
                                             variant="h5"
-                                            component="h2"
+                                            component="h1"
                                             sx={{
                                                 marginTop: '20px',
                                                 marginBottom: '20px',

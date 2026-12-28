@@ -155,24 +155,26 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                 buttonText={t('common.save')}
             />
 
-            {/* Grid v1 spacing={1} only pulled the list up/left by 8px and
+            {/* Around the list: it adds elements that a list cannot hold, to
+                announce the moves to screen readers */}
+            <DndContext
+                sensors={sensors}
+                collisionDetection={rowCollision}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                onDragCancel={finishDrag}
+            >
+                {/* Grid v1 spacing={1} only pulled the list up/left by 8px and
                 widened it by 8px: the rows are not grid items, so they never
                 got the spacing padding. Kept as is to render the same. */}
-            <Grid
-                container
-                component="ul"
-                sx={{
-                    marginTop: -1,
-                    marginLeft: -1,
-                    width: 'calc(100% + 8px)',
-                }}
-            >
-                <DndContext
-                    sensors={sensors}
-                    collisionDetection={rowCollision}
-                    onDragStart={handleDragStart}
-                    onDragEnd={handleDragEnd}
-                    onDragCancel={finishDrag}
+                <Grid
+                    container
+                    component="ul"
+                    sx={{
+                        marginTop: -1,
+                        marginLeft: -1,
+                        width: 'calc(100% + 8px)',
+                    }}
                 >
                     <SortableContext
                         items={voteItems.map((item) => item.id)}
@@ -267,47 +269,48 @@ export const VoteItemList = ({ languages }: VoteItemListProps) => {
                             />
                         ))}
                     </SortableContext>
-                    <DragOverlay>
-                        {/* No autoFocus: this copy must not take the focus */}
-                        {activeVoteItem && activeId ? (
-                            <VoteItem
-                                id={activeId}
-                                item={activeVoteItem}
-                                languages={languages}
-                                chipColors={chipColors}
-                                onChange={() => {}}
-                                onLanguagesChange={() => {}}
-                                onTypeChange={() => {}}
-                                onScaleChange={() => {}}
-                                onDelete={() => {}}
-                                onEnterPressed={() => {}}
-                                noBorderBottom={true}
-                            />
-                        ) : null}
-                    </DragOverlay>
-                </DndContext>
 
-                <OFListItem
-                    style={{
-                        paddingLeft: 20,
-                        paddingRight: 20,
-                        justifyContent: 'space-between',
-                    }}
-                >
-                    <Button
-                        aria-label="new vote item"
-                        onClick={() =>
-                            dispatch(addVoteItem(undefined, VOTE_TYPE_BOOLEAN))
-                        }
+                    <OFListItem
+                        style={{
+                            paddingLeft: 20,
+                            paddingRight: 20,
+                            justifyContent: 'space-between',
+                        }}
                     >
-                        <AddIcon style={{ marginRight: 6 }} />
-                        {t('settingsVotingForm.new')}
-                    </Button>
-                    <OFButton onClick={() => save()} disabled={isSaving}>
-                        {t('common.save')}
-                    </OFButton>
-                </OFListItem>
-            </Grid>
+                        <Button
+                            onClick={() =>
+                                dispatch(
+                                    addVoteItem(undefined, VOTE_TYPE_BOOLEAN)
+                                )
+                            }
+                        >
+                            <AddIcon style={{ marginRight: 6 }} />
+                            {t('settingsVotingForm.new')}
+                        </Button>
+                        <OFButton onClick={() => save()} disabled={isSaving}>
+                            {t('common.save')}
+                        </OFButton>
+                    </OFListItem>
+                </Grid>
+                <DragOverlay wrapperElement="ul">
+                    {/* No autoFocus: this copy must not take the focus */}
+                    {activeVoteItem && activeId ? (
+                        <VoteItem
+                            id={activeId}
+                            item={activeVoteItem}
+                            languages={languages}
+                            chipColors={chipColors}
+                            onChange={() => {}}
+                            onLanguagesChange={() => {}}
+                            onTypeChange={() => {}}
+                            onScaleChange={() => {}}
+                            onDelete={() => {}}
+                            onEnterPressed={() => {}}
+                            noBorderBottom={true}
+                        />
+                    ) : null}
+                </DragOverlay>
+            </DndContext>
 
             <SimpleDialog
                 onClose={() => setTypeChangedDialog(false)}

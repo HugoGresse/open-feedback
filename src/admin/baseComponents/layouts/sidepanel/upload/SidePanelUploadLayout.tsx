@@ -24,7 +24,6 @@ const ImageButton = styled('button')({
     color: '#CCC',
     borderRadius: 4,
     border: '1px solid #EEE',
-    outline: 'none',
     userSelect: 'none',
     '&:hover': {
         boxShadow: '0 2px 8px 1px rgba(0,0,0,0.3)',
@@ -59,6 +58,8 @@ export const SidePanelUploadLayout = ({
     finalImageWidthHeight = 500,
 }: SidePanelUploadLayoutProps) => {
     const { t } = useTranslation()
+    const buttonId = `${fieldName}-button`
+    const buttonLabel = `${t('common.edit')} ${name}`
     const dispatch = useAppDispatch()
     const [isOpen, setOpen] = useState(false)
     const [field, , helpers] = useField<string>(fieldName)
@@ -124,20 +125,24 @@ export const SidePanelUploadLayout = ({
         maxSize: 10024 * 10024,
     })
 
+    // Set to null by noKeyboard: it would replace the handler of the panel, and
+    // Escape would not close it
+    const { onKeyDown: _onKeyDown, ...rootProps } = getRootProps()
+
     return (
         <>
-            <OFFormControl name={name} fieldName={fieldName}>
+            <OFFormControl name={name} fieldName={fieldName} htmlFor={buttonId}>
                 <ImageButton
+                    id={buttonId}
                     type="button"
+                    aria-label={buttonLabel}
                     className="addImage"
                     onClick={() => setOpen(true)}
                     disabled={isSubmitting}
                 >
                     {field.value && (
-                        <PreviewImage
-                            src={field.value}
-                            alt={`${t('common.edit')} ${name}`}
-                        />
+                        // The alt shows when the image is broken
+                        <PreviewImage src={field.value} alt={buttonLabel} />
                     )}
                     {!field.value && <AddAPhotoIcon />}
                 </ImageButton>
@@ -151,7 +156,7 @@ export const SidePanelUploadLayout = ({
                 }}
                 title={title}
                 containerProps={{
-                    ...getRootProps(),
+                    ...rootProps,
                     sx: {
                         zIndex: 1300,
                     },

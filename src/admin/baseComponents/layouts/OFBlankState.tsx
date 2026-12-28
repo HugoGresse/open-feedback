@@ -18,7 +18,7 @@ export const OFBlankState = ({
         <Box sx={{ maxWidth: 560, margin: '0 auto' }}>
             <Typography
                 variant="h6"
-                component="h3"
+                component="h2"
                 sx={{ overflowWrap: 'anywhere' }}
             >
                 {title}

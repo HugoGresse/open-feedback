@@ -87,11 +87,11 @@ export class VotingForm {
         return cy
             .get('li[data-testid=VoteItem]')
             .eq(position)
-            .find('button[aria-label="drag to reorder"]')
+            .find('button[aria-label^="drag to reorder"]')
     }
 
     getNewItemButton() {
-        return cy.get('button[aria-label="new vote item"]')
+        return cy.contains('button', 'New item')
     }
 
     // dnd-kit only listens to real keyboard events
@@ -120,7 +120,7 @@ export class VotingForm {
         cy.get('li[data-testid=VoteItem]')
             .eq(position)
             .within(() => {
-                cy.get(`button[aria-label=delete]`).click()
+                cy.get(`button[aria-label^="Delete"]`).click()
             })
     }
 
@@ -135,7 +135,7 @@ export class VotingForm {
         const getRows = () => cy.get('li[data-testid=VoteItem]')
         const getHandleCenter = (row) => {
             const { left, top, width, height } = row
-                .querySelector('button[aria-label="drag to reorder"]')
+                .querySelector('button[aria-label^="drag to reorder"]')
                 .getBoundingClientRect()
             return { clientX: left + width / 2, clientY: top + height / 2 }
         }

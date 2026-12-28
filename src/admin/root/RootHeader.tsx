@@ -11,6 +11,8 @@ import Typography from '@mui/material/Typography'
 import Grid from '@mui/material/Grid'
 import Box from '@mui/material/Box'
 import { styled } from '@mui/material/styles'
+import { useTranslation } from 'react-i18next'
+import { visuallyHidden } from '../../baseComponents/visuallyHidden'
 
 const HeaderContainer = styled('header')({
     background: HEX_COLORS.RED_ORANGE,
@@ -40,6 +42,9 @@ const RightGrid = styled(Grid)(({ theme }) => ({
 }))
 
 const UserName = styled(Typography)({
+    // Large enough to be readable on the orange
+    fontSize: 19,
+    fontWeight: 'bold',
     lineHeight: '40px',
     marginLeft: 12,
     marginRight: 12,
@@ -53,6 +58,7 @@ const LogoutButton = styled(IconButton)({
 
 export const RootHeader = () => {
     const navigate = useNavigate()
+    const { t } = useTranslation()
     const dispatch = useAppDispatch()
 
     const user = useAppSelector(getUserSelector)
@@ -67,6 +73,9 @@ export const RootHeader = () => {
 
     return (
         <HeaderContainer>
+            <Typography component="h1" sx={visuallyHidden}>
+                {t('root.title')}
+            </Typography>
             <Grid container>
                 <LeftGrid size={{ xs: 12, sm: 6 }}>
                     <Box component="a" href="/">
@@ -78,7 +87,7 @@ export const RootHeader = () => {
                     <UserName>{displayedUserName}</UserName>
                     <LogoutButton
                         edge="end"
-                        aria-label="signout"
+                        aria-label={t('layout.signOut')}
                         onClick={() => dispatch(signOut(navigate))}
                         size="large"
                     >

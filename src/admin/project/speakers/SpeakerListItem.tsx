@@ -3,7 +3,8 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import IconButton from '@mui/material/IconButton'
 import { OFListItem } from '../../baseComponents/layouts/OFListItem.tsx'
 import Grid from '@mui/material/Grid'
-import Avatar from '@mui/material/Avatar'
+import { useTranslation } from 'react-i18next'
+import { DecorativeAvatar } from '../../baseComponents/DecorativeAvatar.tsx'
 import Typography from '@mui/material/Typography'
 import type { SxProps, Theme } from '@mui/material/styles'
 import type { Speaker } from '../../../core/models'
@@ -28,11 +29,13 @@ export const SpeakerListItem = ({
     onEdit,
     onRemove,
 }: SpeakerListItemProps) => {
+    const { t } = useTranslation()
+
     return (
         <OFListItem>
             <Grid size={{ xs: 12, sm: 10 }} sx={cellSx}>
-                <Avatar
-                    alt={speaker.name}
+                <DecorativeAvatar
+                    name={speaker.name}
                     src={speaker.photoUrl}
                     style={{ marginRight: 12, marginTop: 2 }}
                 />
@@ -42,7 +45,7 @@ export const SpeakerListItem = ({
             </Grid>
             <Grid size={{ xs: 12, sm: 2 }} sx={{ textAlign: 'right' }}>
                 <IconButton
-                    aria-label="edit"
+                    aria-label={t('common.editItem', { name: speaker.name })}
                     onClick={() => onEdit(speaker)}
                     size="large"
                 >
@@ -50,7 +53,7 @@ export const SpeakerListItem = ({
                 </IconButton>
 
                 <IconButton
-                    aria-label="delete"
+                    aria-label={t('common.deleteItem', { name: speaker.name })}
                     onClick={() => onRemove(speaker)}
                     size="large"
                 >

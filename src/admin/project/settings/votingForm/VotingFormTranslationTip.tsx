@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import TranslateIcon from '@mui/icons-material/Translate'
 import { NavLinkMui } from '../../layout/NavLinkMui.tsx'
 import { useParams } from 'wouter'
+import { HEX_COLORS } from '../../../../constants/colors'
 import { ROUTE_EVENT_BASE, RoutingMap } from '../../../RoutingMap'
 
 const TitleIcon = styled(TranslateIcon)({
@@ -12,7 +13,7 @@ const TitleIcon = styled(TranslateIcon)({
 })
 
 const Text = styled(Typography)({
-    color: '#999',
+    color: HEX_COLORS.GRAY,
     fontWeight: 'bold',
     width: '100%',
     textAlign: 'center',
@@ -21,6 +22,7 @@ const Text = styled(Typography)({
 
 const Link = styled(NavLinkMui)(({ theme }) => ({
     color: '#555',
+    textDecoration: 'underline',
     '&:hover': {
         color: theme.palette.primary.main,
     },

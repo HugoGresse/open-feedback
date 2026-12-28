@@ -62,6 +62,7 @@ describe('Scale vote item', () => {
         // The text of each choice is mandatory
         getStepText(3).clear()
         cy.contains('Each choice needs a text')
+        cy.checkAccessibility()
         cy.contains('button', 'Save').click()
         cy.contains('.MuiSnackbarContent-message', 'Not saved')
         getStepText(3).type('Way too fast')
@@ -88,11 +89,10 @@ describe('Scale vote item', () => {
         getStep('Just right').click()
         assertCounts({ '2': 1, '3': 0 })
         cy.reload()
-        cy.injectAxe()
         feedback.waitForTalkVotes()
         getStep('Just right').should('be.checked')
         cy.contains('1 vote')
-        cy.checkA11yWithoutFirebaseEmulatorsWarningAndH1()
+        cy.checkAccessibility()
 
         // A second click takes it back, and so does the Delete key
         getStep('Just right').click()
@@ -129,6 +129,7 @@ describe('Scale vote item', () => {
                 'aria-label',
                 'Too slow: 1, Just right: 0, Way too fast: 0'
             )
+        cy.checkAccessibility()
     })
 
     it('asks before a change that hides its votes, not before a new text', () => {
@@ -149,6 +150,7 @@ describe('Scale vote item', () => {
         getPreview().should('not.contain', 'OK')
         cy.contains('Show the text of each choice').click()
         getPreview().contains('span', 'OK').should('be.visible')
+        cy.checkAccessibility()
         app.votingForm.save()
         dismissNotification()
 

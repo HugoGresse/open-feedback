@@ -2,12 +2,16 @@
 .dark {
     --of-primary: rgb(255 86 49);
     --of-primary-dark: #a95543;
-    --of-primary-contrast: rgb(255 255 255 / 87%);
-    --of-secondary: #3673ff;
+    --of-primary-contrast: #fff;
+    /* The primary color, readable behind the contrast one (4.5:1) */
+    --of-primary-fill: #d83d00;
+    --of-secondary: #2b6bff;
     --of-secondary-dark: #2550b2;
 }
 
 .light {
+    /* The primary color, readable as a text (4.5:1) */
+    --of-primary-text: #d83d00;
     --of-text-primary: #212121;
     --of-text-secondary: #757575;
     --of-text-dimmed: #757575;
@@ -40,9 +44,11 @@
     --of-hover-opacity: 4%;
     --of-snackbar: #313131;
     --of-snackbar-text: #fff;
+    --of-snackbar-action: #6f9aff;
 }
 
 .dark {
+    --of-primary-text: #ff6543;
     --of-text-primary: #fafafa;
     --of-text-secondary: rgb(255 255 255 / 70%);
     --of-text-dimmed: #bdbdbd;
@@ -76,4 +82,5 @@
     --of-hover-opacity: 8%;
     --of-snackbar: #fbfbfb;
     --of-snackbar-text: rgb(0 0 0 / 87%);
+    --of-snackbar-action: #2563f5;
 }

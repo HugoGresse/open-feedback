@@ -40,6 +40,9 @@ export const Help = ({ buttonClass }: HelpProps) => {
         <>
             <IconButton
                 className={buttonClass}
+                aria-label={t('layout.help')}
+                aria-haspopup="menu"
+                aria-expanded={!!anchorEl}
                 onClick={(event) => setAnchorEl(event.currentTarget)}
             >
                 <HelpIcon />

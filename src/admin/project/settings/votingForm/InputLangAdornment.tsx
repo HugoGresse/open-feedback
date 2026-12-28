@@ -15,6 +15,8 @@ export const InputLangAdornment = ({
         <Tooltip title={tooltipContent} aria-label={tooltipContent}>
             <InputAdornment
                 position="start"
+                // The default grey is too light on this background
+                sx={{ color: 'text.secondary' }}
                 style={{
                     padding: '9.5px 12px',
                     background: '#EEE',

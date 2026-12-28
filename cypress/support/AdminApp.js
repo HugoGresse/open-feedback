@@ -21,7 +21,6 @@ export class AdminApp {
         cy.visit('/admin', {
             ...onBeforeLoadChangeNavigatorLanguages,
         })
-        cy.injectAxe()
     }
 
     loginIfNeeded() {
@@ -40,12 +39,12 @@ export class AdminApp {
         }
         cy.get('input[name=name]').fill(projectName)
         if (checkA11y) {
-            cy.checkA11yWithoutFirebaseEmulatorsWarning()
+            cy.checkAccessibility()
         }
         cy.contains('Continue').click()
         cy.get('input[value=openfeedbackv1]').check()
         if (checkA11y) {
-            cy.checkA11yWithoutFirebaseEmulatorsWarning()
+            cy.checkAccessibility()
         }
         cy.contains('Create event').click()
     }
@@ -60,19 +59,19 @@ export class AdminApp {
 
     // The header has the same button, the blank state's one is below its text
     openPanelFromBlankState(buttonText, panelTitle) {
-        cy.contains('main h3', /^No /)
+        cy.contains('main h2', /^No /)
             .parent()
             .next()
             .contains('button', buttonText)
             .click()
         cy.contains(panelTitle).should('be.visible')
+        cy.checkAccessibility()
         cy.get('button[aria-label="Close the side panel"]').click()
         cy.contains(panelTitle).should('not.exist')
     }
 
     openFeedback() {
         cy.contains('See event').invoke('removeAttr', 'target').click()
-        cy.injectAxe()
     }
 
     addTalk(
@@ -129,11 +128,7 @@ export class AdminApp {
     }
 
     editTalk(talkName, newSpeakersData = []) {
-        cy.contains(talkName)
-            .parent()
-            .parent()
-            .get('button[aria-label="edit"]')
-            .click()
+        cy.get(`button[aria-label="Edit ${talkName}"]`).click()
 
         for (let i = 0; i < newSpeakersData.length; i++) {
             const speaker = newSpeakersData[i]

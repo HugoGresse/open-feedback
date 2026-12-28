@@ -36,11 +36,11 @@ export const OrganisationNewDialog = ({
         <Dialog
             open={open}
             onClose={onClose}
-            aria-labelledby={title}
+            aria-labelledby="new-organization-title"
             fullWidth={true}
             maxWidth="sm"
         >
-            <DialogTitle id={title}>{title}</DialogTitle>
+            <DialogTitle id="new-organization-title">{title}</DialogTitle>
             <Formik
                 initialValues={{
                     name: '',

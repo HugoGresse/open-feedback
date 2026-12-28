@@ -126,6 +126,9 @@ export const OrganizationName = ({
                             opacity: 0,
                             transition: 'opacity 0.2s',
                         },
+                        '&.Mui-focusVisible': {
+                            borderBottomColor: 'currentColor',
+                        },
                         '&:hover .editIcon, &.Mui-focusVisible .editIcon': {
                             opacity: 0.6,
                         },

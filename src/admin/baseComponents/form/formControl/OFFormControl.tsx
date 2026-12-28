@@ -12,6 +12,11 @@ import { useTheme, type PaletteColor } from '@mui/material'
 // the MUI Palette type is not augmented with it, hence the local narrowing.
 type PaletteColorWithInputLabel = PaletteColor & { inputLabel?: string }
 
+// By the id of the labelled element: the image panel edits a field that is
+// already in the form under it, with a button
+export const getFieldLabelId = (inputId: string) => `${inputId}-label`
+export const getFieldErrorId = (inputId: string) => `${inputId}-error`
+
 export interface OFFormControlProps {
     // Label displayed above the field
     name?: ReactNode
@@ -20,6 +25,8 @@ export interface OFFormControlProps {
     children?: ReactNode
     noTopMargin?: boolean
     color?: InputLabelProps['color']
+    // Id of the labelled element, the field name by default
+    htmlFor?: string
     // Ignored, accepted for call-site compatibility
     type?: string
 }
@@ -31,6 +38,7 @@ export const OFFormControl = ({
     children,
     noTopMargin,
     color,
+    htmlFor = fieldName,
 }: OFFormControlProps) => {
     const theme = useTheme()
     const [, meta] = useField(fieldName)
@@ -42,27 +50,29 @@ export const OFFormControl = ({
                 marginTop: !noTopMargin ? 3 : 0,
             }}
         >
-            <InputLabel
-                shrink
-                htmlFor={fieldName}
-                variant="standard"
-                sx={{
-                    fontSize: theme.typography.fontSize * 1.2,
-                    position: 'relative',
-                    [`&.${inputLabelClasses.focused}`]: {
-                        color: `${(theme.palette.primary as PaletteColorWithInputLabel).inputLabel} !important`,
-                    },
-                }}
-                color={color}
-            >
-                {name}
-            </InputLabel>
+            {name && (
+                <InputLabel
+                    shrink
+                    id={getFieldLabelId(htmlFor)}
+                    htmlFor={htmlFor}
+                    variant="standard"
+                    sx={{
+                        fontSize: theme.typography.fontSize * 1.2,
+                        position: 'relative',
+                        [`&.${inputLabelClasses.focused}`]: {
+                            color: `${(theme.palette.primary as PaletteColorWithInputLabel).inputLabel} !important`,
+                        },
+                    }}
+                    color={color}
+                >
+                    {name}
+                </InputLabel>
+            )}
             {children}
             {displayErrorMessageDirectly && meta.error && (
                 <Typography
-                    sx={{
-                        color: 'red',
-                    }}
+                    id={getFieldErrorId(htmlFor)}
+                    color="error"
                     role="alert"
                 >
                     {meta.error}
@@ -72,7 +82,9 @@ export const OFFormControl = ({
                 <ErrorMessage
                     name={fieldName}
                     render={(msg) => (
-                        <Typography role="alert">{msg}</Typography>
+                        <Typography id={getFieldErrorId(htmlFor)} role="alert">
+                            {msg}
+                        </Typography>
                     )}
                 />
             )}
