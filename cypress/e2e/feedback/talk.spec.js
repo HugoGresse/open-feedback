@@ -249,7 +249,7 @@ describe('Single talk', function () {
         waitForAggregatedVotes('the text vote', (votes) =>
             findTextVote(votes, textVoteItemId, inputText)
         ).then((votes) =>
-            // The rules refuse to change a vote that names another event
+            // The rules refuse the deletion, which leaves the wrong event
             updateUserVote(findTextVoteId(votes, textVoteItemId, inputText), {
                 projectId: { stringValue: 'another-event' },
             })

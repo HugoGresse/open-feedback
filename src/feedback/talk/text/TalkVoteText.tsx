@@ -13,6 +13,7 @@ import { showTextVote, type TextVoteFormState } from './textVoteForm.ts'
 import { Trans, useTranslation } from 'react-i18next'
 import { COMMENT_MAX_LENGTH, VOTE_STATUS_HIDDEN } from '../../../core/contants'
 import { arePrivateCommentsSelector } from '../../project/projectSelectors'
+import { getUserVotesSettledSelector } from '../../vote/voteSelectors'
 import { useAppSelector } from '../../../store'
 import type { Vote, VoteItem } from '../../../core/models'
 import type { OnVoteChange } from '../TalkVote.tsx'
@@ -41,41 +42,39 @@ export const TalkVoteText = ({
     const [data, setData] = useState<TextVoteFormState>({
         comment: '',
         status: null,
-        dataLoaded: false,
+        dataLoaded: useAppSelector(getUserVotesSettledSelector),
     })
 
     useEffect(() => {
-        if (currentUserVotes && (!data.dataLoaded || !data.vote)) {
+        if (!data.vote) {
             const foundTextVote = findTextVote(currentUserVotes)
             if (foundTextVote) {
                 setData((form) => showTextVote(form, foundTextVote))
             }
         }
-    }, [currentUserVotes, data.vote, data.dataLoaded])
+    }, [currentUserVotes, data.vote])
 
     const onTextChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
-        setData({
-            ...data,
-            comment: event.target.value,
-        })
+        const comment = event.target.value
+        setData((form) => ({ ...form, comment }))
     }
 
+    // data.vote is no longer a user vote when it failed to save
+    const textVote = findTextVote(currentUserVotes, data.vote?.id)
+
     const onVoteDelete = () => {
-        setData({
-            ...data,
+        setData((form) => ({
+            ...form,
             comment: '',
             status: null,
             vote: null,
-        })
-        // data.vote is no longer a user vote when it failed to save
-        const textVote = findTextVote(currentUserVotes, data.vote?.id)
+        }))
         if (textVote) {
             onVoteChange(voteItem, null, textVote)
         }
     }
 
-    const saveUpdateKey =
-        currentUserVotes && data.dataLoaded ? 'comment.update' : 'comment.save'
+    const saveUpdateKey = textVote ? 'comment.update' : 'comment.save'
 
     return (
         <GridItem className={styles.item} data-testid="VoteItem">
@@ -122,7 +121,9 @@ export const TalkVoteText = ({
                     <Button
                         variant="contained"
                         color="secondary"
-                        onClick={() => onVoteChange(voteItem, data.comment)}
+                        onClick={() =>
+                            onVoteChange(voteItem, data.comment, textVote)
+                        }
                     >
                         <SaveIcon />
                         <Trans i18nKey={saveUpdateKey} />

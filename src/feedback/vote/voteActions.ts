@@ -8,8 +8,6 @@ import {
     GET_USER_VOTES_SUCCESS,
     REMOVE_VOTE_BEFORE_SUCCESS,
     REMOVE_VOTE_SUCCESS,
-    UPDATE_VOTE_ERROR,
-    UPDATE_VOTE_SUCCESS,
     type VoteAction,
 } from './voteActionTypes'
 import {
@@ -20,7 +18,6 @@ import {
     query,
     serverTimestamp,
     setDoc,
-    updateDoc,
     where,
 } from 'firebase/firestore'
 import { fireStoreMainInstance } from '../../firebase.ts'
@@ -54,11 +51,19 @@ import type { AppThunk } from '../../store'
 // The thunks below run from the Talk page: the project is loaded and the
 // user logged in (`!` on their selectors).
 
+/**
+ * @param talkId
+ * @param voteItem
+ * @param data the text of a text vote
+ * @param translate
+ * @param shownVote the comment to edit, as the user may have several
+ */
 export const voteFor = (
     talkId: string,
     voteItem: VoteItem,
     data: string | null,
-    translate: TFunction
+    translate: TFunction,
+    shownVote?: Vote
 ): AppThunk => {
     return (dispatch, getState) => {
         if (!isVoteAllowed(dispatch, getState, translate)) {
@@ -68,12 +73,12 @@ export const voteFor = (
         const project = getProjectSelector(getState())!
         const projectId = project.id
 
-        const [id, existingVote] = getVoteId(
-            voteItem,
-            projectId,
-            getState,
-            data
-        )
+        // The store entry, shownVote may be an older copy
+        const editedVote: Vote | undefined =
+            shownVote && getCurrentUserVotesSelector(getState())[shownVote.id]
+        const [id, existingVote] = editedVote
+            ? [editedVote.id, editedVote]
+            : getVoteId(voteItem, projectId, getState, data)
         // Editing a comment hidden by the moderation keeps it hidden
         const isHidden = existingVote?.status === VOTE_STATUS_HIDDEN
 
@@ -255,11 +260,12 @@ export const removeVote = (
                     },
                 })
 
-                // A comment hidden by the moderation is not in the results,
-                // nor is one not aggregated yet
+                // The results tell whether they had the comment: they don't
+                // when it is hidden by the moderation, or not aggregated yet
                 if (
-                    savedVote?.status !== VOTE_STATUS_ACTIVE ||
-                    (savedVote.text && !removedTextVote)
+                    !savedVote ||
+                    savedVote.status === VOTE_STATUS_DELETED ||
+                    (savedVote.text && !removedTextVote?.text)
                 ) {
                     return
                 }
@@ -275,63 +281,6 @@ export const removeVote = (
             })
     }
 }
-
-export const updateVote =
-    (vote: Vote, data: string, translate: TFunction): AppThunk =>
-    (dispatch, getState) => {
-        if (
-            !isVoteAllowed(dispatch, getState, translate) ||
-            data.trim().length === 0
-        ) {
-            return
-        }
-
-        dispatch({
-            type: INCREMENT_VOTE_LOCALLY,
-            payload: {
-                vote: {
-                    ...vote,
-                    text: data.trim(),
-                },
-            },
-        })
-
-        updateDoc(
-            doc(
-                fireStoreMainInstance,
-                'projects',
-                getProjectSelector(getState())!.id,
-                'userVotes',
-                vote.id
-            ),
-            {
-                text: data,
-                updatedAt: serverTimestamp(),
-            }
-        )
-            .then(() => {
-                dispatch({
-                    type: UPDATE_VOTE_SUCCESS,
-                    payload: {
-                        vote: {
-                            [vote.id]: {
-                                ...vote,
-                                text: data,
-                            },
-                        },
-                    },
-                })
-            })
-            .catch((error: Error) => {
-                dispatch({
-                    type: UPDATE_VOTE_ERROR,
-                    payload: {
-                        error: error.toString(),
-                        voteId: vote.id,
-                    },
-                })
-            })
-    }
 
 export const getVotes = (): AppThunk => {
     return (dispatch, getState) => {

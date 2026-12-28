@@ -9,7 +9,6 @@ import { GET_USER_VOTES_SUCCESS } from './voteActionTypes'
 import { projectReducer, type ProjectState } from '../project/projectReducer'
 import { GET_PROJECT_VOTE_RESULT_SUCCESS } from '../project/projectActionTypes'
 import { getVoteId } from './getVoteId'
-import { findReusableVote } from './findReusableVote'
 import {
     VOTE_STATUS_ACTIVE,
     VOTE_STATUS_DELETED,
@@ -370,6 +369,29 @@ describe('voteFor over a write that is not saved yet', () => {
 })
 
 describe('voteFor on an existing comment', () => {
+    test('edits the comment shown, not another one of the user', async () => {
+        firestoreSet.mockResolvedValue(undefined)
+        // The other one comes first
+        vi.mocked(getVoteId).mockReturnValue([textVote.id, textVote])
+        const shownVote: Vote = { ...textVote, id: 'c2', text: 'shown' }
+        const store = createStore({ c1: textVote, c2: shownVote })
+
+        voteFor(
+            't1',
+            textItem,
+            'new',
+            translate,
+            shownVote
+        )(store.dispatch, store.getState, undefined)
+        await settle()
+
+        expect(firestoreSet.mock.calls[0][0]).toBe('projects/p1/userVotes/c2')
+        expect(store.votes()).toMatchObject({
+            c1: { text: 'old' },
+            c2: { text: 'new' },
+        })
+    })
+
     test('keeps the votes of an edited comment', async () => {
         firestoreSet.mockResolvedValue(undefined)
         vi.mocked(getVoteId).mockReturnValue([textVote.id, textVote])
@@ -465,45 +487,19 @@ describe('removeVote write failure', () => {
 })
 
 describe('removeVote refused', () => {
-    test('then edits the comment saved since, not the one restored', async () => {
-        const editedVoteIds: string[] = []
-        vi.mocked(getVoteId).mockImplementation(
-            (_item, _id, getState, data) => {
-                const vote = findReusableVote(
-                    Object.values(getState().votes.currentUserVotes),
-                    data ?? null
-                )
-                editedVoteIds.push(vote?.id ?? 'none')
-                return vote ? [vote.id, vote] : ['new-id']
-            }
-        )
-        const store = createStore({ [textVote.id]: textVote })
-        const save = (text: string) =>
-            voteFor(
-                't1',
-                textItem,
-                text,
-                translate
-            )(store.dispatch, store.getState, undefined)
+    test('puts back a comment shown again since the user votes loaded', async () => {
+        const store = createStore({
+            [textVote.id]: { ...textVote, status: VOTE_STATUS_HIDDEN },
+        })
         removeVote(textVote, translate)(
             store.dispatch,
             store.getState,
             undefined
         )
-        firestoreSet.mockResolvedValue(undefined)
-        save('new')
-        await settle()
-        expect(Object.keys(store.votes()).sort()).toEqual(['c1', 'new-id'])
-
-        // The field shows the new comment
-        save('new, edited')
+        expect(store.results()).toEqual({})
         await settle()
 
-        expect(editedVoteIds).toEqual(['none', 'new-id'])
-        expect(store.results()).toMatchObject({
-            c1: { text: 'old', plus: 5 },
-            'new-id': { text: 'new, edited', plus: 1 },
-        })
+        expect(store.results()).toEqual(textResults())
     })
 
     test('keeps a comment hidden by the moderation out of the results', async () => {

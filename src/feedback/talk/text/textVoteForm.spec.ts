@@ -42,6 +42,12 @@ describe('showTextVote', () => {
         expect(showTextVote(deleted, textVote)).toEqual(shown)
     })
 
+    test('does not take spaces for a text', () => {
+        expect(showTextVote({ ...deleted, comment: ' \n' }, textVote)).toEqual(
+            shown
+        )
+    })
+
     test('keeps the text typed since the refused deletion', () => {
         // Saving it edits the comment
         expect(
