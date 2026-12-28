@@ -1,6 +1,10 @@
 import type { Organization } from '../../../core/models'
 import { LOGOUT, type LogoutAction } from '../../auth/authActionTypes'
 import {
+    SAVE_VOTEITEMS_SUCCESS,
+    type SaveVoteItemsSuccessAction,
+} from '../../project/settings/votingForm/votingFormActionTypes.tsx'
+import {
     DELETE_ORGANIZATION_SUCCESS,
     GET_ORGANIZATION_SUCCESS,
     GET_ORGANIZATIONS_ERROR,
@@ -29,7 +33,7 @@ const initState: OrganizationState = {
 
 export const adminOrganizationReducer = (
     state: OrganizationState = initState,
-    action: OrganizationAction | LogoutAction
+    action: OrganizationAction | LogoutAction | SaveVoteItemsSuccessAction
 ): OrganizationState => {
     switch (action.type) {
         case LOGOUT:
@@ -77,6 +81,19 @@ export const adminOrganizationReducer = (
                 },
             }
         }
+        case SAVE_VOTEITEMS_SUCCESS:
+            return {
+                ...state,
+                data: {
+                    ...state.data,
+                    organizations: state.data.organizations.map(
+                        (organization) =>
+                            organization.id === action.documentId
+                                ? { ...organization, voteItems: action.payload }
+                                : organization
+                    ),
+                },
+            }
         case DELETE_ORGANIZATION_SUCCESS:
             return {
                 ...state,

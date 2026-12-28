@@ -40,6 +40,15 @@ describe('countTalkVotes', () => {
         ).toEqual({ votes: 3, comments: 1 })
     })
 
+    it('counts the votes on a scale, but not among the most voted', () => {
+        const votes = { fun: 1, pace: { '1': 2, '3': 4, na: 1 } }
+        expect(countTalkVotes(votes)).toBe(8)
+        expect(countTalkVotesAndComments(votes)).toEqual({
+            votes: 1,
+            comments: 0,
+        })
+    })
+
     it('ignores counters that were decremented below zero', () => {
         expect(countTalkVotes({ fun: 0, clear: -1 })).toBe(0)
     })

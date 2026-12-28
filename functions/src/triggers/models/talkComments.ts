@@ -1,4 +1,8 @@
-import type { AggregatedTextVote, AggregatedVote } from './AggregatedVote'
+import {
+    type AggregatedTextVote,
+    type AggregatedVote,
+    isTextVotes,
+} from './AggregatedVote'
 
 /** World readable: the vote counts, and the comments unless they are private. */
 export const PUBLIC_VOTES_COLLECTION = 'sessionVotes'
@@ -8,11 +12,6 @@ export const PRIVATE_VOTES_COLLECTION = 'privateSessionVotes'
 type CommentsByVoteItem = {
     [voteItemId: string]: { [voteId: string]: AggregatedTextVote }
 }
-
-const isTextVotes = (
-    value: AggregatedVote[string] | null
-): value is CommentsByVoteItem[string] =>
-    typeof value === 'object' && value !== null
 
 /** The ids of the vote items holding text votes, even only deleted ones. */
 export const getTextVoteItemIds = (

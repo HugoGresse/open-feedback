@@ -16,6 +16,7 @@ const stateOf = (privateComments?: boolean) =>
                 t1: {
                     id: 't1',
                     bool: 2,
+                    scale: { 1: 3, na: 1 },
                     text: {
                         c1: { text: 'hi', createdAt: date, updatedAt: date },
                     },
@@ -37,6 +38,10 @@ describe('getVoteResultSelectorSelector', () => {
             'true',
             true
         )
-        expect(results).toEqual({ id: 't1', bool: 2 })
+        expect(results).toEqual({
+            id: 't1',
+            bool: 2,
+            scale: { 1: 3, na: 1 },
+        })
     })
 })

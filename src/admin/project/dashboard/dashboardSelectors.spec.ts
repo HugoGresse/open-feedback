@@ -7,6 +7,7 @@ import {
 } from '../../../../functions/src/helpers/voteSummary.ts'
 import type { VoteItem } from '../../../core/models'
 import {
+    getScaleResultsSelector,
     getTotalCommentsSelector,
     getTotalVoteCountSelector,
     getTotalVoterCountSelector,
@@ -21,8 +22,11 @@ const booleanItems = [
     { id: 'fun', type: 'boolean' },
     { id: 'clear', type: 'boolean' },
 ] as VoteItem[]
+const scaleItems = [{ id: 'pace', type: 'scale' }] as VoteItem[]
 const textItems = [{ id: 'comment', type: 'text' }] as VoteItem[]
-const voteItemIds = [...booleanItems, ...textItems].map(({ id }) => id)
+const voteItemIds = [...booleanItems, ...scaleItems, ...textItems].map(
+    ({ id }) => id
+)
 
 const summarize = (votes: VoteToSummarize[]): DatedVoteSummary => {
     const tally = createVoteTally(voteItemIds)
@@ -43,7 +47,10 @@ const createVotes = (start: string, days: number): VoteToSummarize[] => {
             index
         ),
         userId: `user${(index * 7) % 83}`,
-        voteItemId: pick(['fun', 'comment', 'clear', 'removedItem'], index),
+        voteItemId: pick(
+            ['fun', 'comment', 'clear', 'pace', 'removedItem'],
+            index
+        ),
         createdAtMs: index % 97 === 0 ? null : startMs + index * step,
     }))
 }
@@ -65,7 +72,7 @@ const computeFromEveryVote = (votes: VoteToSummarize[]) => {
     })
     return {
         voters: new Set(active.map(({ userId }) => userId)).size,
-        votes: countOf(booleanItems),
+        votes: countOf([...booleanItems, ...scaleItems]),
         comments: countOf(textItems),
         byDay: Object.entries(byDay),
     }
@@ -73,7 +80,11 @@ const computeFromEveryVote = (votes: VoteToSummarize[]) => {
 
 const computeFromSummary = (voteSummary: DatedVoteSummary | null) => ({
     voters: getTotalVoterCountSelector.resultFunc(voteSummary),
-    votes: getTotalVoteCountSelector.resultFunc(voteSummary, booleanItems),
+    votes: getTotalVoteCountSelector.resultFunc(
+        voteSummary,
+        booleanItems,
+        scaleItems
+    ),
     comments: getTotalCommentsSelector.resultFunc(voteSummary, textItems),
     byDay: Object.entries(
         getVotesByDaySelector.resultFunc(
@@ -143,5 +154,50 @@ describe('figures from the vote summary', () => {
         expect(points[10].dateTime.toFormat('yyyy-MM-dd HH:mm')).toBe(
             '2026-06-10 10:00'
         )
+    })
+})
+
+describe('getScaleResultsSelector', () => {
+    const talks = ['a', 'b', 'c', 'd'].map((talkId) => ({
+        talkId,
+        title: talkId,
+        voteCount: 0,
+        commentCount: 0,
+        speakers: [],
+        date: '2026-06-10',
+    }))
+    const toTalkVotes = (votes: Record<string, Record<string, number>>) =>
+        Object.fromEntries(
+            Object.entries(votes).map(([id, pace]) => [
+                id,
+                { id, votes: { pace } },
+            ])
+        )
+    const labels = ['Slow', 'Right', 'Fast']
+    // a and b have the same average, d has no vote on a step
+    const talkVotes = toTalkVotes({
+        a: { '1': 2, '3': 2 },
+        b: { '2': 3 },
+        c: { '2': 1, '3': 1 },
+        d: { na: 4 },
+    })
+
+    it.each<['high' | 'middle', string[]]>([
+        ['high', ['c', 'a', 'b']],
+        ['middle', ['b', 'c', 'a']],
+    ])('sorts the talks with votes, best answer: %s', (best, expected) => {
+        const [results] = getScaleResultsSelector.resultFunc(
+            [
+                {
+                    id: 'pace',
+                    name: 'Pace',
+                    type: 'scale',
+                    scale: { best, labels },
+                },
+            ],
+            talks,
+            talkVotes
+        )
+        expect(results.talks.map(({ talkId }) => talkId)).toEqual(expected)
     })
 })

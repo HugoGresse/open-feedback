@@ -31,6 +31,16 @@
         "notLoggedIn": "Unable to save the vote, you are not logged in yet. Please try again in a moment.",
         "yourVote": "from you"
     },
+    "scale": {
+        "stepOfTotal": "{{step}} of {{total}}, {{label}}",
+        "notApplicable": "N/A",
+        "notApplicableLong": "N/A, not applicable",
+        "remove": "Remove",
+        "votes_one": "{{count}} vote",
+        "votes_other": "{{count}} votes",
+        "average": "average {{average}} / {{total}}",
+        "middleShare": "{{percent}}% “{{label}}”"
+    },
     "searchPlaceholder": "Search",
     "searchNoMatchAtAll": "No talk matched your criteria.",
     "searchNoMatch": "No talk matched your criteria on ",

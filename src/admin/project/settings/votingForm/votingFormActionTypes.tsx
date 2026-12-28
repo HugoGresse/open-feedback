@@ -30,7 +30,12 @@ export type VotingFormAction =
           payload: VoteItem[] | undefined
           documentId: string | null
       }
-    | { type: typeof EDIT_VOTEITEM; payload: VoteItem }
+    | {
+          type: typeof EDIT_VOTEITEM
+          payload: VoteItem
+          /** The id of the item in the form, which the edit may change. */
+          editedId: string
+      }
     | {
           type: typeof REORDER_VOTEITEMS
           payload: { activeId: string; overId: string }

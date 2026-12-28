@@ -30,11 +30,12 @@ import {
     prefetchVoteResult,
     takePrefetchedVoteResult,
 } from './prefetchedVoteResult'
+import { translateVoteItems } from './translateVoteItems'
+import { isScaleCounts } from '../../../functions/src/helpers/scaleVotes'
 import type {
     AggregatedTalkVotes,
     AggregatedTextVotes,
     Project,
-    VoteItem,
 } from '../../core/models'
 import type { AppDispatch, AppThunk } from '../../store'
 
@@ -135,7 +136,7 @@ const readProject = (
                 // Firestore boundary: the document is a project.
                 const project = projectSnapshot.data() as Project
                 project.id = projectId
-                project.voteItems = getVoteLabelInClosestLanguage(
+                project.voteItems = translateVoteItems(
                     project.voteItems,
                     navigator.language ||
                         // Legacy IE property, missing from the DOM typings.
@@ -193,6 +194,7 @@ export const getVoteResult =
                           // A boolean vote item counter has no keys either
                           if (
                               typeof value === 'number' ||
+                              isScaleCounts(value) ||
                               Object.keys(value).length === 0
                           ) {
                               acc[key] = value
@@ -250,54 +252,3 @@ export const getVoteResult =
             .then(onNewVotes)
             .catch(onError)
     }
-
-const getVoteLabelInClosestLanguage = (
-    voteItems: VoteItem[] | undefined,
-    navigatorLang: string | undefined
-): VoteItem[] => {
-    if (!voteItems) {
-        return []
-    }
-    if (!navigatorLang || voteItems.length === 0) {
-        return voteItems
-    }
-
-    const firstPick = navigatorLang
-    const secondPick = navigatorLang.split('-')[0]
-
-    return voteItems.map((item) => {
-        // languages is an object: the former `languages.length === 0` check
-        // was always false.
-        const languages = item.languages
-        if (!languages) {
-            return item
-        }
-
-        if (languages[firstPick]) {
-            return {
-                ...item,
-                name: languages[firstPick],
-            }
-        }
-
-        const matchingSecondPicks = Object.keys(languages).filter((lang) => {
-            const language = lang.split('-')[0]
-            return language && language === secondPick
-        })
-
-        if (
-            matchingSecondPicks.length > 0 &&
-            languages[matchingSecondPicks[0]]
-        ) {
-            return {
-                ...item,
-                name: languages[matchingSecondPicks[0]],
-            }
-        }
-
-        return {
-            ...item,
-            name: item.name || '',
-        }
-    })
-}

@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { Timestamp } from 'firebase-admin/firestore'
 import { firestoreIncrement } from '../../helpers/firebaseInit'
+import { isScaleValue, type ScaleValue } from '../../helpers/scaleVotes'
 import { type AggregatedVote, getAggregatedTextVotes } from './AggregatedVote'
 import type { VoteItemAggregationChange } from './VoteItemAggregationChange'
 
@@ -22,6 +23,7 @@ export interface VoteData {
     updatedAt: object
     userId: string
     text?: string
+    value?: ScaleValue // only for a vote on a scale
     plus?: number
     voteId?: string // only for textPlus vote
     voteType?: typeof VOTE_TYPE_TEXT_PLUS | undefined
@@ -122,6 +124,18 @@ export class Vote {
         return this.getBooleanVoteItemAggregation()
     }
 
+    /** Nothing without a valid value: an old page shows a scale as a boolean. */
+    public getScaleAggregation(): VoteItemAggregationChange {
+        const { voteItemId, value } = this.voteData
+        return isScaleValue(value)
+            ? {
+                  [voteItemId]: {
+                      [value]: firestoreIncrement(this.getIncrementValue()),
+                  },
+              }
+            : {}
+    }
+
     private getTextVoteItemAggregation(
         aggregatedVote?: AggregatedVote,
         plus?: number
@@ -200,13 +214,14 @@ export class Vote {
 
 /**
  * Whether two states of a vote are of the same kind, about the same talk, item
- * and text vote.
+ * and text vote, or step of a scale.
  */
 export const hasSameTarget = (a: VoteData, b: VoteData): boolean =>
     a.talkId === b.talkId &&
     a.voteItemId === b.voteItemId &&
     a.voteId === b.voteId &&
     a.voteType === b.voteType &&
+    a.value === b.value &&
     !!a.text === !!b.text
 
 /**

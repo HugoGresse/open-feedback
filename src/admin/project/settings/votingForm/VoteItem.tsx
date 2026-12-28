@@ -16,6 +16,7 @@ import MenuItem from '@mui/material/MenuItem'
 import { useTranslation } from 'react-i18next'
 import {
     VOTE_TYPE_BOOLEAN,
+    VOTE_TYPE_SCALE,
     VOTE_TYPE_SEPARATOR,
     VOTE_TYPE_TEXT,
     VOTE_TYPE_TITLE,
@@ -23,9 +24,11 @@ import {
 import langMap from 'langmap'
 import { flushSync } from 'react-dom'
 import { InputLangAdornment } from './InputLangAdornment.tsx'
+import { ScaleEditor } from './ScaleEditor.tsx'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { TFunction } from 'i18next'
+import type { ScaleSettings } from '../../../../../functions/src/helpers/scaleVotes'
 import { prepareFocusAfterRemoval } from '../../../utils/focusAfterRemoval'
 import type {
     VoteItem as VoteItemModel,
@@ -40,12 +43,17 @@ interface VoteType {
 interface VoteItemProps {
     id: string
     item: VoteItemModel
+    /** The scale of the item as it was saved, if it was one. */
+    savedScale?: ScaleSettings
     languages: string[]
+    /** Hex colors without `#`, for the preview of a scale. */
+    chipColors?: string[]
     onChange: (_newValue: string) => void
     onLanguagesChange: (_langTag: string, _value: string) => void
     onDelete: () => void
     onEnterPressed: () => void
     onTypeChange: (_type: VoteItemType) => void
+    onScaleChange: (_scale: ScaleSettings) => void
     /** The input of the item's name, not the ones of its translations. */
     inputRef?: Ref<HTMLInputElement>
     /** Gives the focus to the item's name when the item is mounted. */
@@ -57,6 +65,10 @@ const getTypes = (t: TFunction): VoteType[] => [
     {
         type: VOTE_TYPE_BOOLEAN,
         name: t('settingsVotingForm.typeBoolean'),
+    },
+    {
+        type: VOTE_TYPE_SCALE,
+        name: t('settingsVotingForm.typeScale'),
     },
     {
         type: VOTE_TYPE_TEXT,
@@ -81,12 +93,15 @@ export const getVoteItemName = (
 export const VoteItem = ({
     id,
     item,
+    savedScale,
     languages,
+    chipColors,
     onChange,
     onLanguagesChange,
     onDelete,
     onEnterPressed,
     onTypeChange,
+    onScaleChange,
     inputRef,
     autoFocus,
     noBorderBottom,
@@ -94,6 +109,7 @@ export const VoteItem = ({
     const { t } = useTranslation()
     const types = getTypes(t)
     const langInputs = useRef<(HTMLInputElement | null)[]>([])
+    const firstLabelInput = useRef<HTMLInputElement>(null)
 
     const {
         attributes,
@@ -118,9 +134,10 @@ export const VoteItem = ({
         opacity: isDragging ? 0.5 : 1,
     }
 
-    // Enter goes through the languages of the item, then leaves it. The focus
-    // moves here, never while rendering: a drag renders every row, and an input
-    // taking the focus back would scroll the list under the dragged item.
+    // Enter goes through the languages of the item, the labels of a scale, then
+    // leaves it. The focus moves here, never while rendering: a drag renders
+    // every row, and an input taking the focus back would scroll the list under
+    // the dragged item.
     const handleEnter = (
         event: KeyboardEvent<HTMLInputElement>,
         nextLangIndex: number
@@ -131,6 +148,8 @@ export const VoteItem = ({
         event.preventDefault()
         if (nextLangIndex < languages.length) {
             langInputs.current[nextLangIndex]?.focus()
+        } else if (firstLabelInput.current) {
+            firstLabelInput.current.focus()
         } else {
             onEnterPressed()
         }
@@ -176,6 +195,7 @@ export const VoteItem = ({
                         'aria-label': t('settingsVotingForm.itemName'),
                     }}
                     disabled={isSeparator}
+                    error={!!item.scale && !item.name?.trim()}
                     autoFocus={autoFocus}
                     onChange={handleInputChange}
                     onKeyPress={(event: KeyboardEvent<HTMLInputElement>) =>
@@ -264,6 +284,19 @@ export const VoteItem = ({
                     <DeleteIcon />
                 </IconButton>
             </Grid>
+            {item.scale && (
+                <ScaleEditor
+                    id={id}
+                    name={item.name}
+                    scale={item.scale}
+                    savedScale={savedScale}
+                    languages={languages}
+                    chipColors={chipColors}
+                    firstLabelRef={firstLabelInput}
+                    onChange={onScaleChange}
+                    onEnterPressed={onEnterPressed}
+                />
+            )}
         </OFListItem>
     )
 }

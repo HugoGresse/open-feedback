@@ -53,7 +53,8 @@ export const OrganisationNewDialog = ({
                         async (organizationId) => {
                             if (organizationId) {
                                 dispatch(selectOrganization(organizationId))
-                                await dispatch(fillDefaultVotingForm(t))
+                                // The form may hold the items of another one
+                                await dispatch(fillDefaultVotingForm(t, true))
                                 await dispatch(saveVoteItems(true))
                                 await sleep(1000)
                                 redirectToOrganization(organizationId, navigate)

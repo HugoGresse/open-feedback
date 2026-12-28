@@ -1,6 +1,12 @@
 export const VOTE_ITEM_TYPE_BOOLEAN = 'boolean'
 export const VOTE_ITEM_TYPE_TEXT = 'text'
-const OTHER_TYPES = [VOTE_ITEM_TYPE_TEXT, 'title', 'separator']
+export const VOTE_ITEM_TYPE_SCALE = 'scale'
+const OTHER_TYPES = [
+    VOTE_ITEM_TYPE_TEXT,
+    VOTE_ITEM_TYPE_SCALE,
+    'title',
+    'separator',
+]
 
 const CACHE_DURATION_MS = 60_000
 

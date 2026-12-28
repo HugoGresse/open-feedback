@@ -17,6 +17,7 @@ const RESERVED_EVENT_IDS = [
 
 type VoteItem = Record<string, unknown> & {
     languages?: Record<string, unknown>
+    scale?: { languages?: Record<string, unknown> }
 }
 
 // Keep all responses on the same allowlist, including legacy project documents
@@ -95,26 +96,34 @@ export const pruneVoteItemLanguages = (
     if (!Array.isArray(voteItems)) {
         return null
     }
-    let changed = false
-    const pruned = (voteItems as VoteItem[]).map((item) => {
-        if (!item.languages) {
-            return item
-        }
-        const kept = Object.fromEntries(
-            Object.entries(item.languages).filter(([lang]) =>
-                languages.includes(lang)
-            )
-        )
-        if (Object.keys(kept).length === Object.keys(item.languages).length) {
-            return item
-        }
-        changed = true
-        const { languages: _removed, ...rest } = item
-        return Object.keys(kept).length > 0
-            ? { ...rest, languages: kept }
-            : rest
+    const items = voteItems as VoteItem[]
+    const pruned = items.map((voteItem) => {
+        const item = pruneLanguages(voteItem, languages)
+        const scale = item.scale && pruneLanguages(item.scale, languages)
+        return scale === item.scale ? item : { ...item, scale }
     })
-    return changed ? pruned : null
+    return pruned.some((item, index) => item !== items[index]) ? pruned : null
+}
+
+/** The same object when nothing changes. */
+const pruneLanguages = <T extends { languages?: Record<string, unknown> }>(
+    translated: T,
+    languages: string[]
+): T => {
+    if (!translated.languages) {
+        return translated
+    }
+    const translations = Object.entries(translated.languages)
+    const kept = translations.filter(([lang]) => languages.includes(lang))
+    if (kept.length === translations.length) {
+        return translated
+    }
+    const { languages: _removed, ...rest } = translated
+    return (
+        kept.length > 0
+            ? { ...rest, languages: Object.fromEntries(kept) }
+            : rest
+    ) as T
 }
 
 const VOTE_ITEM_ID_CHARS =

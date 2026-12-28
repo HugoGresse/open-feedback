@@ -2,6 +2,11 @@ import type { App as FirebaseApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { BadRequestError } from '../others/Errors'
 import {
+    isScaleCounts,
+    type ScaleSettings,
+    toScaleColumns,
+} from '../../helpers/scaleVotes'
+import {
     getComments,
     mergeComments,
     PRIVATE_VOTES_COLLECTION,
@@ -11,6 +16,7 @@ import {
 interface VoteItem {
     id: string
     name: string
+    scale?: ScaleSettings
 }
 
 // The fields of a project doc this export needs. The project doc carries more,
@@ -30,8 +36,9 @@ export interface EventVoteRow {
     tags?: string
     trackTitle?: string
     // One extra column per vote item, keyed by the vote item name. Count-type
-    // votes (boolean/rating tallies) are numbers; text votes are strings.
-    [voteColumn: string]: string | number | undefined
+    // votes (boolean tallies) are numbers; text votes are strings. A scale has
+    // several columns, see toScaleColumns.
+    [voteColumn: string]: string | number | null | undefined
 }
 
 interface OpenFeedbackData {
@@ -95,6 +102,12 @@ export const buildEventVotesExport = async (
     const voteItemsById = new Map(
         (project.voteItems || []).map((item) => [item.id, item])
     )
+    // Two scales with one name would write in the same columns
+    const names = (project.voteItems || []).map(({ name }) => name)
+    const toScaleName = ({ id, name }: VoteItem) =>
+        names.indexOf(name) === names.lastIndexOf(name)
+            ? name
+            : `${name} (${id})`
 
     const event = db.collection('projects').doc(project.id)
     // Fetch every session's votes concurrently; sequential awaits would be slow
@@ -131,10 +144,21 @@ export const buildEventVotesExport = async (
             .join(', ')
 
         const voteColumns = Object.entries(votes[index]).reduce<
-            Record<string, string | number>
+            Record<string, string | number | null>
         >((acc, [key, value]) => {
             const voteItem = voteItemsById.get(key)
-            if (voteItem?.name) {
+            if (voteItem?.name && voteItem.scale && isScaleCounts(value)) {
+                Object.assign(
+                    acc,
+                    Object.fromEntries(
+                        toScaleColumns(
+                            toScaleName(voteItem),
+                            voteItem.scale,
+                            value
+                        )
+                    )
+                )
+            } else if (voteItem?.name) {
                 acc[voteItem.name] = voteValueToColumn(value)
             }
             return acc

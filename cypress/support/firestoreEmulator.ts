@@ -15,8 +15,10 @@ const AGGREGATION_TIMEOUT_MS = 20_000
 
 const documentUrl = (path: string) =>
     `http://127.0.0.1:8080/v1/projects/${Cypress.expose('firebaseProjectId')}/databases/(default)/documents/${path}`
-const testProjectUrl = (path = '') =>
-    documentUrl(`projects/${Cypress.expose('firestoreTestProjectId')}${path}`)
+const testProjectUrl = (
+    path = '',
+    eventId = Cypress.expose('firestoreTestProjectId')
+) => documentUrl(`projects/${eventId}${path}`)
 
 /** A Firestore REST API value, only the kinds the aggregated votes hold. */
 interface FirestoreValue {
@@ -95,6 +97,33 @@ export const getAggregatedTalkVotes = (
             // Firestore boundary: sessionVotes documents are aggregated votes
             return decodeFields(response.body.fields) as AggregatedTalkVotes
         })
+
+/**
+ * Waits until a talk of any event has these counts of votes by step on one of
+ * its scales.
+ */
+export const waitForScaleCounts = (
+    eventId: string,
+    talkId: string,
+    expected: Record<string, number>
+) =>
+    pollUntil(
+        `the votes on a scale: ${JSON.stringify(expected)}`,
+        () =>
+            cy
+                .request<{ fields?: Record<string, FirestoreValue> }>({
+                    url: testProjectUrl(`/sessionVotes/${talkId}`, eventId),
+                    headers: OWNER_HEADERS,
+                    failOnStatusCode: false,
+                    log: false,
+                })
+                .then(({ body }) =>
+                    cy.wrap(Object.values(decodeFields(body.fields)), {
+                        log: false,
+                    })
+                ),
+        (votes) => votes.some((counts) => Cypress._.isEqual(counts, expected))
+    )
 
 /** The count of a boolean vote item, 0 before its first vote. */
 export const booleanVoteCount = (

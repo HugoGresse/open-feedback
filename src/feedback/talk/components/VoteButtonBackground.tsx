@@ -3,7 +3,8 @@ import { getRandomArbitrary } from '../../utils/Random'
 import { clampCircleCount } from './clampCircleCount'
 import styles from './VoteButtonBackground.module.css'
 
-const circleRadius = 15
+/** Of the height of the button: 15px for a chip, less for a step of a scale. */
+const CIRCLE_RADIUS_RATIO = 0.15
 
 interface Circle {
     x: number
@@ -43,8 +44,6 @@ const TalkItemVoteBackground = ({
             const height = refElement.current.clientHeight
             const scale = window.devicePixelRatio
 
-            canvasRef.current.style.width = `${width}px`
-            canvasRef.current.style.height = `${height}px`
             canvasRef.current.width = width * scale
             canvasRef.current.height = height * scale
 
@@ -88,7 +87,13 @@ const TalkItemVoteBackground = ({
                 }
                 ctx.fillStyle = fillStyle
                 ctx.beginPath()
-                ctx.arc(circle.x, circle.y, circleRadius, 0, 2 * Math.PI)
+                ctx.arc(
+                    circle.x,
+                    circle.y,
+                    height * CIRCLE_RADIUS_RATIO,
+                    0,
+                    2 * Math.PI
+                )
                 ctx.fill()
             })
 

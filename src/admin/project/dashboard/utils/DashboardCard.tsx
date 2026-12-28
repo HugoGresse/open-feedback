@@ -52,13 +52,20 @@ export const DashboardCard = ({
         <Container>
             <Content>
                 <Header container sx={{ justifyContent: 'space-between' }}>
-                    <Grid size={{ xs: 12, sm: 6 }}>
+                    <Grid
+                        size={{ xs: 12, sm: 'grow' }}
+                        // Narrower than this, the right side goes below
+                        sx={{ flexBasis: { sm: 140 } }}
+                    >
                         <Typography component="h2" gutterBottom>
                             <Icon>{titleIcon}</Icon>
                             {title}
                         </Typography>
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 6 }} sx={{ textAlign: 'right' }}>
+                    <Grid
+                        size={{ xs: 12, sm: 'auto' }}
+                        sx={{ textAlign: 'right', marginLeft: 'auto' }}
+                    >
                         {rightChildren && <div>{rightChildren}</div>}
                     </Grid>
                 </Header>

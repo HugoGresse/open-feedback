@@ -1,7 +1,12 @@
 // RFC 4180 CSV flavours of the project export, for spreadsheet users: one
 // file with a row per talk (vote counts as columns), one with a row per comment.
-import type { ExportedVoteItem, ProjectExport } from './projectExport'
+import type {
+    ExportedTalk,
+    ExportedVoteItem,
+    ProjectExport,
+} from './projectExport'
 import { VOTE_TYPE_BOOLEAN, VOTE_TYPE_TEXT } from '../../../../core/contants'
+import { toScaleColumns } from '../../../../../functions/src/helpers/scaleVotes'
 
 export type CsvCell = string | number | null | undefined
 export type CsvDelimiter = ',' | ';'
@@ -24,17 +29,25 @@ const NEEDS_QUOTES = /[",;\t\r\n]/
 export const getCsvDelimiter = (locale?: string): CsvDelimiter =>
     new Intl.NumberFormat(locale).format(1.5).includes(',') ? ';' : ','
 
-export const escapeCsvCell = (cell: CsvCell): string => {
+const quoteCell = (text: string): string =>
+    NEEDS_QUOTES.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+
+export const escapeCsvCell = (
+    cell: CsvCell,
+    delimiter: CsvDelimiter = ','
+): string => {
     if (cell === null || cell === undefined) {
         return ''
     }
     if (typeof cell === 'number') {
-        return String(cell)
+        // See getCsvDelimiter: 3.25 would be read as a text, or as a date
+        return quoteCell(
+            delimiter === ';' ? String(cell).replace('.', ',') : String(cell)
+        )
     }
     // Event data comes from external JSON files too: never trust it is a string.
     const raw = String(cell)
-    const text = FORMULA_PREFIX.test(raw) ? `'${raw}` : raw
-    return NEEDS_QUOTES.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+    return quoteCell(FORMULA_PREFIX.test(raw) ? `'${raw}` : raw)
 }
 
 export const toCsv = (
@@ -43,7 +56,9 @@ export const toCsv = (
     delimiter: CsvDelimiter = ','
 ): string =>
     [header, ...rows]
-        .map((row) => row.map(escapeCsvCell).join(delimiter))
+        .map((row) =>
+            row.map((cell) => escapeCsvCell(cell, delimiter)).join(delimiter)
+        )
         .join('\r\n')
         .concat('\r\n')
 
@@ -80,22 +95,32 @@ export const talksToCsv = (
     { voteItems, talks }: ProjectExport,
     delimiter: CsvDelimiter = ','
 ): string => {
-    const booleanVoteItems = voteItems.filter(
-        (item) => item.type === VOTE_TYPE_BOOLEAN
+    const countedVoteItems = voteItems.filter(
+        (item) => item.type === VOTE_TYPE_BOOLEAN || item.scale
     )
-    const labels = toVoteItemLabels(booleanVoteItems, [
+    const labels = toVoteItemLabels(countedVoteItems, [
         ...TALK_COLUMNS,
         ...TALK_TOTAL_COLUMNS,
     ])
+    const toColumns = (
+        { id, scale }: ExportedVoteItem,
+        talk?: ExportedTalk
+    ): [column: string, value: CsvCell][] => {
+        const label = labels.get(id) ?? id
+        const ofItem = ({ voteItemId }: { voteItemId: string }) =>
+            voteItemId === id
+        return scale
+            ? toScaleColumns(label, scale, talk?.scales.find(ofItem)?.counts)
+            : [[label, talk?.votes.find(ofItem)?.count ?? 0]]
+    }
     const header = [
         ...TALK_COLUMNS,
-        ...booleanVoteItems.map((item) => labels.get(item.id) ?? item.id),
+        ...countedVoteItems.flatMap((item) =>
+            toColumns(item).map(([column]) => column)
+        ),
         ...TALK_TOTAL_COLUMNS,
     ]
     const rows = talks.map((talk) => {
-        const counts = new Map(
-            talk.votes.map((vote) => [vote.voteItemId, vote.count])
-        )
         return [
             talk.id,
             talk.title,
@@ -104,7 +129,9 @@ export const talksToCsv = (
             talk.endTime,
             talk.tags.join(', '),
             talk.speakers.join(', '),
-            ...booleanVoteItems.map((item) => counts.get(item.id) ?? 0),
+            ...countedVoteItems.flatMap((item) =>
+                toColumns(item, talk).map(([, value]) => value)
+            ),
             talk.voteCount,
             talk.commentCount,
         ]

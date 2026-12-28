@@ -1,5 +1,10 @@
 import type { DatedVoteSummary } from '../../../../functions/src/helpers/voteSummary.ts'
 import {
+    getScaleResult,
+    type ScaleResult,
+    type ScaleSettings,
+} from '../../../../functions/src/helpers/scaleVotes'
+import {
     getTalksAsArraySelector,
     isTalkLoadedSelector,
 } from '../../../core/talks/talksSelectors'
@@ -7,6 +12,7 @@ import { getAdminStateSelector } from '../../adminSelector'
 import {
     getBooleanVoteItemsSelector,
     getCommentVoteItemSelector,
+    getScaleVoteItemsSelector,
 } from '../settings/votingForm/votingFormSelectors'
 import { round1Decimals, twoDigits } from '../../../utils/numberUtils'
 import { getSpeakersListSelector } from '../../../core/speakers/speakerSelectors'
@@ -29,6 +35,15 @@ export interface TalkWithVotes {
     speakers: (Speaker | undefined)[]
     /** Day of the talk (yyyy-MM-dd, or TALK_NO_DATE), as the talk list files it. */
     date: string
+}
+
+/** The talks with votes on a scale of the voting form, the best first. */
+export interface ScaleResults {
+    /** The id of the vote item. */
+    id: string
+    name: string
+    scale: ScaleSettings
+    talks: (TalkWithVotes & { result: ScaleResult })[]
 }
 
 /** Number of votes created during one hour. */
@@ -154,6 +169,42 @@ export const getMostCommentedTalkSelector = createAppSelector(
             .slice(0, 30)
 )
 
+const getScore = (
+    { average, middleShare }: ScaleResult,
+    best: ScaleSettings['best']
+): number => (best === 'middle' ? middleShare : average) ?? 0
+
+export const getScaleResultsSelector = createAppSelector(
+    getScaleVoteItemsSelector,
+    getTalksWithVotesSelector,
+    getTalkVotes,
+    (voteItems, talks, talkVotes): ScaleResults[] =>
+        voteItems.flatMap(({ id, name, scale }) =>
+            scale
+                ? {
+                      id,
+                      name: name ?? id,
+                      scale,
+                      talks: talks
+                          .map((talk) => ({
+                              ...talk,
+                              result: getScaleResult(
+                                  talkVotes[talk.talkId]?.votes[id],
+                                  scale.labels.length
+                              ),
+                          }))
+                          .filter(({ result }) => result.total > 0)
+                          .sort(
+                              (a, b) =>
+                                  getScore(b.result, scale.best) -
+                                      getScore(a.result, scale.best) ||
+                                  b.result.total - a.result.total
+                          ),
+                  }
+                : []
+        )
+)
+
 export const getVotesByHourSelector = createAppSelector(
     getVoteSummarySelector,
     (voteSummary): VotesByHour[] => {
@@ -209,9 +260,9 @@ export const getVotesByDaySelector = createAppSelector(
 
 const countVotes = (
     voteSummary: DatedVoteSummary | null,
-    voteItems: VoteItem[]
+    ...voteItems: VoteItem[][]
 ): number =>
-    [...new Set(voteItems.map((item) => item.id))].reduce(
+    [...new Set(voteItems.flat().map((item) => item.id))].reduce(
         (total, id) => total + (voteSummary?.summary.voteCountByItem[id] ?? 0),
         0
     )
@@ -224,6 +275,7 @@ export const getTotalVoterCountSelector = createAppSelector(
 export const getTotalVoteCountSelector = createAppSelector(
     getVoteSummarySelector,
     getBooleanVoteItemsSelector,
+    getScaleVoteItemsSelector,
     countVotes
 )
 

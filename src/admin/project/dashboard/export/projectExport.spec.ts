@@ -98,6 +98,7 @@ describe('buildProjectExport', () => {
                 { voteItemId: 'fun', name: 'Fun', count: 3 },
                 { voteItemId: 'clear', name: 'Clear', count: 0 },
             ],
+            scales: [],
             comments: [
                 {
                     id: 'c2',
@@ -139,6 +140,45 @@ describe('buildProjectExport', () => {
             input({ talkVotes: { t1: { votes: { removed: 9, fun: 1 } } } })
         ).talks
         expect(talk.voteCount).toBe(1)
+    })
+})
+
+describe('buildProjectExport with a scale', () => {
+    const scale = { best: 'middle' as const, labels: ['Slow', 'Right', 'Fast'] }
+
+    it('exports its result by talk, apart from the vote count', () => {
+        const { voteItems, talks } = buildProjectExport(
+            input({
+                voteItems: [{ id: 'pace', type: 'scale', name: 'Pace', scale }],
+                talkVotes: {
+                    t1: { votes: { pace: { '2': 3, '3': 1 } } },
+                },
+            })
+        )
+        expect(voteItems).toEqual([
+            { id: 'pace', type: 'scale', name: 'Pace', scale },
+        ])
+        expect(talks[0].voteCount).toBe(0)
+        expect(talks.map((talk) => talk.scales)).toEqual([
+            [
+                {
+                    voteItemId: 'pace',
+                    name: 'Pace',
+                    average: 2.25,
+                    middleShare: 0.75,
+                    counts: { '1': 0, '2': 3, '3': 1 },
+                },
+            ],
+            [
+                {
+                    voteItemId: 'pace',
+                    name: 'Pace',
+                    average: null,
+                    middleShare: null,
+                    counts: { '1': 0, '2': 0, '3': 0 },
+                },
+            ],
+        ])
     })
 })
 

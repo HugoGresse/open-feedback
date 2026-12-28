@@ -16,6 +16,7 @@ import {
     updateVote,
     voteFor,
 } from '../vote/voteActions'
+import { voteOnScale } from '../vote/scaleVoteActions'
 
 import {
     getProjectChipColorsSelector,
@@ -30,7 +31,7 @@ import {
 } from '../vote/voteSelectors'
 
 import { Grid } from '../layout/Grid.tsx'
-import { type OnVoteChange, TalkVote } from './TalkVote.tsx'
+import { type OnScaleChange, type OnVoteChange, TalkVote } from './TalkVote.tsx'
 import { Loader } from '../../baseComponents/ui/Loader.tsx'
 import { Error } from '../../baseComponents/customComponent/Error.tsx'
 import { Snackbar } from '../../baseComponents/customComponent/Snackbar.tsx'
@@ -154,6 +155,10 @@ export const Talk = () => {
         }
     }
 
+    const onScaleChange: OnScaleChange = (voteItem, value) => {
+        dispatch(voteOnScale(talk.id, voteItem, value, t))
+    }
+
     let snackBarError: ReactNode = null
     if (errorVotePost) {
         snackBarError = (
@@ -187,14 +192,16 @@ export const Talk = () => {
                 aria-busy={!userVotesSettled || !voteResultsLoaded}
                 data-testid="VoteItems"
             >
-                {voteItems.map((voteItem, key) => (
+                {voteItems.map((voteItem) => (
                     <TalkVote
-                        key={key}
+                        // Nothing typed or chosen stays when the talk changes
+                        key={`${id} ${voteItem.id}`}
                         voteItem={voteItem}
                         userVotes={userVotes[voteItem.id]}
                         voteResult={voteResults[voteItem.id]}
                         chipColors={chipColors}
                         onVoteChange={onVoteItemChange}
+                        onScaleChange={onScaleChange}
                     />
                 ))}
             </Grid>

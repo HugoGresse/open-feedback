@@ -43,6 +43,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                     { id: 'comment', type: 'text' },
                     { id: 'part', type: 'title' },
                     { id: 'untyped' },
+                    { id: 'pace', type: 'scale' },
                 ],
             })
             await db.doc('projects/other').set({ name: 'Other' })
@@ -161,6 +162,63 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 await update('u2', upVote)
 
                 expect((await results('event'))?.comment.c1.plus).toBe(2)
+            })
+        })
+
+        describe('a scale', () => {
+            const vote = (value?: VoteData['value']): Partial<VoteData> => ({
+                voteItemId: 'pace',
+                ...(value !== undefined && { value }),
+            })
+            const removed = { status: VOTE_STATUS_DELETED } as const
+
+            it('counts the votes by step', async () => {
+                await create('v1', vote(2))
+                await create('v2', vote(2))
+                await create('v3', vote('na'))
+                await update('v2', vote(4))
+                expect(await results('event')).toEqual({
+                    pace: { 2: 1, 4: 1, na: 1 },
+                })
+
+                await update('v1', { ...vote(2), ...removed })
+                await update('v1', vote(5))
+                await update('v3', { ...vote('na'), ...removed })
+                expect(await results('event')).toEqual({
+                    pace: { 2: 0, 4: 1, 5: 1, na: 0 },
+                })
+            })
+
+            it('moves a vote to another step in one write', async () => {
+                await create('v1', vote(2))
+                const states: unknown[] = []
+                const unsubscribe = db
+                    .doc('projects/event/sessionVotes/talk')
+                    .onSnapshot((snapshot) => states.push(snapshot.data()))
+                await vi.waitFor(() => expect(states).toHaveLength(1))
+
+                await update('v1', vote(4))
+                await vi.waitFor(() =>
+                    expect(states.at(-1)).toEqual({ pace: { 2: 0, 4: 1 } })
+                )
+                unsubscribe()
+                expect(states).toHaveLength(2)
+            })
+
+            it('ignores the vote of an old page until it has a step', async () => {
+                await create('v1', vote())
+                expect(await results('event')).toBeUndefined()
+
+                await update('v1', vote(3))
+                expect(await results('event')).toEqual({ pace: { 3: 1 } })
+            })
+
+            it('still removes the vote of a deleted item', async () => {
+                await seedResults({ gone: { 3: 1 } })
+                const goneVote = { voteItemId: 'gone', value: 3 }
+                await voteRef('v1').set(voteData(goneVote))
+                await update('v1', { ...goneVote, ...removed })
+                expect(await results('event')).toEqual({ gone: { 3: 0 } })
             })
         })
 

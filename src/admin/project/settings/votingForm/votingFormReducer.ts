@@ -29,7 +29,7 @@ interface OngoingSave {
 
 export interface VotingFormState {
     voteItems: VoteItem[]
-    /** The items as they were last loaded, before any edit. */
+    /** The items as they were last loaded or saved, before any edit. */
     loadedItems: VoteItem[]
     /** The project or the organization the items belong to. */
     documentId: string | null
@@ -75,6 +75,15 @@ const mergeSavedVoteItems = (
     ]
 }
 
+/** Whether a saved item is not in the form any more: its votes would be lost. */
+const isMissingItem = (
+    voteItems: VoteItem[],
+    loadedItems: VoteItem[]
+): boolean => {
+    const ids = new Set(voteItems.map(({ id }) => id))
+    return loadedItems.some(({ id }) => !ids.has(id))
+}
+
 export const votingFormReducer = (
     state: VotingFormState = initState,
     action: VotingFormAction | SelectProjectAction
@@ -107,28 +116,22 @@ export const votingFormReducer = (
                 ...state,
                 loadedItems,
                 voteItems: loadedItems,
+                shouldConfirmSave: false,
             }
         }
         case EDIT_VOTEITEM: {
-            const { payload } = action
-            let shouldConfirm = state.shouldConfirmSave
-            const voteItems = state.voteItems.map((item) => {
-                if (item.id === payload.id) {
-                    return payload
-                }
-
-                if (item.id === payload.oldId) {
-                    // Type changed, new id has been generated
-                    shouldConfirm = true
-                    return payload
-                }
-                return item
-            })
-
+            const { payload, editedId } = action
+            const voteItems = state.voteItems.map((item) =>
+                item.id === editedId ? payload : item
+            )
             return {
                 ...state,
-                voteItems: voteItems,
-                shouldConfirmSave: shouldConfirm,
+                voteItems,
+                // Another id: the item lost its votes, or got them back
+                shouldConfirmSave:
+                    payload.id === editedId
+                        ? state.shouldConfirmSave
+                        : isMissingItem(voteItems, state.loadedItems),
             }
         }
 
@@ -213,6 +216,7 @@ export const votingFormReducer = (
             return {
                 ...state,
                 ongoingSave: null,
+                loadedItems: payload,
                 voteItems: mergeSavedVoteItems(
                     state.voteItems,
                     // No ongoing save: the project was left, then loaded again

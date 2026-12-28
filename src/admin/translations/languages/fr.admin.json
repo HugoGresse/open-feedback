@@ -153,6 +153,10 @@
         "voteSummaryError": "Les votes n'ont pas pu être chargés.",
         "voteSummaryRefreshing": "Chiffres du {{date}}, actualisation en cours…",
         "voteSummaryRefreshError": "L'actualisation a échoué, ces chiffres datent du {{date}}.",
+        "scaleAverage": "Moyenne sur {{total}}, la plus haute en premier.",
+        "scaleMiddle": "Part des réponses « {{label}} », la plus haute en premier.",
+        "scaleVotes_one": "{{count}} vote",
+        "scaleVotes_other": "{{count}} votes",
         "previousDay": "Jour précédent",
         "nextDay": "Jour suivant",
         "previousPage": "Page précédente",
@@ -168,6 +172,54 @@
         "example": "Pas assez de démo/exemple 🤔",
         "complex": "Trop complexe 🤯",
         "comment": "Commentaire"
+    },
+    "defaultScale": {
+        "high": {
+            "3": {
+                "1": "Mauvaise",
+                "2": "Moyenne",
+                "3": "Bonne"
+            },
+            "5": {
+                "1": "Très mauvaise",
+                "2": "Mauvaise",
+                "3": "Moyenne",
+                "4": "Bonne",
+                "5": "Très bonne"
+            },
+            "7": {
+                "1": "Très mauvaise",
+                "2": "Mauvaise",
+                "3": "Plutôt mauvaise",
+                "4": "Moyenne",
+                "5": "Plutôt bonne",
+                "6": "Bonne",
+                "7": "Très bonne"
+            }
+        },
+        "middle": {
+            "3": {
+                "1": "Trop lent",
+                "2": "Comme il faut",
+                "3": "Trop rapide"
+            },
+            "5": {
+                "1": "Beaucoup trop lent",
+                "2": "Un peu lent",
+                "3": "Comme il faut",
+                "4": "Un peu rapide",
+                "5": "Beaucoup trop rapide"
+            },
+            "7": {
+                "1": "Beaucoup trop lent",
+                "2": "Trop lent",
+                "3": "Un peu lent",
+                "4": "Comme il faut",
+                "5": "Un peu rapide",
+                "6": "Trop rapide",
+                "7": "Beaucoup trop rapide"
+            }
+        }
     },
     "layout": {
         "404": "L'URL demandée {{pathname}} est introuvable sur ce serveur.",
@@ -488,15 +540,32 @@
         "resetToDefaultDialogDesc": "Les votes existant ne seront plus affiché, les statistiques listeront toujours ces votes.",
         "typeText": "Texte",
         "typeBoolean": "Pastille",
+        "typeScale": "Échelle",
         "typeTitle": "Titre",
         "typeSeparator": "Séparateur",
         "editLang": "Vous pouvez modifier les langues depuis la page Évènement & thème.",
         "typeChangeDialogTitle": "Changement de type de vote",
-        "typeChangeDialogDesc": "Le type d'un choix de vote a changé ou un choix de vote a été supprimé. Si il y a déjà des votes liés à ce choix, ils ne seront plus visible.",
+        "typeChangeDialogDesc": "Le type d'un choix de vote, ou la meilleure réponse ou le nombre de choix d'une échelle, a changé, ou un choix de vote a été supprimé. Si il y a déjà des votes liés à ce choix, ils ne seront plus visible.",
         "typeChangeDialogConfirm": "Sauvegarder",
         "saveSuccess": "Bulletin de vote sauvegardé",
         "saveFail": "Sauvegarde échoué, ",
         "tipLanguagesContent": "Traduisez le bulletin de vote dans plusieurs langues en les ajoutant dans les ",
+        "scale": {
+            "best": "Meilleure réponse",
+            "bestHigh": "La dernière (une note)",
+            "bestMiddle": "Celle du milieu (un rythme)",
+            "stepCount": "Nombre de choix",
+            "labels": "Texte de chaque choix",
+            "label": "Texte du choix {{step}}",
+            "labelRequired": "Chaque choix a besoin d'un texte : les lecteurs d'écran le lisent, même s'il n'est pas affiché.",
+            "nameRequired": "L'échelle a besoin d'un nom.",
+            "showLabels": "Afficher le texte de chaque choix",
+            "showLabelsHelp": "Sinon, les participants voient des chiffres ou des flèches, sur une ligne. Les lecteurs d'écran lisent toujours le texte.",
+            "notApplicable": "Proposer un choix « N/A »",
+            "preview": "Aperçu avec des votes d’exemple, tel que les participants le voient. Cliquez pour essayer.",
+            "noName": "Nom de l'échelle",
+            "incomplete": "Non sauvegardé : une échelle n'a pas de nom, ou un choix n'a pas de texte."
+        },
         "itemName": "Nom du choix de vote",
         "itemType": "Type du choix de vote",
         "reorderItem": "déplacer {{name}}",

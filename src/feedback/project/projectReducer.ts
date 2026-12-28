@@ -13,6 +13,7 @@ import {
     ADD_VOTE_SUCCESS,
     type AddVoteSuccessAction,
 } from '../vote/voteActionTypes'
+import { isScaleCounts } from '../../../functions/src/helpers/scaleVotes'
 import type {
     AggregatedTextVotes,
     AggregatedVoteItemValue,
@@ -61,7 +62,9 @@ const initState: ProjectState = {
 
 /** The text votes of a vote item, `{}` when it holds none (or a counter). */
 const asTextVotes = (value: TalkVotes[string]): AggregatedTextVotes =>
-    typeof value === 'object' && value !== null ? value : {}
+    typeof value === 'object' && value !== null && !isScaleCounts(value)
+        ? value
+        : {}
 
 export const projectReducer = (
     state: ProjectState = initState,
@@ -98,7 +101,16 @@ export const projectReducer = (
                 state.talkVotes?.[vote.talkId]?.[vote.voteItemId]
 
             let newVoteValue: AggregatedVoteItemValue
-            if (vote.text) {
+            if (vote.value !== undefined) {
+                const precedentCounts = isScaleCounts(precedentData)
+                    ? precedentData
+                    : {}
+                newVoteValue = {
+                    ...precedentCounts,
+                    [vote.value]:
+                        (precedentCounts[vote.value] ?? 0) + (amount ?? 0),
+                }
+            } else if (vote.text) {
                 const precedentTextVotes = asTextVotes(precedentData)
                 if (amount === -1) {
                     if (vote.plus) {

@@ -257,6 +257,17 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
                 expect(await readPrivate()).toBeUndefined()
             })
 
+            it('leaves the counts of a scale public', async () => {
+                const scale = { 1: 2, 5: 4, na: 0 }
+                const talk = project().collection('sessionVotes').doc('talk')
+                await talk.set({ scale }, { merge: true })
+                await setPrivate(true)
+                await moveProjectComments(db, 'event')
+
+                expect(await readPublic()).toEqual({ bool: 3, scale })
+                expect(await readPrivate()).toEqual(comments)
+            })
+
             it.each([
                 { name: 'no vote', vote: undefined, c1: comments.text.c1 },
                 {

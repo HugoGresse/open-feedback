@@ -32,7 +32,10 @@ export const getEventVotesRoute: FastifyPluginAsync = async (server) => {
                     'Accepts an event API key (`ofproj_`) for its own event, ' +
                     'or an organization key (`oforg_`) for any event in that ' +
                     'organization. Includes the comments of an event with ' +
-                    '`privateComments`: keep the key and the export private.',
+                    '`privateComments`: keep the key and the export private. ' +
+                    'A scale vote item has one column for its result (its ' +
+                    'average, or its share of votes on the middle choice) ' +
+                    'and one per choice.',
                 tags: ['Events'],
                 params: ParamsSchema,
                 response: {
