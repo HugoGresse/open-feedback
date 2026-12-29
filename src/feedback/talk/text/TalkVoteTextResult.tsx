@@ -88,8 +88,8 @@ const isVoteSelected = (
         return [true, userTextPlusVote]
     }
 
-    // The user is logged in once their votes are loaded
-    if (resultItem.userId === user!.uid) {
+    // No user once signed out in another tab
+    if (user && resultItem.userId === user.uid) {
         // The current user was the one to submit the vote
         return [true, null]
     }

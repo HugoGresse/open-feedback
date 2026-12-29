@@ -12,6 +12,7 @@ import { findTextVote } from './findTextVote.ts'
 import { showTextVote, type TextVoteFormState } from './textVoteForm.ts'
 import { Trans, useTranslation } from 'react-i18next'
 import { COMMENT_MAX_LENGTH, VOTE_STATUS_HIDDEN } from '../../../core/contants'
+import { getUserSelector } from '../../auth/authSelectors'
 import { arePrivateCommentsSelector } from '../../project/projectSelectors'
 import { getUserVotesSettledSelector } from '../../vote/voteSelectors'
 import { useAppSelector } from '../../../store'
@@ -39,6 +40,7 @@ export const TalkVoteText = ({
     const { t } = useTranslation()
     const titleId = useId()
     const arePrivateComments = useAppSelector(arePrivateCommentsSelector)
+    const userId = useAppSelector((state) => getUserSelector(state)?.uid)
     const [data, setData] = useState<TextVoteFormState>({
         comment: '',
         status: null,
@@ -48,11 +50,18 @@ export const TalkVoteText = ({
     useEffect(() => {
         if (!data.vote) {
             const foundTextVote = findTextVote(currentUserVotes)
-            if (foundTextVote) {
+            // A refused write can bring back a vote of the former user
+            if (foundTextVote && foundTextVote.userId === userId) {
                 setData((form) => showTextVote(form, foundTextVote))
             }
         }
-    }, [currentUserVotes, data.vote])
+    }, [currentUserVotes, data.vote, userId])
+
+    // Signed out in another tab: the next user may have their own comment, which
+    // the buttons would edit or delete
+    if (data.vote && data.vote.userId !== userId) {
+        setData({ comment: '', status: null, dataLoaded: false, vote: null })
+    }
 
     const onTextChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
         const comment = event.target.value

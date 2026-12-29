@@ -11,7 +11,7 @@ import {
 } from './project/projectSelectors'
 import { Error } from '../baseComponents/customComponent/Error.tsx'
 import { Loader } from '../baseComponents/ui/Loader.tsx'
-import { getLoginErrorSelector, isLoggedSelector } from './auth/authSelectors'
+import { getLoginErrorSelector, getUserSelector } from './auth/authSelectors'
 import { Footer } from './layout/Footer.tsx'
 import { getTalksDatesSelector } from '../core/talks/talksSelectors'
 import { HardRedirect } from '../baseComponents/HardRedirect.tsx'
@@ -39,13 +39,13 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     const projectNotFound = useAppSelector(isProjectNotFoundSelector)
     const projectVotesError = useAppSelector(getProjectVotesErrorSelector)
     const loginError = useAppSelector(getLoginErrorSelector)
-    const isLoggedIn = useAppSelector(isLoggedSelector)
+    const userId = useAppSelector((state) => getUserSelector(state)?.uid)
 
     useEffect(() => {
-        if (isLoggedIn && project) {
+        if (userId && project) {
             dispatch(getVotes())
         }
-    }, [dispatch, isLoggedIn, project])
+    }, [dispatch, userId, project])
 
     // The project and the talks are readable by anyone: the anonymous
     // sign-in, only needed for the user votes, runs alongside.

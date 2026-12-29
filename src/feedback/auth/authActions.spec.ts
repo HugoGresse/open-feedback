@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { AppDispatch, RootState } from '../../store'
+import { LOGIN_SUCCESS, LOGOUT } from './authActionTypes'
 
 const auth = vi.hoisted(() => ({
     currentUser: null as { uid: string } | null,
@@ -64,6 +65,28 @@ describe('signIn', () => {
             )
         )
         expect(auth.signInAnonymously).not.toHaveBeenCalled()
+    })
+
+    test('signs the former user out when another tab signed in another one', async () => {
+        const signIn = await loadSignIn()
+        const dispatch = vi.fn() as unknown as AppDispatch
+        let user: { uid: string } | null = null
+        const getState = () =>
+            ({ auth: { isLogin: !!user, user } }) as unknown as RootState
+        signIn()(dispatch, getState, undefined)
+        const onUserChange = auth.onAuthStateChanged.mock.calls[0][1]
+
+        const voter = { uid: 'voter' }
+        onUserChange(voter)
+        user = voter
+        const organizer = { uid: 'organizer' }
+        onUserChange(organizer)
+
+        expect(vi.mocked(dispatch).mock.calls).toEqual([
+            [{ type: LOGIN_SUCCESS, payload: voter }],
+            [{ type: LOGOUT }],
+            [{ type: LOGIN_SUCCESS, payload: organizer }],
+        ])
     })
 
     test('waits for Auth to read the stored user before signing in anonymously', async () => {

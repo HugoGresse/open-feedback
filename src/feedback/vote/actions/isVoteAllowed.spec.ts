@@ -13,11 +13,13 @@ const translate = ((key: string) => key) as TFunction
 
 const setup = (
     user: { isAnonymous: boolean } | null,
-    votes = { userVotesSettled: true }
+    votes = { userVotesSettled: true },
+    isSignedOut = false
 ) => {
     const dispatch = vi.fn() as unknown as AppDispatch
     // Only the auth and vote slices are read
-    const getState = () => ({ auth: { user }, votes }) as unknown as RootState
+    const getState = () =>
+        ({ auth: { user, isSignedOut }, votes }) as unknown as RootState
     return { dispatch, getState }
 }
 
@@ -29,6 +31,16 @@ describe('isVoteAllowed', () => {
         expect(dispatch).toHaveBeenCalledWith({
             type: ADD_VOTE_ERROR,
             payload: { error: 'vote.notLoggedIn' },
+        })
+    })
+
+    test('asks to reload the page once signed out in another tab', () => {
+        const { dispatch, getState } = setup(null, undefined, true)
+
+        expect(isVoteAllowed(dispatch, getState, translate)).toBe(false)
+        expect(dispatch).toHaveBeenCalledWith({
+            type: ADD_VOTE_ERROR,
+            payload: { error: 'vote.signedOut' },
         })
     })
 

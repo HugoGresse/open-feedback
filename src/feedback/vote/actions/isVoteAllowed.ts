@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { checkDateBeforeVote } from '../checkDataBeforeVote'
-import { getUserSelector } from '../../auth/authSelectors'
+import { getUserSelector, isSignedOutSelector } from '../../auth/authSelectors'
 import { getUserVotesSettledSelector } from '../voteSelectors'
 import { ADD_VOTE_ERROR } from '../voteActionTypes'
 import type { AppDispatch, RootState } from '../../../store'
@@ -17,10 +17,14 @@ export const isVoteAllowed = (
     // A vote clicked before the anonymous sign-in resolves has no user yet.
     const user = getUserSelector(getState())
     if (!user) {
+        // Only a reload signs in again once signed out
+        const isSignedOut = isSignedOutSelector(getState())
         dispatch({
             type: ADD_VOTE_ERROR,
             payload: {
-                error: translate('vote.notLoggedIn'),
+                error: translate(
+                    isSignedOut ? 'vote.signedOut' : 'vote.notLoggedIn'
+                ),
             },
         })
         return false

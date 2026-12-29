@@ -5,7 +5,7 @@ import {
 } from 'firebase/auth'
 import { authProvider } from '../../firebase.ts'
 import { LOGIN_ERROR, LOGIN_SUCCESS, LOGOUT } from './authActionTypes'
-import { isLoggedSelector } from './authSelectors'
+import { getUserSelector, isLoggedSelector } from './authSelectors'
 import { createAlert } from '../../utils/alerting/createAlert'
 import { ALERT_FIREBASE_QUOTA_REACHED } from '../../utils/alerting/alerts'
 import { trackLogin } from '../../utils/analytics/track'
@@ -30,6 +30,11 @@ export const signIn = (): AppThunk => {
         hasSignInStarted = true
         onAuthStateChanged(authProvider, (user) => {
             if (user) {
+                // Another tab may have signed in another user meanwhile
+                const formerUser = getUserSelector(getState())
+                if (formerUser && formerUser.uid !== user.uid) {
+                    dispatch({ type: LOGOUT })
+                }
                 dispatch({
                     type: LOGIN_SUCCESS,
                     payload: user,

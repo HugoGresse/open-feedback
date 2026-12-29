@@ -213,6 +213,9 @@ export const removeVote = (
 
 export const getVotes = (): AppThunk => {
     return (dispatch, getState) => {
+        const userId = getUserSelector(getState())!.uid
+        // Another tab can sign the user out, or another user in, meanwhile
+        const isFormerUser = () => getUserSelector(getState())?.uid !== userId
         getDocs(
             query(
                 collection(
@@ -221,10 +224,13 @@ export const getVotes = (): AppThunk => {
                     getProjectSelector(getState())!.id,
                     'userVotes'
                 ),
-                where('userId', '==', getUserSelector(getState())!.uid)
+                where('userId', '==', userId)
             )
         )
             .then((voteSnapshot) => {
+                if (isFormerUser()) {
+                    return
+                }
                 const votes: VotesMap = {}
                 voteSnapshot.forEach((doc) => {
                     // Firestore boundary: userVotes documents are votes.
@@ -237,6 +243,9 @@ export const getVotes = (): AppThunk => {
                 })
             })
             .catch((error: FirestoreError) => {
+                if (isFormerUser()) {
+                    return
+                }
                 dispatch({
                     type: GET_USER_VOTES_ERROR,
                     payload: error,
