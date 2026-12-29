@@ -8,7 +8,7 @@
 <h3 align="center">
   <a href="https://gitter.im/open-feedback/community">Community</a>
   <span> · </span>
-  <a href="https://contribute-open-feedback.netlify.app/">Documentation</a>
+  <a href="https://openfeedback.io/help/">Documentation</a>
 </h3>
 
 <p align="center"><b>https://openfeedback.io/</b></p>
@@ -21,22 +21,30 @@
 
 ## Features
 
--   Generate unique & public read url for an event
--   List all sessions, search by tag, speakers, tracks
--   User give feedback (not a rate) on any sessions anonymously (it use Firebase anonymous login)
--   Voting form are 100% customizable and can be translated to any languages
--   Display users feedback, with live feedback in option
--   Full dashboard statistics & admin interface
--   Comments moderation
--   Admin editors management
--   Organization: manage users, rights, voting form and logos
--   Accessibility: feedback and admin pages checked with [axe](https://github.com/dequelabs/axe-core) on every code change, usable with a keyboard. Not audited against WCAG: please [report](https://github.com/HugoGresse/open-feedback/issues) what gets in your way
+For attendees:
+
+-   Vote on their phone, without an account or an app to install
+-   Talk list by day and track, with a search
+-   Chips, scales and comments, with live results and up-votes on comments
+-   Interface in English and French, light or dark, voting form in any language
+-   Report a comment to the organizers
+
+For organizers:
+
+-   Talks and speakers edited in OpenFeedback, imported from a JSON file, or read from a JSON URL or from Hoverboard v2
+-   Custom voting form, logo, favicon and colors, QR codes of the event and of each talk
+-   Dates between which people can vote, results hidden until people vote, private comments, moderation
+-   Dashboard, export as JSON or CSV
+-   Organizations: members and roles, shared theme and voting form
+-   [REST API](https://openfeedback.io/help/api/), and pages that can be [shown in your own app](https://openfeedback.io/help/embed/)
+
+Accessibility: feedback, admin and website pages are checked with [axe](https://github.com/dequelabs/axe-core) on every code change, usable with a keyboard. Not audited against WCAG: please [report](https://github.com/HugoGresse/open-feedback/issues) what gets in your way.
 
 ## You want to contribute ?
 
-You want to contribute and keep Open Feedback in a good shape, go there:
+You want to contribute and keep Open Feedback in a good shape? Read [how to contribute](docs/CONTRIBUTING.md), and [how to install it](https://openfeedback.io/help/self-hosting/).
 
-[contribute-open-feedback.netlify.app](https://contribute-open-feedback.netlify.app)
+The components of the app are in a [Storybook](https://contribute-open-feedback.netlify.app).
 
 ## Community SDK
 

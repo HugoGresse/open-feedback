@@ -49,7 +49,6 @@ describe('popupRedirectResolver', () => {
 
 describe('isSignInPage', () => {
     it.each([
-        ['/', true],
         ['/admin/', true],
         ['/admin/abc/dashboard', true],
         ['/superadmin/', true],

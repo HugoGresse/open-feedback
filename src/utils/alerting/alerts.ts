@@ -62,24 +62,3 @@ export const ALERT_REACT_CATCHED_ERROR_FEEDBACK: ErrorAlertFactory = (
     tags: ['react'],
     priority: 'P2',
 })
-
-export const ALERT_REACT_CATCHED_ERROR_LANDING: ErrorAlertFactory = (
-    error,
-    stack
-) => ({
-    message: 'Root/Landing App: React error catched',
-    alias:
-        'landing-react-error-catch-' +
-        hashString(
-            String(error) + JSON.stringify(stack) + window.location.href
-        ),
-    description: 'An error occurred in javascript catched by React DidCatch.',
-    details: {
-        error: String(error),
-        stack: JSON.stringify(stack),
-        origin: window.origin,
-        location: window.location,
-    },
-    tags: ['react'],
-    priority: 'P2',
-})

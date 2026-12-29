@@ -17,6 +17,15 @@
                 ]
             },
             {
+                "source": "/_astro/**",
+                "headers": [
+                    {
+                        "key": "Cache-Control",
+                        "value": "public, max-age=86400"
+                    }
+                ]
+            },
+            {
                 "regex": "^[^.]*$|\\.html$",
                 "headers": [
                     {
@@ -32,8 +41,8 @@
                 "destination": "/404.html"
             },
             {
-                "source": "**",
-                "destination": "/index.html"
+                "source": "!/@(contact|help|legal|fr){,/**}",
+                "destination": "/app.html"
             }
         ]
     },
@@ -59,7 +68,7 @@
             "port": 8080
         },
         "hosting": {
-            "port": 5000
+            "port": 5005
         },
         "ui": {
             "enabled": true,

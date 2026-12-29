@@ -1,0 +1,2893 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "OpenFeedback API",
+        "description": "API documentation for OpenFeedback",
+        "version": "1.0.0"
+    },
+    "components": {
+        "securitySchemes": {
+            "apiKey": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "x-api-key",
+                "description": "Project (ofproj_) or organization (oforg_) API key"
+            }
+        },
+        "schemas": {}
+    },
+    "paths": {
+        "/organizations/me": {
+            "get": {
+                "tags": [
+                    "Organizations"
+                ],
+                "description": "Get organization linked to the API key. Requires an organization API key (prefix `oforg_`); an event key (`ofproj_`) returns 404.",
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "ownerUser",
+                                        "adminUsers",
+                                        "editorUsers",
+                                        "viewerUsers"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "pattern": "^[a-zA-Z0-9_-]+$",
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "favicon": {
+                                            "format": "uri",
+                                            "type": "string"
+                                        },
+                                        "logoSmall": {
+                                            "format": "uri",
+                                            "type": "string"
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "items": {
+                                                "minLength": 2,
+                                                "maxLength": 5,
+                                                "type": "string"
+                                            }
+                                        },
+                                        "ownerUser": {
+                                            "type": "object",
+                                            "required": [
+                                                "id"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "pattern": "^[a-zA-Z0-9_-]+$",
+                                                    "minLength": 1,
+                                                    "maxLength": 100,
+                                                    "type": "string"
+                                                },
+                                                "displayName": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "format": "email",
+                                                    "type": "string"
+                                                },
+                                                "photoUrl": {
+                                                    "format": "uri",
+                                                    "type": "string"
+                                                },
+                                                "createdAt": {
+                                                    "format": "date-time",
+                                                    "type": "string"
+                                                },
+                                                "updatedAt": {
+                                                    "format": "date-time",
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "adminUsers": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "pattern": "^[a-zA-Z0-9_-]+$",
+                                                        "minLength": 1,
+                                                        "maxLength": 100,
+                                                        "type": "string"
+                                                    },
+                                                    "displayName": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "format": "email",
+                                                        "type": "string"
+                                                    },
+                                                    "photoUrl": {
+                                                        "format": "uri",
+                                                        "type": "string"
+                                                    },
+                                                    "createdAt": {
+                                                        "format": "date-time",
+                                                        "type": "string"
+                                                    },
+                                                    "updatedAt": {
+                                                        "format": "date-time",
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "editorUsers": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "pattern": "^[a-zA-Z0-9_-]+$",
+                                                        "minLength": 1,
+                                                        "maxLength": 100,
+                                                        "type": "string"
+                                                    },
+                                                    "displayName": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "format": "email",
+                                                        "type": "string"
+                                                    },
+                                                    "photoUrl": {
+                                                        "format": "uri",
+                                                        "type": "string"
+                                                    },
+                                                    "createdAt": {
+                                                        "format": "date-time",
+                                                        "type": "string"
+                                                    },
+                                                    "updatedAt": {
+                                                        "format": "date-time",
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "viewerUsers": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "pattern": "^[a-zA-Z0-9_-]+$",
+                                                        "minLength": 1,
+                                                        "maxLength": 100,
+                                                        "type": "string"
+                                                    },
+                                                    "displayName": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "format": "email",
+                                                        "type": "string"
+                                                    },
+                                                    "photoUrl": {
+                                                        "format": "uri",
+                                                        "type": "string"
+                                                    },
+                                                    "createdAt": {
+                                                        "format": "date-time",
+                                                        "type": "string"
+                                                    },
+                                                    "updatedAt": {
+                                                        "format": "date-time",
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "disableSoloTalkRedirect": {
+                                            "type": "boolean"
+                                        },
+                                        "hideVotesUntilUserVote": {
+                                            "type": "boolean"
+                                        },
+                                        "chipColors": {
+                                            "type": "array",
+                                            "items": {
+                                                "format": "color",
+                                                "type": "string"
+                                            }
+                                        },
+                                        "createdAt": {
+                                            "format": "date-time",
+                                            "type": "string"
+                                        },
+                                        "updatedAt": {
+                                            "format": "date-time",
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events/me": {
+            "get": {
+                "tags": [
+                    "Events"
+                ],
+                "description": "Get the event (project) linked to the API key. Requires an event API key (prefix `ofproj_`); an organization key (`oforg_`) returns 404.",
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "pattern": "^[a-zA-Z0-9_-]+$",
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "organizationId": {
+                                            "pattern": "^[a-zA-Z0-9_-]+$",
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "setupType": {
+                                            "type": "string"
+                                        },
+                                        "config": {
+                                            "type": "object",
+                                            "properties": {
+                                                "jsonUrl": {
+                                                    "type": "string"
+                                                },
+                                                "projectId": {
+                                                    "type": "string"
+                                                },
+                                                "apiKey": {
+                                                    "type": "string"
+                                                },
+                                                "databaseURL": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "scheduleLink": {
+                                            "type": "string"
+                                        },
+                                        "favicon": {
+                                            "type": "string"
+                                        },
+                                        "logoSmall": {
+                                            "type": "string"
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "chipColors": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "hideEventName": {
+                                            "type": "boolean"
+                                        },
+                                        "disableSoloTalkRedirect": {
+                                            "type": "boolean"
+                                        },
+                                        "hideVotesUntilUserVote": {
+                                            "type": "boolean"
+                                        },
+                                        "privateComments": {
+                                            "type": "boolean"
+                                        },
+                                        "displayFullDates": {
+                                            "type": "boolean"
+                                        },
+                                        "voteStartTime": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "voteEndTime": {
+                                            "type": "string",
+                                            "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{projectId}/votes": {
+            "get": {
+                "tags": [
+                    "Events"
+                ],
+                "description": "Export all session votes for an event (project). Accepts an event API key (`ofproj_`) for its own event, or an organization key (`oforg_`) for any event in that organization. Includes the comments of an event with `privateComments`: keep the key and the export private. A scale vote item has one column for its result (its average, or its share of votes on the middle choice) and one per choice.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "pattern": "^[a-zA-Z0-9_-]+$",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "projectId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "projectId",
+                                        "sessionsCount",
+                                        "sessions"
+                                    ],
+                                    "properties": {
+                                        "projectId": {
+                                            "pattern": "^[a-zA-Z0-9_-]+$",
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "sessionsCount": {
+                                            "minimum": 0,
+                                            "type": "integer"
+                                        },
+                                        "sessions": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events/": {
+            "post": {
+                "tags": [
+                    "Events"
+                ],
+                "description": "Create an event in the organization linked to an organization API key (`oforg_`). Inherits organization settings and voting form. Defaults to openfeedbackv1. An ID is generated if omitted; an existing ID returns 409. The event API key is stored privately and is available in the admin UI.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "\\S",
+                                        "description": "Event name, shown in the feedback app header.",
+                                        "type": "string"
+                                    },
+                                    "setupType": {
+                                        "description": "Where talks and speakers come from: `openfeedbackv1` (managed in OpenFeedback), `jsonurl` (read from `config.jsonUrl`) or `hoverboardv2` (read from a Hoverboard Firebase project, see `config`). Defaults to `openfeedbackv1` on creation.",
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "enum": [
+                                                    "openfeedbackv1"
+                                                ]
+                                            },
+                                            {
+                                                "type": "string",
+                                                "enum": [
+                                                    "jsonurl"
+                                                ]
+                                            },
+                                            {
+                                                "type": "string",
+                                                "enum": [
+                                                    "hoverboardv2"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "config": {
+                                        "additionalProperties": false,
+                                        "description": "Data source settings: `jsonUrl` for `jsonurl`; `projectId`, `apiKey` and `databaseURL` for `hoverboardv2`. Unused for `openfeedbackv1`.",
+                                        "type": "object",
+                                        "properties": {
+                                            "jsonUrl": {
+                                                "format": "uri",
+                                                "pattern": "^https?://",
+                                                "type": "string"
+                                            },
+                                            "projectId": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                            },
+                                            "apiKey": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                            },
+                                            "databaseURL": {
+                                                "format": "uri",
+                                                "pattern": "^https?://",
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "scheduleLink": {
+                                        "description": "Link to the event schedule, shown in the feedback app header. Empty string for none.",
+                                        "anyOf": [
+                                            {
+                                                "format": "uri",
+                                                "pattern": "^https?://",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "type": "string",
+                                                "enum": [
+                                                    ""
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "favicon": {
+                                        "format": "uri",
+                                        "pattern": "^https?://",
+                                        "type": "string",
+                                        "description": "Favicon URL of the feedback app."
+                                    },
+                                    "logoSmall": {
+                                        "format": "uri",
+                                        "pattern": "^https?://",
+                                        "type": "string",
+                                        "description": "Logo URL shown in the feedback app header and talk pages."
+                                    },
+                                    "languages": {
+                                        "uniqueItems": true,
+                                        "description": "Additional languages (e.g. `fr`, `en-US`) the voting form is translated into. Attendees see the translation matching their browser language.",
+                                        "type": "array",
+                                        "items": {
+                                            "minLength": 2,
+                                            "maxLength": 5,
+                                            "type": "string"
+                                        }
+                                    },
+                                    "chipColors": {
+                                        "minItems": 1,
+                                        "description": "Hex colors without `#` used for the vote buttons; the first one is also the accent color of talk pages.",
+                                        "type": "array",
+                                        "items": {
+                                            "pattern": "^[a-fA-F0-9]{6}$",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "hideEventName": {
+                                        "description": "Hide the event name in the feedback app header and show only the logo.",
+                                        "type": "boolean"
+                                    },
+                                    "disableSoloTalkRedirect": {
+                                        "description": "By default, a day with a single talk redirects straight to that talk. Set to true to show the talk list instead.",
+                                        "type": "boolean"
+                                    },
+                                    "hideVotesUntilUserVote": {
+                                        "description": "During the vote window, hide the vote results of a talk until the attendee loads it again after voting on it, so they do not appear right after a vote. `?displayVotes=true` in the URL always shows them.",
+                                        "type": "boolean"
+                                    },
+                                    "privateComments": {
+                                        "description": "Only the members of the event and of its organization, and the holders of their API keys, can read the comments. Changing it moves the comments already posted, usually within a minute: `false` makes them all public. Feedback pages that are already open follow it once reloaded.",
+                                        "type": "boolean"
+                                    },
+                                    "displayFullDates": {
+                                        "description": "Show full dates (weekday, day and month) in the talk list instead of only the weekday and day.",
+                                        "type": "boolean"
+                                    },
+                                    "voteStartTime": {
+                                        "description": "ISO 8601 date-time when voting opens. Set together with `voteEndTime`, or both null for no restriction.",
+                                        "format": "date-time",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "voteEndTime": {
+                                        "description": "ISO 8601 date-time when voting closes. Must be after `voteStartTime`.",
+                                        "format": "date-time",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "id": {
+                                        "pattern": "^[a-z0-9-]+$",
+                                        "minLength": 3,
+                                        "maxLength": 100,
+                                        "description": "Event ID (lowercase letters, digits and dashes). Generated automatically when omitted.",
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "example": {
+                                "id": "sunny-tech-2026",
+                                "name": "Sunny Tech 2026",
+                                "setupType": "openfeedbackv1",
+                                "scheduleLink": "",
+                                "favicon": "https://sunny-tech.io/favicon.png",
+                                "logoSmall": "https://sunny-tech.io/favicon.png",
+                                "languages": [
+                                    "fr"
+                                ],
+                                "chipColors": [
+                                    "fff111"
+                                ],
+                                "hideEventName": false,
+                                "disableSoloTalkRedirect": false,
+                                "hideVotesUntilUserVote": true,
+                                "displayFullDates": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "pattern": "^[a-zA-Z0-9_-]+$",
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "organizationId": {
+                                            "pattern": "^[a-zA-Z0-9_-]+$",
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "setupType": {
+                                            "type": "string"
+                                        },
+                                        "config": {
+                                            "type": "object",
+                                            "properties": {
+                                                "jsonUrl": {
+                                                    "type": "string"
+                                                },
+                                                "projectId": {
+                                                    "type": "string"
+                                                },
+                                                "apiKey": {
+                                                    "type": "string"
+                                                },
+                                                "databaseURL": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "scheduleLink": {
+                                            "type": "string"
+                                        },
+                                        "favicon": {
+                                            "type": "string"
+                                        },
+                                        "logoSmall": {
+                                            "type": "string"
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "chipColors": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "hideEventName": {
+                                            "type": "boolean"
+                                        },
+                                        "disableSoloTalkRedirect": {
+                                            "type": "boolean"
+                                        },
+                                        "hideVotesUntilUserVote": {
+                                            "type": "boolean"
+                                        },
+                                        "privateComments": {
+                                            "type": "boolean"
+                                        },
+                                        "displayFullDates": {
+                                            "type": "boolean"
+                                        },
+                                        "voteStartTime": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "voteEndTime": {
+                                            "type": "string",
+                                            "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{projectId}": {
+            "patch": {
+                "tags": [
+                    "Events"
+                ],
+                "description": "Update an event with its event API key (`ofproj_`) or its organization API key (`oforg_`). Omitted fields are preserved; supplied arrays and config replace the previous value. Set both voteStartTime and voteEndTime to null to remove voting restrictions. Ownership, organization, members and API keys cannot be changed.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "\\S",
+                                        "description": "Event name, shown in the feedback app header.",
+                                        "type": "string"
+                                    },
+                                    "setupType": {
+                                        "description": "Where talks and speakers come from: `openfeedbackv1` (managed in OpenFeedback), `jsonurl` (read from `config.jsonUrl`) or `hoverboardv2` (read from a Hoverboard Firebase project, see `config`). Defaults to `openfeedbackv1` on creation.",
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "enum": [
+                                                    "openfeedbackv1"
+                                                ]
+                                            },
+                                            {
+                                                "type": "string",
+                                                "enum": [
+                                                    "jsonurl"
+                                                ]
+                                            },
+                                            {
+                                                "type": "string",
+                                                "enum": [
+                                                    "hoverboardv2"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "config": {
+                                        "additionalProperties": false,
+                                        "description": "Data source settings: `jsonUrl` for `jsonurl`; `projectId`, `apiKey` and `databaseURL` for `hoverboardv2`. Unused for `openfeedbackv1`.",
+                                        "type": "object",
+                                        "properties": {
+                                            "jsonUrl": {
+                                                "format": "uri",
+                                                "pattern": "^https?://",
+                                                "type": "string"
+                                            },
+                                            "projectId": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                            },
+                                            "apiKey": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                            },
+                                            "databaseURL": {
+                                                "format": "uri",
+                                                "pattern": "^https?://",
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "scheduleLink": {
+                                        "description": "Link to the event schedule, shown in the feedback app header. Empty string for none.",
+                                        "anyOf": [
+                                            {
+                                                "format": "uri",
+                                                "pattern": "^https?://",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "type": "string",
+                                                "enum": [
+                                                    ""
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "favicon": {
+                                        "format": "uri",
+                                        "pattern": "^https?://",
+                                        "type": "string",
+                                        "description": "Favicon URL of the feedback app."
+                                    },
+                                    "logoSmall": {
+                                        "format": "uri",
+                                        "pattern": "^https?://",
+                                        "type": "string",
+                                        "description": "Logo URL shown in the feedback app header and talk pages."
+                                    },
+                                    "languages": {
+                                        "uniqueItems": true,
+                                        "description": "Additional languages (e.g. `fr`, `en-US`) the voting form is translated into. Attendees see the translation matching their browser language.",
+                                        "type": "array",
+                                        "items": {
+                                            "minLength": 2,
+                                            "maxLength": 5,
+                                            "type": "string"
+                                        }
+                                    },
+                                    "chipColors": {
+                                        "minItems": 1,
+                                        "description": "Hex colors without `#` used for the vote buttons; the first one is also the accent color of talk pages.",
+                                        "type": "array",
+                                        "items": {
+                                            "pattern": "^[a-fA-F0-9]{6}$",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "hideEventName": {
+                                        "description": "Hide the event name in the feedback app header and show only the logo.",
+                                        "type": "boolean"
+                                    },
+                                    "disableSoloTalkRedirect": {
+                                        "description": "By default, a day with a single talk redirects straight to that talk. Set to true to show the talk list instead.",
+                                        "type": "boolean"
+                                    },
+                                    "hideVotesUntilUserVote": {
+                                        "description": "During the vote window, hide the vote results of a talk until the attendee loads it again after voting on it, so they do not appear right after a vote. `?displayVotes=true` in the URL always shows them.",
+                                        "type": "boolean"
+                                    },
+                                    "privateComments": {
+                                        "description": "Only the members of the event and of its organization, and the holders of their API keys, can read the comments. Changing it moves the comments already posted, usually within a minute: `false` makes them all public. Feedback pages that are already open follow it once reloaded.",
+                                        "type": "boolean"
+                                    },
+                                    "displayFullDates": {
+                                        "description": "Show full dates (weekday, day and month) in the talk list instead of only the weekday and day.",
+                                        "type": "boolean"
+                                    },
+                                    "voteStartTime": {
+                                        "description": "ISO 8601 date-time when voting opens. Set together with `voteEndTime`, or both null for no restriction.",
+                                        "format": "date-time",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "voteEndTime": {
+                                        "description": "ISO 8601 date-time when voting closes. Must be after `voteStartTime`.",
+                                        "format": "date-time",
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "minProperties": 1
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "projectId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "pattern": "^[a-zA-Z0-9_-]+$",
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "organizationId": {
+                                            "pattern": "^[a-zA-Z0-9_-]+$",
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "setupType": {
+                                            "type": "string"
+                                        },
+                                        "config": {
+                                            "type": "object",
+                                            "properties": {
+                                                "jsonUrl": {
+                                                    "type": "string"
+                                                },
+                                                "projectId": {
+                                                    "type": "string"
+                                                },
+                                                "apiKey": {
+                                                    "type": "string"
+                                                },
+                                                "databaseURL": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "scheduleLink": {
+                                            "type": "string"
+                                        },
+                                        "favicon": {
+                                            "type": "string"
+                                        },
+                                        "logoSmall": {
+                                            "type": "string"
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "chipColors": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "hideEventName": {
+                                            "type": "boolean"
+                                        },
+                                        "disableSoloTalkRedirect": {
+                                            "type": "boolean"
+                                        },
+                                        "hideVotesUntilUserVote": {
+                                            "type": "boolean"
+                                        },
+                                        "privateComments": {
+                                            "type": "boolean"
+                                        },
+                                        "displayFullDates": {
+                                            "type": "boolean"
+                                        },
+                                        "voteStartTime": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "voteEndTime": {
+                                            "type": "string",
+                                            "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{projectId}/talks": {
+            "get": {
+                "tags": [
+                    "Talks"
+                ],
+                "description": "Requires the event key (`ofproj_`) or its organization key (`oforg_`), and an openfeedbackv1 event. List public fields and revisions, ordered by document ID. Use nextCursor as `after` for the next page; limit defaults to 100.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "pattern": "^([1-9][0-9]?|100)$",
+                            "default": "100",
+                            "type": "string"
+                        },
+                        "in": "query",
+                        "name": "limit",
+                        "required": false
+                    },
+                    {
+                        "schema": {
+                            "minLength": 1,
+                            "maxLength": 1500,
+                            "pattern": "^(?!\\.\\.?$)(?!__.*__$)[^/]+$",
+                            "type": "string"
+                        },
+                        "in": "query",
+                        "name": "after",
+                        "required": false
+                    },
+                    {
+                        "schema": {
+                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "projectId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "talks",
+                                        "nextCursor"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "talks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "revision",
+                                                    "speakers"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "revision": {
+                                                        "pattern": "^[a-f0-9]{64}$",
+                                                        "description": "Opaque revision from a read of this record. Required for updates.",
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "speakers": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "nextCursor": {
+                                            "type": "string",
+                                            "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Talks"
+                ],
+                "description": "Requires the event key (`ofproj_`) or its organization key (`oforg_`), and an openfeedbackv1 event. Create one record. Supply a stable ID for retry recovery, or omit it to generate an ID. Existing IDs, or talk IDs that still have votes from a deleted talk, return 409. Events managed by an external data source return 403. Talk speaker IDs must already exist in this event. Read the record before updating it.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                    "title"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "type": "string"
+                                    },
+                                    "title": {
+                                        "minLength": 1,
+                                        "maxLength": 2000,
+                                        "pattern": "\\S",
+                                        "type": "string"
+                                    },
+                                    "speakers": {
+                                        "maxItems": 100,
+                                        "uniqueItems": true,
+                                        "type": "array",
+                                        "items": {
+                                            "minLength": 1,
+                                            "maxLength": 1500,
+                                            "pattern": "^(?!\\.\\.?$)(?!__.*__$)[^/]+$",
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "projectId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{projectId}/talks/{talkId}": {
+            "get": {
+                "tags": [
+                    "Talks"
+                ],
+                "description": "Requires the event key (`ofproj_`) or its organization key (`oforg_`), and an openfeedbackv1 event. Read public fields and the revision of one record.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "projectId",
+                        "required": true
+                    },
+                    {
+                        "schema": {
+                            "minLength": 1,
+                            "maxLength": 1500,
+                            "pattern": "^(?!\\.\\.?$)(?!__.*__$)[^/]+$",
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "talkId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "revision",
+                                        "speakers"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "revision": {
+                                            "pattern": "^[a-f0-9]{64}$",
+                                            "description": "Opaque revision from a read of this record. Required for updates.",
+                                            "type": "string"
+                                        },
+                                        "title": {
+                                            "type": "string"
+                                        },
+                                        "speakers": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Talks"
+                ],
+                "description": "Requires the event key (`ofproj_`) or its organization key (`oforg_`), and an openfeedbackv1 event. Update supplied fields with the last-read revision. Concurrent edits return 409; omitted fields, photos, schedules and votes are preserved. No records are deleted. Read again before the next edit.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "additionalProperties": false,
+                                "minProperties": 2,
+                                "type": "object",
+                                "required": [
+                                    "revision"
+                                ],
+                                "properties": {
+                                    "revision": {
+                                        "pattern": "^[a-f0-9]{64}$",
+                                        "description": "Opaque revision from a read of this record. Required for updates.",
+                                        "type": "string"
+                                    },
+                                    "title": {
+                                        "minLength": 1,
+                                        "maxLength": 2000,
+                                        "pattern": "\\S",
+                                        "type": "string"
+                                    },
+                                    "speakers": {
+                                        "maxItems": 100,
+                                        "uniqueItems": true,
+                                        "type": "array",
+                                        "items": {
+                                            "minLength": 1,
+                                            "maxLength": 1500,
+                                            "pattern": "^(?!\\.\\.?$)(?!__.*__$)[^/]+$",
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "projectId",
+                        "required": true
+                    },
+                    {
+                        "schema": {
+                            "minLength": 1,
+                            "maxLength": 1500,
+                            "pattern": "^(?!\\.\\.?$)(?!__.*__$)[^/]+$",
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "talkId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{projectId}/speakers": {
+            "get": {
+                "tags": [
+                    "Speakers"
+                ],
+                "description": "Requires the event key (`ofproj_`) or its organization key (`oforg_`), and an openfeedbackv1 event. List public fields and revisions, ordered by document ID. Use nextCursor as `after` for the next page; limit defaults to 100.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "pattern": "^([1-9][0-9]?|100)$",
+                            "default": "100",
+                            "type": "string"
+                        },
+                        "in": "query",
+                        "name": "limit",
+                        "required": false
+                    },
+                    {
+                        "schema": {
+                            "minLength": 1,
+                            "maxLength": 1500,
+                            "pattern": "^(?!\\.\\.?$)(?!__.*__$)[^/]+$",
+                            "type": "string"
+                        },
+                        "in": "query",
+                        "name": "after",
+                        "required": false
+                    },
+                    {
+                        "schema": {
+                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "projectId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "speakers",
+                                        "nextCursor"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                                            "minLength": 1,
+                                            "maxLength": 100,
+                                            "type": "string"
+                                        },
+                                        "speakers": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "revision"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "revision": {
+                                                        "pattern": "^[a-f0-9]{64}$",
+                                                        "description": "Opaque revision from a read of this record. Required for updates.",
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "nextCursor": {
+                                            "type": "string",
+                                            "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Speakers"
+                ],
+                "description": "Requires the event key (`ofproj_`) or its organization key (`oforg_`), and an openfeedbackv1 event. Create one record. Supply a stable ID for retry recovery, or omit it to generate an ID. Existing IDs return 409. Events managed by an external data source return 403. Read the record before updating it.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "pattern": "\\S",
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "projectId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{projectId}/speakers/{speakerId}": {
+            "get": {
+                "tags": [
+                    "Speakers"
+                ],
+                "description": "Requires the event key (`ofproj_`) or its organization key (`oforg_`), and an openfeedbackv1 event. Read public fields and the revision of one record.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "projectId",
+                        "required": true
+                    },
+                    {
+                        "schema": {
+                            "minLength": 1,
+                            "maxLength": 1500,
+                            "pattern": "^(?!\\.\\.?$)(?!__.*__$)[^/]+$",
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "speakerId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "revision"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "revision": {
+                                            "pattern": "^[a-f0-9]{64}$",
+                                            "description": "Opaque revision from a read of this record. Required for updates.",
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Speakers"
+                ],
+                "description": "Requires the event key (`ofproj_`) or its organization key (`oforg_`), and an openfeedbackv1 event. Update supplied fields with the last-read revision. Concurrent edits return 409; omitted fields, photos, schedules and votes are preserved. No records are deleted. Read again before the next edit.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                    "revision",
+                                    "name"
+                                ],
+                                "properties": {
+                                    "revision": {
+                                        "pattern": "^[a-f0-9]{64}$",
+                                        "description": "Opaque revision from a read of this record. Required for updates.",
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "pattern": "\\S",
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "pattern": "^(?!__.*__$)[a-zA-Z0-9_-]+$",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "projectId",
+                        "required": true
+                    },
+                    {
+                        "schema": {
+                            "minLength": 1,
+                            "maxLength": 1500,
+                            "pattern": "^(?!\\.\\.?$)(?!__.*__$)[^/]+$",
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "speakerId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "servers": [
+        {
+            "url": "https://api.openfeedback.io/",
+            "description": "Production"
+        }
+    ],
+    "security": [
+        {
+            "apiKey": []
+        }
+    ]
+}

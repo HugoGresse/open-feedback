@@ -1,0 +1,94 @@
+---
+import { CONTACT_URL, RECAPTCHA_SITE_KEY } from '../config/env.ts'
+import { NEW_ISSUE_URL } from '../config/site.ts'
+import { strings } from '../i18n/index.ts'
+import type { Locale } from '../i18n/locales.ts'
+import Site from '../layouts/Site.astro'
+
+interface Props {
+    locale: Locale
+}
+
+const { locale } = Astro.props
+const t = strings[locale].contact
+---
+
+<Site locale={locale} path="/contact/" title={t.title} description={t.metaDescription}>
+    <div class="prose">
+        <h1>{t.title}</h1>
+        <p>{t.intro}</p>
+        <p>{t.attendees}</p>
+        <p>{t.github} <a href={NEW_ISSUE_URL}>{t.githubLink}</a></p>
+        {
+            RECAPTCHA_SITE_KEY ? (
+                <form
+                    data-contact={CONTACT_URL}
+                    data-recaptcha={RECAPTCHA_SITE_KEY}
+                    data-sending={t.sending}
+                    data-success={t.success}
+                    data-error={t.error}
+                    hidden
+                >
+                    <label for="email">{t.email}</label>
+                    <input id="email" name="email" type="email" autocomplete="email" required />
+                    <label for="message">{t.message}</label>
+                    <textarea id="message" name="message" rows="8" required />
+                    <p class="hint">{t.recaptcha}</p>
+                    <button class="button" type="submit">{t.submit}</button>
+                    <p role="status" />
+                </form>
+                <noscript><p class="notice">{t.noScript}</p></noscript>
+            ) : (
+                <p class="notice">{t.unavailable}</p>
+            )
+        }
+    </div>
+</Site>
+
+<style>
+    form {
+        margin-top: 2.5rem;
+    }
+
+    label {
+        display: block;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+    }
+
+    input,
+    textarea {
+        display: block;
+        width: 100%;
+        margin-bottom: 1.25rem;
+        padding: 0.7rem 0.8rem;
+        border: 1px solid #767676;
+        border-radius: 8px;
+        font: inherit;
+        color: inherit;
+        background: var(--paper);
+    }
+
+    .hint {
+        color: var(--soft);
+        font-size: 0.95rem;
+    }
+
+    button[aria-disabled='true'] {
+        opacity: 0.7;
+    }
+
+    [role='status'] {
+        margin-top: 1rem;
+        font-weight: 700;
+    }
+</style>
+
+<script>
+    import { setUpContactForm } from '../scripts/contactForm.ts'
+
+    const form = document.querySelector<HTMLFormElement>('[data-contact]')
+    if (form) {
+        setUpContactForm(form)
+    }
+</script>

@@ -1,0 +1,11 @@
+---
+import Legal from '../../components/Legal.astro'
+import { getLegalPages } from '../../config/legal.ts'
+
+export const getStaticPaths = async () =>
+    (await getLegalPages())
+        .filter(({ locale }) => locale === 'en')
+        .map((page) => ({ params: { slug: page.slug }, props: page }))
+---
+
+<Legal {...Astro.props} />

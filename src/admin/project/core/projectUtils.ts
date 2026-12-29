@@ -1,17 +1,16 @@
 import { fireStoreMainInstance } from '../../../firebase.ts'
 import { collection, doc, getDoc } from 'firebase/firestore'
+import { isReservedEventId } from '../../../../functions/src/helpers/reservedEventIds.ts'
 
 export const getNewProjectId = () => {
     return doc(collection(fireStoreMainInstance, 'projects')).id
 }
 
-const reservedProjectIds = ['admin', 'l', 'contact', 'help', 'legal']
-
 // Not using Thunks (dispatch, etc)
 export const doesProjectIdExistOrIsAllowed = (
     projectId: string
 ): Promise<boolean> => {
-    if (reservedProjectIds.includes(projectId)) {
+    if (isReservedEventId(projectId)) {
         return Promise.resolve(true)
     }
 

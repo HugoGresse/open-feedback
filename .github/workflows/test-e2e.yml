@@ -84,6 +84,10 @@ jobs:
             npm ci
             npm run build
 
+    # npm run build builds it with the app. The Hosting emulator serves both.
+    - name: install website dependencies
+      run: npm ci --prefix website
+
     - name: use the demo project in .firebaserc
       run: |
             sed -i "s/open-feedback-42/$E2E_PROJECT_ID/g" .firebaserc
@@ -115,7 +119,7 @@ jobs:
         browser: ${{ steps.setup-chrome.outputs.chrome-path }}
         build: npm run build
         start: npm run cy:start
-        wait-on: 'http://127.0.0.1:3000, http://127.0.0.1:8080, http://127.0.0.1:9099'
+        wait-on: 'http://127.0.0.1:3000, http://127.0.0.1:8080, http://127.0.0.1:9099, http://127.0.0.1:5005'
         record: ${{ matrix.record }}
         parallel: ${{ matrix.record }}
         # Explicit per attempt, so "re-run failed jobs" opens a new Cypress
@@ -123,6 +127,8 @@ jobs:
         ci-build-id: ${{ github.run_id }}-${{ github.run_attempt }}
       env:
         VITE_EMULATORS: true
+        # Shows the contact form of the website: its spec stubs reCAPTCHA
+        VITE_RECAPTCHAV3_SITE_KEY: e2e-placeholder
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_DASHBOARD_KEY }}
 

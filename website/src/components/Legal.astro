@@ -1,0 +1,18 @@
+---
+import { render } from 'astro:content'
+import type { LegalPage } from '../config/legal.ts'
+import { strings } from '../i18n/index.ts'
+import Site from '../layouts/Site.astro'
+
+const { slug, locale, entry } = Astro.props as LegalPage
+const { title, description, draft } = entry.data
+const { Content } = await render(entry)
+---
+
+<Site locale={locale} path={`/legal/${slug}/`} title={title} description={description} noindex={draft}>
+    <div class="prose">
+        {draft && <p class="notice"><strong>{strings[locale].legal.draft}</strong></p>}
+        <h1>{title}</h1>
+        <Content />
+    </div>
+</Site>

@@ -1,0 +1,15 @@
+# The website only. The other pages are the events, whose organizers choose who
+# gets the link, and the admin.
+User-agent: *
+Allow: /$
+Allow: /fr/
+Allow: /contact/
+Allow: /help/
+Allow: /legal/
+Allow: /llms.txt$
+Allow: /_astro/
+Allow: /og-image.png$
+Allow: /favicon
+Disallow: /
+
+Sitemap: https://openfeedback.io/sitemap-index.xml

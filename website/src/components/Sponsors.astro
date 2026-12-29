@@ -1,0 +1,33 @@
+---
+import { SPONSORS_URL } from '../config/env.ts'
+---
+
+{SPONSORS_URL && <ul role="list" class="sponsors" data-sponsors={SPONSORS_URL} hidden />}
+
+<style is:global>
+    .sponsors {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2rem;
+        margin-block: 1.5rem 2rem;
+    }
+
+    .sponsors[hidden] {
+        display: none;
+    }
+
+    .sponsors img {
+        height: 50px;
+        width: auto;
+    }
+</style>
+
+<script>
+    import { showSponsors } from '../scripts/sponsors.ts'
+
+    const list = document.querySelector<HTMLElement>('[data-sponsors]')
+    if (list) {
+        showSponsors(list)
+    }
+</script>

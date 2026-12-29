@@ -1,8 +1,6 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-    readonly VITE_ADMIN_EMAIL: string
-    readonly VITE_RECAPTCHAV3_SITE_KEY: string
     readonly VITE_APPID: string
     readonly VITE_API_KEY: string
     readonly VITE_AUTH_DOMAIN: string

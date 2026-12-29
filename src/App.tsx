@@ -3,7 +3,6 @@ import { Route, Router, Switch } from 'wouter'
 import { Page404 } from './Page404.tsx'
 import { FeedbackApp } from './feedback/FeedbackApp.tsx'
 import { SuspendedAdminApp } from './admin/SuspendedAdminApp.tsx'
-import { SuspendedRootApp } from './root/SuspendedRootApp.tsx'
 import { SuspendedSuperAdminApp } from './superAdmin/SuspendedSuperAdminApp.tsx'
 import {
     replaceWhenSameLocation,
@@ -12,6 +11,7 @@ import {
 
 // Route paths are absolute everywhere (no nested routers), so links and
 // navigate() calls keep their full paths. A <Switch> renders the first match.
+// The home page is not here: see website/.
 export const App = () => {
     return (
         <Router
@@ -19,9 +19,6 @@ export const App = () => {
             aroundNav={replaceWhenSameLocation}
         >
             <Switch>
-                <Route path="/">
-                    <SuspendedRootApp />
-                </Route>
                 <Route path="/admin/*?">
                     <SuspendedAdminApp />
                 </Route>

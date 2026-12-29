@@ -167,11 +167,6 @@ export const functions = {
         { timeout: 130_000 }
     ),
 }
-export const HttpsFunctionsUrl = {
-    sendContactEmail: isUsingEmulators
-        ? `http://127.0.0.1:5001/${config.projectId}/us-central1/sendContactEmail`
-        : `https://us-central1-${config.projectId}.cloudfunctions.net/sendContactEmail`,
-}
 useDeviceLanguage(authProvider)
 
 if (isUsingEmulators) {

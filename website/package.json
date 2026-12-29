@@ -1,0 +1,25 @@
+{
+    "name": "open-feedback-website",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "astro dev",
+        "build": "astro build",
+        "typecheck": "astro check",
+        "test": "vitest run"
+    },
+    "engines": {
+        "node": "24"
+    },
+    "dependencies": {
+        "@astrojs/starlight": "^0.43.4",
+        "astro": "^7.5.4",
+        "sharp": "^0.35.6"
+    },
+    "devDependencies": {
+        "@astrojs/check": "^0.9.12",
+        "@types/node": "^24.19.5",
+        "typescript": "^6.0.3",
+        "vitest": "^5.1.2"
+    }
+}

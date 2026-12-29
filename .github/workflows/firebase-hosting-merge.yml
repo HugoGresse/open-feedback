@@ -36,14 +36,15 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - name: install dependencies
-        run: npm ci
-      - name: build the app
+        run: |
+          npm ci
+          npm ci --prefix website
+      - name: build the app and the website
         run: npm run build
         # Vite inlines these into the client bundle at build time, so they are
         # PUBLIC in the deployed app — never put server-only secrets here.
         # Without them the deployed app ships an empty Firebase/runtime config.
         env:
-          VITE_ADMIN_EMAIL: ${{ secrets.OF_VITE_ADMIN_EMAIL }}
           VITE_RECAPTCHAV3_SITE_KEY: ${{ secrets.OF_VITE_RECAPTCHAV3_SITE_KEY }}
           VITE_APPID: ${{ secrets.OF_VITE_APPID }}
           VITE_API_KEY: ${{ secrets.OF_VITE_API_KEY }}

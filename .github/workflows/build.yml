@@ -42,6 +42,7 @@ jobs:
             - name: npm install (ci)
               run: |
                   npm ci
+                  npm ci --prefix website
             - name: npm build
               run: |
                   npm run build
@@ -51,6 +52,10 @@ jobs:
             - name: npm lint
               run: |
                   npm run lint
+            # Reads the website npm build wrote: links, reserved paths, API.
+            - name: test the website
+              run: |
+                  npm test --prefix website
             - name: npm lint:i18n
               run: |
                   npm run lint:i18n

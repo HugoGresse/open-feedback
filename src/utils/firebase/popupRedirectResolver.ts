@@ -49,12 +49,12 @@ export const popupRedirectResolver = ({
 }
 
 /**
- * Whether the app opened at `pathname` offers a popup sign-in: the admin, the
- * super admin, and the home page that links to them. The voter pages of a
- * project (`/:projectId/...`, see App.tsx) never do.
+ * Whether the app opened at `pathname` offers a popup sign-in: the admin and
+ * the super admin. The voter pages of a project (`/:projectId/...`, see
+ * App.tsx) never do.
  */
 export const isSignInPage = (pathname: string): boolean => {
     // Routes match whatever the case (React Router)
     const firstSegment = (pathname.split('/')[1] ?? '').toLowerCase()
-    return ['', 'admin', 'superadmin'].includes(firstSegment)
+    return ['admin', 'superadmin'].includes(firstSegment)
 }
