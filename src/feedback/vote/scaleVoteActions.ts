@@ -14,7 +14,11 @@ import { INCREMENT_VOTE_LOCALLY } from '../project/projectActionTypes'
 import { getProjectSelector } from '../project/projectSelectors'
 import { trackUnvote, trackVote } from '../utils/track'
 import { isVoteAllowed } from './actions/isVoteAllowed'
-import { endRefusedWrite, trackVoteWrite } from './trackVoteWrite'
+import {
+    endRefusedWrite,
+    getCreationDate,
+    trackVoteWrite,
+} from './trackVoteWrite'
 import { ADD_VOTE_BEFORE_SUCCESS, ADD_VOTE_SUCCESS } from './voteActionTypes'
 import { getCurrentUserVotesSelector } from './voteSelectors'
 
@@ -63,7 +67,7 @@ export const voteOnScale =
             // A removed vote keeps its value, for the functions to uncount it
             value: value ?? currentValue!,
             status: value === null ? VOTE_STATUS_DELETED : VOTE_STATUS_ACTIVE,
-            createdAt: currentVote?.createdAt ?? serverTimestamp(),
+            ...getCreationDate(currentVote),
             updatedAt: serverTimestamp(),
         }
         const { writeId, endWrite } = trackVoteWrite(vote, currentVote)

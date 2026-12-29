@@ -27,7 +27,9 @@ vi.mock('firebase/firestore', () => ({
             writes.push({ data, succeed, fail })
         }),
     serverTimestamp: () => 'serverTimestamp',
-    Timestamp: { now: () => 'now' },
+    Timestamp: class {
+        static now = () => 'now'
+    },
 }))
 vi.mock('../../firebase.ts', () => ({ fireStoreMainInstance: {} }))
 vi.mock('./actions/isVoteAllowed', () => ({ isVoteAllowed: () => true }))
@@ -144,6 +146,26 @@ describe('voteOnScale', () => {
 
         expect(writes[0].data).toMatchObject({ id: 'v1', value: 'na' })
         expect(page.getCounts()).toEqual({ 2: 4, na: 1 })
+    })
+
+    test('keeps the creation date of an answer changed after it was written', async () => {
+        const page = openPage()
+        page.answer(2)
+        // Not written yet: the document may not exist
+        page.answer(3)
+        expect(writes[1].data.createdAt).toBe('serverTimestamp')
+
+        writes[0].succeed()
+        writes[1].succeed()
+        await waitForReducers()
+        for (const value of [1, null, 2] as const) {
+            page.answer(value)
+            const { data, succeed } = writes[writes.length - 1]
+            expect(data).not.toHaveProperty('createdAt')
+            expect(data.updatedAt).toBe('serverTimestamp')
+            succeed()
+            await waitForReducers()
+        }
     })
 
     test('removes the answer, and writes nothing for the same one', () => {

@@ -1,3 +1,4 @@
+import { serverTimestamp, Timestamp } from 'firebase/firestore'
 import type { Vote } from '../../core/models'
 import type { AppDispatch } from '../../store'
 import { UNDO_VOTES_LOCALLY } from '../project/projectActionTypes'
@@ -16,6 +17,24 @@ const writtenVotes = new Map<
 >()
 
 let lastWriteId = 0
+
+/**
+ * The creation date to write with a vote, to call before `trackVoteWrite`.
+ * A vote made since the page loaded has no known date: once Firestore holds
+ * it, the date is left out, as `serverTimestamp()` would replace it.
+ * @param replacedVote the vote it replaces in the store
+ */
+export const getCreationDate = (
+    replacedVote: Vote | undefined
+): Pick<Vote, 'createdAt'> => {
+    const writtenVote = replacedVote && writtenVotes.get(replacedVote.id)
+    if (!replacedVote || (writtenVote && !writtenVote.savedVote)) {
+        // The first write may still be refused
+        return { createdAt: serverTimestamp() }
+    }
+    const { createdAt } = replacedVote
+    return createdAt instanceof Timestamp ? { createdAt } : {}
+}
 
 /**
  * Follows the write of a vote. The user can change a vote again before it is

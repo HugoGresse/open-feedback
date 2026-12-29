@@ -19,7 +19,11 @@ import {
 } from '../voteActionTypes'
 import { INCREMENT_VOTE_LOCALLY } from '../../project/projectActionTypes'
 import { getVoteId } from '../getVoteId'
-import { endRefusedWrite, trackVoteWrite } from '../trackVoteWrite'
+import {
+    endRefusedWrite,
+    getCreationDate,
+    trackVoteWrite,
+} from '../trackVoteWrite'
 import type { TFunction } from 'i18next'
 import type { Vote, VoteItem } from '../../../core/models'
 import type { AppThunk } from '../../../store'
@@ -64,9 +68,7 @@ export const upVoteOnTextVoteItemVote =
             voteItemId: voteItem.id,
             id: id,
             voteId,
-            createdAt: existingVote
-                ? existingVote.createdAt
-                : serverTimestamp(),
+            ...getCreationDate(existingVote),
             updatedAt: serverTimestamp(),
             voteType: VOTE_TYPE_TEXT_PLUS,
             userId: getUserSelector(state)!.uid,

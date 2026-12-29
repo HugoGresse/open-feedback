@@ -32,7 +32,11 @@ import {
 } from '../../core/contants'
 import { trackUnvote, trackVote } from '../utils/track'
 import { getVoteId } from './getVoteId'
-import { endRefusedWrite, trackVoteWrite } from './trackVoteWrite'
+import {
+    endRefusedWrite,
+    getCreationDate,
+    trackVoteWrite,
+} from './trackVoteWrite'
 import { isVoteAllowed } from './actions/isVoteAllowed'
 import type { TFunction } from 'i18next'
 import type { Vote, VoteItem, VotesMap } from '../../core/models'
@@ -77,9 +81,7 @@ export const voteFor = (
             talkId: talkId,
             voteItemId: voteItem.id,
             id: id,
-            createdAt: existingVote
-                ? existingVote.createdAt
-                : serverTimestamp(),
+            ...getCreationDate(existingVote),
             updatedAt: serverTimestamp(),
             userId: getUserSelector(getState())!.uid,
             status: isHidden ? VOTE_STATUS_HIDDEN : VOTE_STATUS_ACTIVE,
