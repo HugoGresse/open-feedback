@@ -42,11 +42,7 @@ export const voteReducer = (
     switch (action.type) {
         case LOGOUT:
             // The next user loads their own
-            return {
-                ...state,
-                currentUserVotes: {},
-                userVotesSettled: false,
-            }
+            return initState
         case GET_USER_VOTES_SUCCESS:
             return {
                 ...state,

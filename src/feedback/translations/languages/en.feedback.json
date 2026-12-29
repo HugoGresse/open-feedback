@@ -29,6 +29,7 @@
         "rangePassed": "Unable to save the vote, the vote period has passed.",
         "rangeNotReached": "You cannot vote before the ",
         "notLoggedIn": "Unable to save the vote, you are not logged in yet. Please try again in a moment.",
+        "signedOut": "Unable to save the vote, you were signed out. If the admin is open in another tab, close it, then reload this page.",
         "yourVote": "from you"
     },
     "scale": {

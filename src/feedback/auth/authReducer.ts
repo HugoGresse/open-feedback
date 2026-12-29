@@ -10,12 +10,15 @@ import {
 export interface AuthState {
     user: AuthUser | null
     isLogin: boolean
+    /** A user left, for instance signed out by the admin in another tab. */
+    isSignedOut: boolean
     error: AuthError | null
 }
 
 const initState: AuthState = {
     user: null,
     isLogin: false,
+    isSignedOut: false,
     error: null,
 }
 
@@ -28,12 +31,14 @@ export const authReducer = (
             return {
                 ...state,
                 isLogin: true,
+                isSignedOut: false,
                 user: action.payload,
             }
         case LOGOUT:
             return {
                 ...state,
                 isLogin: false,
+                isSignedOut: state.isSignedOut || !!state.user,
                 user: null,
             }
         case LOGIN_ERROR:

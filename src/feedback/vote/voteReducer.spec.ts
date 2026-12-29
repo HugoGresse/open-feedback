@@ -67,10 +67,18 @@ describe('voteReducer user votes loading', () => {
 
 describe('voteReducer sign-out', () => {
     test('forgets the votes of the user, to load again for the next one', () => {
-        const state = voteReducer(initialState, { type: LOGOUT })
+        const state = voteReducer(
+            // Its message has a button to load the votes again
+            { ...initialState, errorVotesLoad: 'failed' },
+            { type: LOGOUT }
+        )
 
-        expect(state.currentUserVotes).toEqual({})
-        expect(state.userVotesSettled).toBe(false)
+        expect(state).toEqual({
+            currentUserVotes: {},
+            userVotesSettled: false,
+            errorVotePost: null,
+            errorVotesLoad: null,
+        })
     })
 })
 

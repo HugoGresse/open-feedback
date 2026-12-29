@@ -24,7 +24,7 @@ const openAdminInAnotherTab = () => {
     // Its sign-in form
     cy.get<HTMLIFrameElement>('#other-tab', { timeout: 15000 }).should(
         ([tab]) => {
-            expect(tab.contentDocument?.body.innerText).to.match(/sign in/i)
+            expect(tab.contentDocument?.body.textContent).to.match(/sign in/i)
         }
     )
 }
@@ -36,6 +36,8 @@ describe('A talk page open while the user signs out in another tab', () => {
         const comment = stringGenerator()
         // Its first load reloads every page open on the dev server
         cy.visit('/admin/')
+        cy.clearFirebaseInstallAndAuth()
+        cy.reload()
         cy.contains('Sign in', { timeout: 30000 })
         waitForSettledTalkVotes(talkId, [booleanVoteItem.id], [textVoteItemId])
         feedback.open(`2019-06-28/${talkId}`, { clearUserSession: true })
@@ -49,8 +51,14 @@ describe('A talk page open while the user signs out in another tab', () => {
         openAdminInAnotherTab()
 
         cy.contains('.comments li', comment).should('not.contain', 'from you')
-        cy.get(voteTextAreaSelector).should('have.value', comment)
+        // Its buttons would act on a comment of the next user
+        cy.get(voteTextAreaSelector).should('have.value', '')
+        cy.get('[data-testid=VoteItems]').should(
+            'have.attr',
+            'aria-busy',
+            'false'
+        )
         cy.contains(booleanVoteItem.name).click()
-        cy.contains('you are not logged in yet')
+        cy.contains('you were signed out')
     })
 })

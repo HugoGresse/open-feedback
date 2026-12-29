@@ -8,6 +8,7 @@ import {
 import { getTalk, setSelectedTalk } from './core/talkActions'
 import { getSpeakers } from '../../core/speakers/speakerActions'
 import { getVoteResult } from '../project/projectActions'
+import { isSignedOutSelector } from '../auth/authSelectors'
 import {
     getVotes,
     removeVote,
@@ -63,6 +64,7 @@ export const Talk = () => {
         getActiveUserVotesByTalkAndVoteItemSelector(state, talkId)
     )
     const userVotesSettled = useAppSelector(getUserVotesSettledSelector)
+    const isSignedOut = useAppSelector(isSignedOutSelector)
     // Failing to load them shows an error page instead of the talk
     const voteResultsLoaded = useAppSelector(
         (state) => getProjectVoteResultsSelector(state)?.[id] !== undefined
@@ -186,10 +188,13 @@ export const Talk = () => {
             <TalkHeader talk={talk} speakers={speakers} />
             {/* Busy until the user votes and the vote results load: the
                 selected vote items, whether a vote updates the user's own and
-                the counts are not known yet. */}
+                the counts are not known yet. No user votes are to come once
+                signed out. */}
             <Grid
                 className={styles.voteItems}
-                aria-busy={!userVotesSettled || !voteResultsLoaded}
+                aria-busy={
+                    (!userVotesSettled && !isSignedOut) || !voteResultsLoaded
+                }
                 data-testid="VoteItems"
             >
                 {voteItems.map((voteItem) => (
