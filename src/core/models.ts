@@ -194,7 +194,8 @@ export interface Vote {
     voteItemId: string
     userId: string
     status: VoteStatus
-    createdAt: FirestoreDate
+    /** Missing from an edit of a vote whose date only Firestore knows. */
+    createdAt?: FirestoreDate
     updatedAt: FirestoreDate
     /** Only on a vote of a `text` vote item. */
     text?: string

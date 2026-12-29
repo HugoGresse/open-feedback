@@ -7,10 +7,12 @@ import {
     findTextVote,
     findTextVoteId,
     getAggregatedTalkVotes,
+    resetComment,
     saveUserVote,
     updateTestProject,
     waitForAggregatedTalkVotes,
     waitForSettledTalkVotes,
+    waitForUserVoteDate,
 } from '../../support/firestoreEmulator'
 
 // The talk and its vote items in cypress/fixtures/firebase-emulators-data
@@ -198,6 +200,37 @@ describe('Single talk', function () {
             'the text vote removal',
             (votes) =>
                 !findTextVote(votes, textVoteItemId, inputText + textEdited)
+        )
+    })
+
+    it('Check that an edited comment keeps its creation date, or gets one after a reset of the votes', function () {
+        feedback.clearUserSession()
+
+        const texts = [stringGenerator(), stringGenerator(), stringGenerator()]
+        const saveComment = (text, button) => {
+            cy.get(voteTextAreaSelector).clear()
+            cy.get(voteTextAreaSelector).type(text)
+            cy.contains(button).click()
+            return waitForAggregatedVotes(`the comment ${text}`, (votes) =>
+                findTextVote(votes, textVoteItemId, text)
+            ).then((votes) => findTextVoteId(votes, textVoteItemId, text))
+        }
+
+        saveComment(texts[0], 'Save').then((voteId) => {
+            waitForUserVoteDate(voteId).then((createdAt) => {
+                saveComment(texts[1], 'Update').should('equal', voteId)
+                waitForUserVoteDate(voteId).should('equal', createdAt)
+
+                resetComment(talkId, textVoteItemId, voteId)
+                saveComment(texts[2], 'Update').should('equal', voteId)
+                waitForUserVoteDate(voteId).should('not.equal', createdAt)
+            })
+        })
+
+        cy.contains('Delete').click()
+        waitForAggregatedVotes(
+            'the text vote removal',
+            (votes) => !findTextVote(votes, textVoteItemId, texts[2])
         )
     })
 

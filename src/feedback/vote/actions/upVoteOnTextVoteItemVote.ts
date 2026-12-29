@@ -19,7 +19,12 @@ import {
 } from '../voteActionTypes'
 import { INCREMENT_VOTE_LOCALLY } from '../../project/projectActionTypes'
 import { getVoteId } from '../getVoteId'
-import { endRefusedWrite, trackVoteWrite } from '../trackVoteWrite'
+import {
+    dateUndatedVote,
+    endRefusedWrite,
+    getCreationDate,
+    trackVoteWrite,
+} from '../trackVoteWrite'
 import type { TFunction } from 'i18next'
 import type { Vote, VoteItem } from '../../../core/models'
 import type { AppThunk } from '../../../store'
@@ -64,9 +69,7 @@ export const upVoteOnTextVoteItemVote =
             voteItemId: voteItem.id,
             id: id,
             voteId,
-            createdAt: existingVote
-                ? existingVote.createdAt
-                : serverTimestamp(),
+            ...getCreationDate(existingVote),
             updatedAt: serverTimestamp(),
             voteType: VOTE_TYPE_TEXT_PLUS,
             userId: getUserSelector(state)!.uid,
@@ -98,11 +101,14 @@ export const upVoteOnTextVoteItemVote =
             },
         })
 
-        setDoc(
-            doc(fireStoreMainInstance, 'projects', projectId, 'userVotes', id),
-            voteContent,
-            { merge: true }
+        const voteRef = doc(
+            fireStoreMainInstance,
+            'projects',
+            projectId,
+            'userVotes',
+            id
         )
+        setDoc(voteRef, voteContent, { merge: true })
             .then(() => {
                 if (endWrite(true).isLastWrite) {
                     dispatch({
@@ -111,6 +117,7 @@ export const upVoteOnTextVoteItemVote =
                             voteId: id,
                         },
                     })
+                    dateUndatedVote(voteRef, voteContent)
                 }
                 trackVote(project.name, projectId, voteItem.type)
             })

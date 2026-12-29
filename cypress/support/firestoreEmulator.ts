@@ -285,6 +285,51 @@ export const getUserVoteStatus = (
         })
         .then(({ body }) => body.fields?.status?.stringValue ?? null)
 
+/** Waits until a user vote has a stored creation date, and gives it. */
+export const waitForUserVoteDate = (
+    voteId: string
+): Cypress.Chainable<string | null> =>
+    pollUntil(
+        'the creation date of the vote',
+        () =>
+            cy
+                .request<{ fields?: Record<string, FirestoreValue> }>({
+                    url: testProjectUrl(`/userVotes/${voteId}`),
+                    headers: OWNER_HEADERS,
+                    log: false,
+                })
+                .then(({ body }) =>
+                    cy.wrap(body.fields?.createdAt?.timestampValue ?? null, {
+                        log: false,
+                    })
+                ),
+        (date) => date !== null
+    )
+
+/**
+ * Deletes a comment and its result, as the reset of the votes does: the page
+ * under test is not told.
+ */
+export const resetComment = (
+    talkId: string,
+    voteItemId: string,
+    voteId: string
+) => {
+    cy.request({
+        method: 'DELETE',
+        url: testProjectUrl(`/userVotes/${voteId}`),
+        headers: OWNER_HEADERS,
+    })
+    const path = [voteItemId, voteId].map(toFieldPath).join('.')
+    // A field of the mask without a value is removed
+    cy.request({
+        method: 'PATCH',
+        url: `${testProjectUrl(`/sessionVotes/${talkId}`)}?updateMask.fieldPaths=${encodeURIComponent(path)}`,
+        headers: OWNER_HEADERS,
+        body: { fields: {} },
+    })
+}
+
 const isActive = (vote: UserVote) => vote.status === 'active'
 
 /**

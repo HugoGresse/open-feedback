@@ -32,7 +32,12 @@ import {
 } from '../../core/contants'
 import { trackUnvote, trackVote } from '../utils/track'
 import { getVoteId } from './getVoteId'
-import { endRefusedWrite, trackVoteWrite } from './trackVoteWrite'
+import {
+    dateUndatedVote,
+    endRefusedWrite,
+    getCreationDate,
+    trackVoteWrite,
+} from './trackVoteWrite'
 import { isVoteAllowed } from './actions/isVoteAllowed'
 import type { TFunction } from 'i18next'
 import type { Vote, VoteItem, VotesMap } from '../../core/models'
@@ -77,9 +82,7 @@ export const voteFor = (
             talkId: talkId,
             voteItemId: voteItem.id,
             id: id,
-            createdAt: existingVote
-                ? existingVote.createdAt
-                : serverTimestamp(),
+            ...getCreationDate(existingVote),
             updatedAt: serverTimestamp(),
             userId: getUserSelector(getState())!.uid,
             status: isHidden ? VOTE_STATUS_HIDDEN : VOTE_STATUS_ACTIVE,
@@ -115,11 +118,14 @@ export const voteFor = (
             })
         }
 
-        setDoc(
-            doc(fireStoreMainInstance, 'projects', projectId, 'userVotes', id),
-            voteContent,
-            { merge: true }
+        const voteRef = doc(
+            fireStoreMainInstance,
+            'projects',
+            projectId,
+            'userVotes',
+            id
         )
+        setDoc(voteRef, voteContent, { merge: true })
             .then(() => {
                 if (endWrite(true).isLastWrite) {
                     dispatch({
@@ -128,6 +134,7 @@ export const voteFor = (
                             voteId: id,
                         },
                     })
+                    dateUndatedVote(voteRef, voteContent)
                 }
                 trackVote(project.name, projectId, voteItem.type)
             })
