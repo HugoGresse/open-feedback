@@ -80,11 +80,17 @@ describe('A talk page open while the user signs out in another tab', () => {
         cy.contains(booleanVoteItem.name).click()
         cy.contains('you were signed out')
 
-        cy.get<HTMLIFrameElement>('#other-tab').then(([tab]) => {
-            tab.contentDocument
-                ?.querySelector<HTMLButtonElement>('.fakeLogin')
-                ?.click()
-        })
+        // Its page reloads once it signed out the user
+        cy.get<HTMLIFrameElement>('#other-tab')
+            .should(([tab]) => {
+                expect(tab.contentDocument?.querySelector('.fakeLogin')).to
+                    .exist
+            })
+            .then(([tab]) => {
+                tab.contentDocument
+                    ?.querySelector<HTMLButtonElement>('.fakeLogin')
+                    ?.click()
+            })
         cy.get(voteTextAreaSelector).should('have.value', organizerComment)
         cy.contains('.comments li', organizerComment).should(
             'contain',
