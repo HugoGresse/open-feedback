@@ -66,7 +66,7 @@ export const voteOnScale =
             createdAt: currentVote?.createdAt ?? serverTimestamp(),
             updatedAt: serverTimestamp(),
         }
-        const endWrite = trackVoteWrite(vote, currentVote, getState)
+        const { writeId, endWrite } = trackVoteWrite(vote, currentVote)
         dispatch({
             type: ADD_VOTE_BEFORE_SUCCESS,
             payload: { [id]: { ...vote, pending: true } },
@@ -74,12 +74,12 @@ export const voteOnScale =
         const changes = [
             { vote: currentVote, amount: -1 },
             { vote, amount: 1 },
-        ]
+        ] as const
         for (const { vote, amount } of changes) {
             if (isCounted(vote)) {
                 dispatch({
                     type: INCREMENT_VOTE_LOCALLY,
-                    payload: { vote, amount },
+                    payload: { vote, amount, writeId },
                 })
             }
         }

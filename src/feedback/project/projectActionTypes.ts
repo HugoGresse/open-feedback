@@ -1,6 +1,5 @@
 import type { FirestoreError } from 'firebase/firestore'
 import type { Project, TalkVotes, Vote } from '../../core/models'
-import type { VoteResultSnapshot } from './voteResult'
 
 export const GET_PROJECT_SUCCESS = 'project/get/success'
 export const GET_PROJECT_ERROR = 'project/get/error'
@@ -8,7 +7,7 @@ export const GET_PROJECT_NOTFOUND = 'project/get/notFound'
 export const GET_PROJECT_VOTE_RESULT_SUCCESS = 'project/getVoteResult/success'
 export const GET_PROJECT_VOTE_RESULT_ERROR = 'project/getVoteResult/error'
 export const INCREMENT_VOTE_LOCALLY = 'project/incrementVoteLocally'
-export const RESTORE_VOTE_RESULT = 'project/restoreVoteResult'
+export const UNDO_VOTES_LOCALLY = 'project/undoVotesLocally'
 export const SET_SELECTED_DATE = 'project/setSelectedDate'
 
 /**
@@ -22,8 +21,10 @@ export interface LocalVote extends Omit<Vote, 'pending'> {
 
 export interface IncrementVoteLocallyPayload {
     vote: LocalVote
-    /** 1 to add the vote, -1 to remove it, missing to update a text vote. */
-    amount?: number
+    /** 1 to add the vote (or edit a text vote), -1 to remove it. */
+    amount: 1 | -1
+    /** The write of the vote, to undo the change when it is refused. */
+    writeId: number
 }
 
 /** Aggregated votes of one talk as dispatched once read from Firestore. */
@@ -43,7 +44,7 @@ export type ProjectAction =
           payload: IncrementVoteLocallyPayload
       }
     | {
-          type: typeof RESTORE_VOTE_RESULT
-          payload: { vote: Vote; snapshot: VoteResultSnapshot }
+          type: typeof UNDO_VOTES_LOCALLY
+          payload: { talkId: string; writeIds: number[] }
       }
     | { type: typeof SET_SELECTED_DATE; payload: { date: string } }

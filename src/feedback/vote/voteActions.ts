@@ -93,7 +93,7 @@ export const voteFor = (
             }
         }
 
-        const endWrite = trackVoteWrite(voteContent, existingVote, getState)
+        const { writeId, endWrite } = trackVoteWrite(voteContent, existingVote)
         dispatch({
             type: ADD_VOTE_BEFORE_SUCCESS,
             payload: {
@@ -110,6 +110,7 @@ export const voteFor = (
                 payload: {
                     vote: voteContent,
                     amount: 1,
+                    writeId,
                 },
             })
         }
@@ -162,10 +163,9 @@ export const removeVote = (
         }
 
         const project = getProjectSelector(getState())!
-        const endWrite = trackVoteWrite(
+        const { writeId, endWrite } = trackVoteWrite(
             { ...previousVote, status: VOTE_STATUS_DELETED },
-            previousVote,
-            getState
+            previousVote
         )
 
         dispatch({
@@ -178,6 +178,7 @@ export const removeVote = (
             payload: {
                 vote: voteToDelete,
                 amount: -1,
+                writeId,
             },
         })
 

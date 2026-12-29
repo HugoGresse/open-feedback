@@ -121,7 +121,7 @@ const INIT_ACTION = { type: '@@init' } as never
 /** A store holding the vote and project (aggregated results) reducers. */
 const createStore = (
     currentUserVotes: VoteState['currentUserVotes'],
-    talkVotes: TalkVotes = { vi1: 0, vi2: textResults() }
+    talkVotes: TalkVotes | null = { vi1: 0, vi2: textResults() }
 ) => {
     let votes: VoteState = {
         currentUserVotes,
@@ -142,7 +142,9 @@ const createStore = (
             payload: { ...results, id: 't1' },
         })
     }
-    loadResults(talkVotes)
+    if (talkVotes) {
+        loadResults(talkVotes)
+    }
     vi.mocked(dispatch).mockClear()
     return {
         dispatch,
@@ -315,7 +317,52 @@ describe('a refused write', () => {
         store.loadResults({})
         await settle()
 
-        expect(store.results()).toEqual({})
+        expect(store.getState().project.talkVotes).toEqual({
+            t1: { id: 't1' },
+        })
+    })
+
+    // Two votes of the user on one item, one of them made by another tab
+    test.each([
+        [false, false, 5],
+        [false, true, 4],
+        [true, false, 4],
+        [true, true, 3],
+    ])(
+        'undoes its own change of a count: removals saved %j and %j',
+        async (isFirstSaved, isSecondSaved, count) => {
+            const otherVote: Vote = { ...activeVote, id: 'v2' }
+            const store = createStore(
+                { [activeVote.id]: activeVote, [otherVote.id]: otherVote },
+                { vi1: 5 }
+            )
+            for (const [vote, isSaved] of [
+                [activeVote, isFirstSaved],
+                [otherVote, isSecondSaved],
+            ] as const) {
+                if (isSaved) {
+                    firestoreSet.mockResolvedValueOnce(undefined)
+                } else {
+                    firestoreSet.mockRejectedValueOnce(new Error('refused'))
+                }
+                store.run(removeVote(vote, translate))
+            }
+            expect(store.count()).toBe(3)
+            await settle()
+
+            expect(store.count()).toBe(count)
+        }
+    )
+
+    test('leaves results that are still loading alone', async () => {
+        const hiddenVote: Vote = { ...textVote, status: VOTE_STATUS_HIDDEN }
+        const store = createStore({ [hiddenVote.id]: hiddenVote }, null)
+        store.run(voteFor('t1', textItem, 'edited', translate, hiddenVote))
+        store.run(voteFor('t1', booleanItem, null, translate))
+        await settle()
+
+        // The page tells loaded results by their presence
+        expect(store.getState().project.talkVotes?.t1).toBeUndefined()
     })
 
     test('keeps the other changes made to the results since', async () => {

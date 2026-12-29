@@ -73,7 +73,7 @@ export const upVoteOnTextVoteItemVote =
             status: VOTE_STATUS_ACTIVE,
         }
 
-        const endWrite = trackVoteWrite(voteContent, existingVote, getState)
+        const { writeId, endWrite } = trackVoteWrite(voteContent, existingVote)
         dispatch({
             type: ADD_VOTE_BEFORE_SUCCESS,
             payload: {
@@ -94,6 +94,7 @@ export const upVoteOnTextVoteItemVote =
                     plus: 1,
                 },
                 amount: 1,
+                writeId,
             },
         })
 
@@ -141,10 +142,9 @@ export const removeUpVoteOnTextVoteItemVote =
         // An up-vote always references the up-voted text vote
         const upVotedVoteId = voteToDelete.voteId!
 
-        const endWrite = trackVoteWrite(
+        const { writeId, endWrite } = trackVoteWrite(
             { ...previousVote, status: VOTE_STATUS_DELETED },
-            previousVote,
-            getState
+            previousVote
         )
 
         dispatch({
@@ -162,6 +162,7 @@ export const removeUpVoteOnTextVoteItemVote =
                     plus: 1,
                 },
                 amount: -1,
+                writeId,
             },
         })
 

@@ -217,6 +217,34 @@ describe('voteOnScale', () => {
         expect(page.getCounts()).toEqual({ 1: 5, 2: 4 })
     })
 
+    test.each([
+        ['both', false, { 2: 5 }],
+        ['only the removal', true, { 2: 5, 3: 1 }],
+    ])(
+        'undoes its own change of the counts with two votes: %s refused',
+        async (_name, isAnswerSaved, counts) => {
+            const page = openPage(
+                [
+                    savedVote({ id: 'v0', status: VOTE_STATUS_DELETED }),
+                    savedVote(),
+                ],
+                { 2: 5 }
+            )
+            page.answer(null)
+            page.answer(3)
+            expect(writes.map(({ data }) => data.id)).toEqual(['v1', 'v0'])
+            writes[0].fail(new Error('refused'))
+            if (isAnswerSaved) {
+                writes[1].succeed()
+            } else {
+                writes[1].fail(new Error('refused'))
+            }
+            await waitForReducers()
+
+            expect(page.getCounts()).toEqual(counts)
+        }
+    )
+
     test('forgets a new vote when none of its answers were written', async () => {
         const page = openPage()
         page.answer(2)
