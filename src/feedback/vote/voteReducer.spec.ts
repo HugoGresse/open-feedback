@@ -6,6 +6,7 @@ import {
     GET_USER_VOTES_SUCCESS,
     REMOVE_VOTE_BEFORE_SUCCESS,
 } from './voteActionTypes'
+import { LOGOUT } from '../auth/authActionTypes'
 import { VOTE_STATUS_ACTIVE } from '../../core/contants'
 import type { FirestoreDate, Vote } from '../../core/models'
 import type { FirestoreError } from 'firebase/firestore'
@@ -61,6 +62,15 @@ describe('voteReducer user votes loading', () => {
         expect(state.userVotesSettled).toBe(true)
         expect(state.currentUserVotes).toEqual({})
         expect(state.errorVotesLoad).toBe('failed')
+    })
+})
+
+describe('voteReducer sign-out', () => {
+    test('forgets the votes of the user, to load again for the next one', () => {
+        const state = voteReducer(initialState, { type: LOGOUT })
+
+        expect(state.currentUserVotes).toEqual({})
+        expect(state.userVotesSettled).toBe(false)
     })
 })
 

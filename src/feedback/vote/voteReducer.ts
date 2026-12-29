@@ -12,6 +12,7 @@ import {
     UPDATE_VOTE_SUCCESS,
     type VoteAction,
 } from './voteActionTypes'
+import { LOGOUT, type LogoutAction } from '../auth/authActionTypes'
 import { VOTE_STATUS_DELETED } from '../../core/contants'
 import type { VotesMap } from '../../core/models'
 
@@ -36,9 +37,16 @@ const initState: VoteState = {
 
 export const voteReducer = (
     state: VoteState = initState,
-    action: VoteAction
+    action: VoteAction | LogoutAction
 ): VoteState => {
     switch (action.type) {
+        case LOGOUT:
+            // The next user loads their own
+            return {
+                ...state,
+                currentUserVotes: {},
+                userVotesSettled: false,
+            }
         case GET_USER_VOTES_SUCCESS:
             return {
                 ...state,
