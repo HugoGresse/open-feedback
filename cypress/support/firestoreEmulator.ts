@@ -306,13 +306,29 @@ export const waitForUserVoteDate = (
         (date) => date !== null
     )
 
-/** As the reset of the votes does: the page under test is not told. */
-export const deleteUserVote = (voteId: string) =>
+/**
+ * Deletes a comment and its result, as the reset of the votes does: the page
+ * under test is not told.
+ */
+export const resetComment = (
+    talkId: string,
+    voteItemId: string,
+    voteId: string
+) => {
     cy.request({
         method: 'DELETE',
         url: testProjectUrl(`/userVotes/${voteId}`),
         headers: OWNER_HEADERS,
     })
+    const path = [voteItemId, voteId].map(toFieldPath).join('.')
+    // A field of the mask without a value is removed
+    cy.request({
+        method: 'PATCH',
+        url: `${testProjectUrl(`/sessionVotes/${talkId}`)}?updateMask.fieldPaths=${encodeURIComponent(path)}`,
+        headers: OWNER_HEADERS,
+        body: { fields: {} },
+    })
+}
 
 const isActive = (vote: UserVote) => vote.status === 'active'
 

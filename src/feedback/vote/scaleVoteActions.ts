@@ -97,8 +97,8 @@ export const voteOnScale =
                         type: ADD_VOTE_SUCCESS,
                         payload: { voteId: id },
                     })
+                    dateUndatedVote(voteRef, vote)
                 }
-                dateUndatedVote(voteRef, vote)
                 if (value === null) {
                     trackUnvote(project.name, projectId)
                 } else {

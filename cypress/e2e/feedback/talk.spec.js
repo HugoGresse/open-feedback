@@ -4,10 +4,10 @@ import { FeedbackApp } from '../../support/FeedbackApp'
 import { VOTE_ITEM_TYPES } from '../../support/AdminApp.VotingForm'
 import {
     booleanVoteCount,
-    deleteUserVote,
     findTextVote,
     findTextVoteId,
     getAggregatedTalkVotes,
+    resetComment,
     saveUserVote,
     updateTestProject,
     waitForAggregatedTalkVotes,
@@ -221,7 +221,7 @@ describe('Single talk', function () {
                 saveComment(texts[1], 'Update').should('equal', voteId)
                 waitForUserVoteDate(voteId).should('equal', createdAt)
 
-                deleteUserVote(voteId)
+                resetComment(talkId, textVoteItemId, voteId)
                 saveComment(texts[2], 'Update').should('equal', voteId)
                 waitForUserVoteDate(voteId).should('not.equal', createdAt)
             })

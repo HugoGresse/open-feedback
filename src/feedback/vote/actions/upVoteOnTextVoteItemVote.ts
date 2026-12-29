@@ -117,8 +117,8 @@ export const upVoteOnTextVoteItemVote =
                             voteId: id,
                         },
                     })
+                    dateUndatedVote(voteRef, voteContent)
                 }
-                dateUndatedVote(voteRef, voteContent)
                 trackVote(project.name, projectId, voteItem.type)
             })
             .catch((error: unknown) =>
