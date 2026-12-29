@@ -63,7 +63,6 @@ const decodeFields = (
 export interface AggregatedTextVote {
     text?: string
     plus?: number
-    createdAt?: string
 }
 
 /**
@@ -285,6 +284,35 @@ export const getUserVoteStatus = (
             headers: OWNER_HEADERS,
         })
         .then(({ body }) => body.fields?.status?.stringValue ?? null)
+
+/** Waits until a user vote has a stored creation date, and gives it. */
+export const waitForUserVoteDate = (
+    voteId: string
+): Cypress.Chainable<string | null> =>
+    pollUntil(
+        'the creation date of the vote',
+        () =>
+            cy
+                .request<{ fields?: Record<string, FirestoreValue> }>({
+                    url: testProjectUrl(`/userVotes/${voteId}`),
+                    headers: OWNER_HEADERS,
+                    log: false,
+                })
+                .then(({ body }) =>
+                    cy.wrap(body.fields?.createdAt?.timestampValue ?? null, {
+                        log: false,
+                    })
+                ),
+        (date) => date !== null
+    )
+
+/** As the reset of the votes does: the page under test is not told. */
+export const deleteUserVote = (voteId: string) =>
+    cy.request({
+        method: 'DELETE',
+        url: testProjectUrl(`/userVotes/${voteId}`),
+        headers: OWNER_HEADERS,
+    })
 
 const isActive = (vote: UserVote) => vote.status === 'active'
 

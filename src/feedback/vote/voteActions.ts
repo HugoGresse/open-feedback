@@ -33,6 +33,7 @@ import {
 import { trackUnvote, trackVote } from '../utils/track'
 import { getVoteId } from './getVoteId'
 import {
+    dateUndatedVote,
     endRefusedWrite,
     getCreationDate,
     trackVoteWrite,
@@ -117,11 +118,14 @@ export const voteFor = (
             })
         }
 
-        setDoc(
-            doc(fireStoreMainInstance, 'projects', projectId, 'userVotes', id),
-            voteContent,
-            { merge: true }
+        const voteRef = doc(
+            fireStoreMainInstance,
+            'projects',
+            projectId,
+            'userVotes',
+            id
         )
+        setDoc(voteRef, voteContent, { merge: true })
             .then(() => {
                 if (endWrite(true).isLastWrite) {
                     dispatch({
@@ -131,6 +135,7 @@ export const voteFor = (
                         },
                     })
                 }
+                dateUndatedVote(voteRef, voteContent)
                 trackVote(project.name, projectId, voteItem.type)
             })
             .catch((error: unknown) =>

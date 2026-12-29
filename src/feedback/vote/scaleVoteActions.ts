@@ -15,6 +15,7 @@ import { getProjectSelector } from '../project/projectSelectors'
 import { trackUnvote, trackVote } from '../utils/track'
 import { isVoteAllowed } from './actions/isVoteAllowed'
 import {
+    dateUndatedVote,
     endRefusedWrite,
     getCreationDate,
     trackVoteWrite,
@@ -88,7 +89,8 @@ export const voteOnScale =
             }
         }
 
-        setDoc(doc(userVotesRef, id), vote, { merge: true })
+        const voteRef = doc(userVotesRef, id)
+        setDoc(voteRef, vote, { merge: true })
             .then(() => {
                 if (endWrite(true).isLastWrite) {
                     dispatch({
@@ -96,6 +98,7 @@ export const voteOnScale =
                         payload: { voteId: id },
                     })
                 }
+                dateUndatedVote(voteRef, vote)
                 if (value === null) {
                     trackUnvote(project.name, projectId)
                 } else {

@@ -20,6 +20,7 @@ import {
 import { INCREMENT_VOTE_LOCALLY } from '../../project/projectActionTypes'
 import { getVoteId } from '../getVoteId'
 import {
+    dateUndatedVote,
     endRefusedWrite,
     getCreationDate,
     trackVoteWrite,
@@ -100,11 +101,14 @@ export const upVoteOnTextVoteItemVote =
             },
         })
 
-        setDoc(
-            doc(fireStoreMainInstance, 'projects', projectId, 'userVotes', id),
-            voteContent,
-            { merge: true }
+        const voteRef = doc(
+            fireStoreMainInstance,
+            'projects',
+            projectId,
+            'userVotes',
+            id
         )
+        setDoc(voteRef, voteContent, { merge: true })
             .then(() => {
                 if (endWrite(true).isLastWrite) {
                     dispatch({
@@ -114,6 +118,7 @@ export const upVoteOnTextVoteItemVote =
                         },
                     })
                 }
+                dateUndatedVote(voteRef, voteContent)
                 trackVote(project.name, projectId, voteItem.type)
             })
             .catch((error: unknown) =>

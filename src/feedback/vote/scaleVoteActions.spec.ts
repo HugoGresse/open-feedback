@@ -14,22 +14,23 @@ import { type VoteState, voteReducer } from './voteReducer'
 
 interface Write {
     data: Vote
+    options?: { merge?: boolean }
     succeed: () => void
     fail: (error: Error) => void
 }
 const writes = vi.hoisted((): Write[] => [])
+const firestoreGet = vi.hoisted(() => vi.fn())
 
 vi.mock('firebase/firestore', () => ({
     collection: vi.fn(),
     doc: () => ({ id: 'v1' }),
-    setDoc: (_ref: unknown, data: Vote) =>
+    getDoc: firestoreGet,
+    setDoc: (_ref: unknown, data: Vote, options?: Write['options']) =>
         new Promise<void>((succeed, fail) => {
-            writes.push({ data, succeed, fail })
+            writes.push({ data, options, succeed, fail })
         }),
     serverTimestamp: () => 'serverTimestamp',
-    Timestamp: class {
-        static now = () => 'now'
-    },
+    Timestamp: Object.assign(class {}, { now: () => 'now' }),
 }))
 vi.mock('../../firebase.ts', () => ({ fireStoreMainInstance: {} }))
 vi.mock('./actions/isVoteAllowed', () => ({ isVoteAllowed: () => true }))
@@ -112,6 +113,8 @@ const waitForReducers = () => new Promise((resolve) => setTimeout(resolve))
 describe('voteOnScale', () => {
     beforeEach(() => {
         writes.length = 0
+        firestoreGet.mockReset()
+        firestoreGet.mockResolvedValue({ exists: () => false })
         vi.spyOn(console, 'error').mockImplementation(() => {})
     })
 
@@ -160,12 +163,34 @@ describe('voteOnScale', () => {
         await waitForReducers()
         for (const value of [1, null, 2] as const) {
             page.answer(value)
-            const { data, succeed } = writes[writes.length - 1]
+            const { data, options, succeed } = writes[writes.length - 1]
             expect(data).not.toHaveProperty('createdAt')
+            expect(options).toEqual({ merge: true })
             expect(data.updatedAt).toBe('serverTimestamp')
             succeed()
             await waitForReducers()
         }
+    })
+
+    test('dates an answer changed after a reset of the votes', async () => {
+        const page = openPage()
+        page.answer(2)
+        writes[0].succeed()
+        await waitForReducers()
+
+        // The write below makes the document again
+        firestoreGet.mockResolvedValue({
+            exists: () => true,
+            get: () => undefined,
+        })
+        page.answer(3)
+        writes[1].succeed()
+        await waitForReducers()
+        expect(writes[2]).toMatchObject({
+            data: { createdAt: 'serverTimestamp' },
+            options: { merge: true },
+        })
+        expect(writes).toHaveLength(3)
     })
 
     test('removes the answer, and writes nothing for the same one', () => {

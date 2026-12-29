@@ -4,6 +4,7 @@ import { FeedbackApp } from '../../support/FeedbackApp'
 import { VOTE_ITEM_TYPES } from '../../support/AdminApp.VotingForm'
 import {
     booleanVoteCount,
+    deleteUserVote,
     findTextVote,
     findTextVoteId,
     getAggregatedTalkVotes,
@@ -11,6 +12,7 @@ import {
     updateTestProject,
     waitForAggregatedTalkVotes,
     waitForSettledTalkVotes,
+    waitForUserVoteDate,
 } from '../../support/firestoreEmulator'
 
 // The talk and its vote items in cypress/fixtures/firebase-emulators-data
@@ -183,11 +185,6 @@ describe('Single talk', function () {
         waitForAggregatedVotes('the text vote', (votes) =>
             findTextVote(votes, textVoteItemId, inputText)
         )
-            .then(
-                (votes) =>
-                    findTextVote(votes, textVoteItemId, inputText).createdAt
-            )
-            .as('createdAt')
 
         cy.get(voteTextAreaSelector).type(textEdited)
         cy.contains('Update').click()
@@ -195,13 +192,7 @@ describe('Single talk', function () {
         cy.get('.comments').should('contain', '1 vote')
         waitForAggregatedVotes('the edited text vote', (votes) =>
             findTextVote(votes, textVoteItemId, inputText + textEdited)
-        ).then(function (votes) {
-            expect(
-                findTextVote(votes, textVoteItemId, inputText + textEdited)
-                    .createdAt,
-                'creation date after the edit'
-            ).to.equal(this.createdAt)
-        })
+        )
 
         cy.contains('Delete').click()
         cy.get('.comments').should('not.contain', inputText + textEdited)
@@ -209,6 +200,37 @@ describe('Single talk', function () {
             'the text vote removal',
             (votes) =>
                 !findTextVote(votes, textVoteItemId, inputText + textEdited)
+        )
+    })
+
+    it('Check that an edited comment keeps its creation date, or gets one after a reset of the votes', function () {
+        feedback.clearUserSession()
+
+        const texts = [stringGenerator(), stringGenerator(), stringGenerator()]
+        const saveComment = (text, button) => {
+            cy.get(voteTextAreaSelector).clear()
+            cy.get(voteTextAreaSelector).type(text)
+            cy.contains(button).click()
+            return waitForAggregatedVotes(`the comment ${text}`, (votes) =>
+                findTextVote(votes, textVoteItemId, text)
+            ).then((votes) => findTextVoteId(votes, textVoteItemId, text))
+        }
+
+        saveComment(texts[0], 'Save').then((voteId) => {
+            waitForUserVoteDate(voteId).then((createdAt) => {
+                saveComment(texts[1], 'Update').should('equal', voteId)
+                waitForUserVoteDate(voteId).should('equal', createdAt)
+
+                deleteUserVote(voteId)
+                saveComment(texts[2], 'Update').should('equal', voteId)
+                waitForUserVoteDate(voteId).should('not.equal', createdAt)
+            })
+        })
+
+        cy.contains('Delete').click()
+        waitForAggregatedVotes(
+            'the text vote removal',
+            (votes) => !findTextVote(votes, textVoteItemId, texts[2])
         )
     })
 

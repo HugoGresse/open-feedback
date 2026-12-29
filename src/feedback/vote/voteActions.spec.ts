@@ -30,18 +30,18 @@ import type {
 import type { AppDispatch, AppThunk, RootState } from '../../store'
 
 const firestoreSet = vi.hoisted(() => vi.fn())
+const firestoreGet = vi.hoisted(() => vi.fn())
 const firestoreDoc = vi.hoisted(() =>
     vi.fn((_db: unknown, ...segments: string[]) => segments.join('/'))
 )
 
 vi.mock('firebase/firestore', () => ({
     doc: firestoreDoc,
+    getDoc: firestoreGet,
     setDoc: firestoreSet,
     // A new object for each write, like the SDK
     serverTimestamp: () => ({ type: 'serverTimestamp' }),
-    Timestamp: class {
-        static now = () => 'now'
-    },
+    Timestamp: Object.assign(class {}, { now: () => 'now' }),
 }))
 vi.mock('../../firebase.ts', () => ({ fireStoreMainInstance: {} }))
 vi.mock('./getVoteId', () => ({ getVoteId: vi.fn() }))
@@ -177,6 +177,8 @@ beforeEach(() => {
     firestoreSet.mockReset()
     firestoreDoc.mockClear()
     firestoreSet.mockRejectedValue(new Error('offline'))
+    firestoreGet.mockReset()
+    firestoreGet.mockResolvedValue({ exists: () => false })
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 
@@ -769,31 +771,47 @@ describe('removeVote of a comment that failed to save', () => {
 })
 
 describe('the creation date of a vote', () => {
-    let document: Record<string, unknown>
+    /** The only document Firestore holds, undefined when there is none. */
+    let savedDocument: Record<string, unknown> | undefined
 
-    /** Merges the writes into one document, dated by the write they came in. */
-    const holdDocument = (...answers: boolean[]) => {
-        document = {}
-        answers.forEach((isSaved, index) => {
-            firestoreSet.mockImplementationOnce(async (_ref, data) => {
-                if (!isSaved) {
-                    throw new Error('refused')
-                }
-                for (const [field, value] of Object.entries(data)) {
-                    // Like the SDK
-                    expect(value, field).not.toBeUndefined()
-                    const isServerDate =
-                        (value as { type?: string } | null)?.type ===
-                        'serverTimestamp'
-                    document[field] = isServerDate
-                        ? `write ${index + 1}`
-                        : value
-                }
+    /** Dates each write by its rank. Refuses the ones of these ranks. */
+    const mockFirestore = ({ refused = [] as number[] } = {}) => {
+        let rank = 0
+        firestoreSet.mockImplementation((_ref, data, options) => {
+            const fields = Object.entries(data)
+            if (fields.some(([, value]) => value === undefined)) {
+                throw new Error('Unsupported field value: undefined')
+            }
+            rank++
+            if (refused.includes(rank)) {
+                return Promise.reject(new Error('refused'))
+            }
+            const datedFields = fields.map(([field, value]) => {
+                const { type } = (value ?? {}) as { type?: string }
+                return [
+                    field,
+                    type === 'serverTimestamp' ? `write ${rank}` : value,
+                ]
             })
+            savedDocument = {
+                ...(options?.merge && savedDocument),
+                ...Object.fromEntries(datedFields),
+            }
+            return Promise.resolve()
+        })
+        firestoreGet.mockImplementation(async () => {
+            const read = savedDocument
+            return {
+                exists: () => read !== undefined,
+                get: (field: string) => read?.[field],
+            }
         })
     }
 
-    beforeEach(reuseVoteOfStore)
+    beforeEach(() => {
+        savedDocument = undefined
+        reuseVoteOfStore()
+    })
 
     const upVotedComment: TextVoteResult = {
         id: 'c1',
@@ -810,66 +828,161 @@ describe('the creation date of a vote', () => {
         upVoteOnTextVoteItemVote(textItem, upVotedComment, translate)
 
     test('stays the one of the first write when a comment is edited', async () => {
-        holdDocument(true, true, true)
+        mockFirestore()
         const store = createStore({})
         for (const text of ['new', 'edit 1', 'edit 2']) {
             store.run(writeComment(text))
             await settle()
         }
 
-        expect(document).toMatchObject({
+        expect(savedDocument).toMatchObject({
             text: 'edit 2',
             createdAt: 'write 1',
             updatedAt: 'write 3',
         })
     })
 
-    test.each([
+    test('stays the one of the first write with two edits in flight', async () => {
+        mockFirestore()
+        const store = createStore({})
+        store.run(writeComment('new'))
+        await settle()
+        store.run(writeComment('edit 1'))
+        store.run(writeComment('edit 2'))
+        await settle()
+
+        expect(savedDocument).toMatchObject({
+            text: 'edit 2',
+            createdAt: 'write 1',
+        })
+    })
+
+    describe.each([
         ['vote', vote, removeVote],
         ['up-vote', upVote, removeUpVoteOnTextVoteItemVote],
-    ])(
-        'stays the one of the first write when a %s is removed and made again',
-        async (_name, add, remove) => {
-            holdDocument(true, true, true)
+    ])('when a %s is removed and made again', (_name, add, remove) => {
+        const addAndRemove = async () => {
+            mockFirestore()
             const store = createStore({})
             store.run(add())
             await settle()
             store.run(remove(store.votes()['new-id'], translate))
             await settle()
+            return store
+        }
+
+        test('stays the one of the first write', async () => {
+            const store = await addAndRemove()
             store.run(add())
             await settle()
 
-            expect(document).toMatchObject({
+            expect(savedDocument).toMatchObject({
                 status: VOTE_STATUS_ACTIVE,
                 createdAt: 'write 1',
                 updatedAt: 'write 3',
             })
-        }
-    )
+        })
+
+        test('is a new one after a reset of the votes', async () => {
+            const store = await addAndRemove()
+            savedDocument = undefined
+            store.run(add())
+            await settle()
+
+            expect(savedDocument).toMatchObject({
+                status: VOTE_STATUS_ACTIVE,
+                createdAt: 'write 4',
+                updatedAt: 'write 3',
+            })
+        })
+
+        test('is written again as it was loaded', async () => {
+            mockFirestore()
+            const createdAt = new Timestamp(1, 0)
+            const isUpVote = add === upVote
+            const loadedVote: Vote = {
+                ...deletedVote,
+                ...(isUpVote && {
+                    voteItemId: 'vi2',
+                    voteType: VOTE_TYPE_TEXT_PLUS,
+                    voteId: 'c1',
+                }),
+                createdAt,
+            }
+            const store = createStore({ [loadedVote.id]: loadedVote })
+            store.run(add())
+            await settle()
+
+            // Even when an organizer deleted the document since
+            expect(savedDocument?.createdAt).toBe(createdAt)
+            expect(firestoreGet).not.toHaveBeenCalled()
+        })
+    })
+
+    test('is a new one for a comment edited after a reset of the votes', async () => {
+        mockFirestore()
+        const store = createStore({})
+        store.run(writeComment('new'))
+        await settle()
+        savedDocument = undefined
+        store.run(writeComment('edit'))
+        await settle()
+
+        expect(savedDocument).toMatchObject({
+            text: 'edit',
+            createdAt: 'write 3',
+            updatedAt: 'write 2',
+        })
+    })
+
+    test('does not report a vote as refused when its date can not be read', async () => {
+        mockFirestore()
+        firestoreGet.mockRejectedValue(new Error('offline'))
+        const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
+        const store = createStore({})
+        store.run(writeComment('new'))
+        await settle()
+        store.run(writeComment('edit'))
+        await settle()
+
+        expect(warn).toHaveBeenCalledOnce()
+        expect(store.getState().votes.errorVotePost).toBeNull()
+        expect(store.votes()['new-id']).toMatchObject({
+            text: 'edit',
+            pending: false,
+        })
+        warn.mockRestore()
+    })
 
     test('is set by an edit sent before the refusal of the first write', async () => {
-        holdDocument(false, true)
+        mockFirestore({ refused: [1] })
         const store = createStore({})
         store.run(writeComment('new'))
         store.run(writeComment('edit'))
         await settle()
 
-        expect(document).toMatchObject({ text: 'edit', createdAt: 'write 2' })
+        expect(savedDocument).toMatchObject({
+            text: 'edit',
+            createdAt: 'write 2',
+        })
     })
 
     test('is set by the comment written again after a refusal', async () => {
-        holdDocument(false, true)
+        mockFirestore({ refused: [1] })
         const store = createStore({})
         store.run(writeComment('new'))
         await settle()
         store.run(writeComment('again'))
         await settle()
 
-        expect(document).toMatchObject({ text: 'again', createdAt: 'write 2' })
+        expect(savedDocument).toMatchObject({
+            text: 'again',
+            createdAt: 'write 2',
+        })
     })
 
     test('is not emptied by the edit of a vote reloaded before it was saved', async () => {
-        holdDocument(true, true)
+        mockFirestore()
         const store = createStore({})
         store.run(writeComment('new'))
         // Firestore reads the dates of a vote being written as null
@@ -885,28 +998,24 @@ describe('the creation date of a vote', () => {
         store.run(writeComment('edit'))
         await settle()
 
-        expect(document).toMatchObject({ text: 'edit', createdAt: 'write 1' })
+        expect(savedDocument).toMatchObject({
+            text: 'edit',
+            createdAt: 'write 1',
+        })
     })
 
-    test('is written again as it was loaded', async () => {
-        // An organizer may have deleted the document since
-        holdDocument(true)
-        const createdAt = new Timestamp(1, 0)
-        const store = createStore({ c1: { ...textVote, createdAt } })
-        store.run(writeComment('edit'))
-        await settle()
-
-        expect(document.createdAt).toBe(createdAt)
-    })
-
-    test('stays missing on an old vote without one', async () => {
-        holdDocument(true)
+    test('is given to an old vote without one when it is edited', async () => {
+        mockFirestore()
         const { createdAt: _, ...oldVote } = textVote
+        savedDocument = { ...oldVote }
         const store = createStore({ c1: oldVote })
         store.run(writeComment('edit'))
         await settle()
 
-        expect(document).toMatchObject({ text: 'edit', updatedAt: 'write 1' })
-        expect(document).not.toHaveProperty('createdAt')
+        expect(savedDocument).toMatchObject({
+            text: 'edit',
+            createdAt: 'write 2',
+            updatedAt: 'write 1',
+        })
     })
 })

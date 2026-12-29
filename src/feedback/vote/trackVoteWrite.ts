@@ -1,4 +1,10 @@
-import { serverTimestamp, Timestamp } from 'firebase/firestore'
+import {
+    type DocumentReference,
+    getDoc,
+    serverTimestamp,
+    setDoc,
+    Timestamp,
+} from 'firebase/firestore'
 import type { Vote } from '../../core/models'
 import type { AppDispatch } from '../../store'
 import { UNDO_VOTES_LOCALLY } from '../project/projectActionTypes'
@@ -34,6 +40,37 @@ export const getCreationDate = (
     }
     const { createdAt } = replacedVote
     return createdAt instanceof Timestamp ? { createdAt } : {}
+}
+
+/**
+ * Dates the document of a saved vote when it has no creation date: the
+ * organizers can delete the votes without the page knowing, and a write
+ * without the date then makes the document again. The dashboard only counts
+ * dated votes.
+ * @param voteRef
+ * @param vote the vote as written
+ */
+export const dateUndatedVote = async (
+    voteRef: DocumentReference,
+    vote: Vote
+) => {
+    if (vote.createdAt) {
+        return
+    }
+    try {
+        const snapshot = await getDoc(voteRef)
+        if (snapshot.exists() && snapshot.get('createdAt') === undefined) {
+            await setDoc(
+                voteRef,
+                { createdAt: serverTimestamp() },
+                { merge: true }
+            )
+        }
+    } catch (error) {
+        // The vote itself is saved: nothing to tell the user
+        // biome-ignore lint/suspicious/noConsole: intentional log
+        console.warn('Unable to check the date of the vote', error)
+    }
 }
 
 /**
