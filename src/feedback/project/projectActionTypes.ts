@@ -1,5 +1,10 @@
 import type { FirestoreError } from 'firebase/firestore'
-import type { Project, TalkVotes, Vote } from '../../core/models'
+import type {
+    AggregatedTextVote,
+    Project,
+    TalkVotes,
+    Vote,
+} from '../../core/models'
 
 export const GET_PROJECT_SUCCESS = 'project/get/success'
 export const GET_PROJECT_ERROR = 'project/get/error'
@@ -22,6 +27,8 @@ export interface IncrementVoteLocallyPayload {
     vote: LocalVote
     /** 1 to add the vote, -1 to remove it, missing to update a text vote. */
     amount?: number
+    /** The results of a removed text vote, to put it back as it was. */
+    removedTextVote?: AggregatedTextVote
 }
 
 /** Aggregated votes of one talk as dispatched once read from Firestore. */

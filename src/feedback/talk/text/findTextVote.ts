@@ -1,7 +1,7 @@
 import { VOTE_TYPE_TEXT_PLUS } from '../../../core/contants'
 import type { Vote } from '../../../core/models'
 
-type TextVote = Vote & { text: string }
+export type TextVote = Vote & { text: string }
 
 /**
  * Find the user's own comment among their votes on a text vote item.

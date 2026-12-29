@@ -24,7 +24,7 @@ import type { VoteResult } from './core/getVoteResultSelectorSelector'
 export type OnVoteChange = (
     voteItem: VoteItem,
     data: string | null,
-    vote?: Vote | null
+    vote?: Vote
 ) => void
 
 /** Called with the answer of the user on a scale, null when they remove it. */
