@@ -1,17 +1,23 @@
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import type { AppDispatch, RootState } from '../../store'
 import { getVotes } from './voteActions'
-import { GET_USER_VOTES_SUCCESS } from './voteActionTypes'
+import { GET_USER_VOTES_ERROR, GET_USER_VOTES_SUCCESS } from './voteActionTypes'
+
+const getDocs = vi.hoisted(() => vi.fn())
 
 vi.mock('firebase/firestore', () => ({
     collection: vi.fn(),
     query: vi.fn(),
     where: vi.fn(),
-    // One vote, read once the test had time to sign out
-    getDocs: async () => [{ id: 'v1', data: () => ({ userId: 'u1' }) }],
+    getDocs,
 }))
 vi.mock('../../firebase.ts', () => ({ fireStoreMainInstance: {} }))
 vi.mock('../utils/track', () => ({ trackVote: vi.fn(), trackUnvote: vi.fn() }))
+
+// Read once the test had time to sign out
+beforeEach(() => {
+    getDocs.mockResolvedValue([{ id: 'v1', data: () => ({ userId: 'u1' }) }])
+})
 
 const loadVotes = async (userAfterLoad: { uid: string } | null) => {
     let user: { uid: string } | null = { uid: 'u1' }
@@ -40,3 +46,13 @@ test.each([null, { uid: 'u2' }])(
         expect(await loadVotes(user)).not.toHaveBeenCalled()
     }
 )
+
+test('reports a failed load, unless it was for a former user', async () => {
+    getDocs.mockRejectedValue('refused')
+
+    expect(await loadVotes({ uid: 'u1' })).toHaveBeenCalledWith({
+        type: GET_USER_VOTES_ERROR,
+        payload: 'refused',
+    })
+    expect(await loadVotes(null)).not.toHaveBeenCalled()
+})

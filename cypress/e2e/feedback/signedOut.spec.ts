@@ -32,26 +32,45 @@ const openAdminInAnotherTab = () => {
 describe('A talk page open while the user signs out in another tab', () => {
     const feedback = new FeedbackApp()
 
-    it('stays open, without the votes of the user', () => {
-        const comment = stringGenerator()
-        // Its first load reloads every page open on the dev server
-        cy.visit('/admin/')
-        cy.clearFirebaseInstallAndAuth()
-        cy.reload()
-        cy.contains('Sign in', { timeout: 30000 })
-        waitForSettledTalkVotes(talkId, [booleanVoteItem.id], [textVoteItemId])
-        feedback.open(`2019-06-28/${talkId}`, { clearUserSession: true })
+    const openTalk = (options?: { clearUserSession: boolean }) => {
+        feedback.open(`2019-06-28/${talkId}`, options)
+        feedback.waitForTalkVotes()
+    }
+
+    const saveComment = (comment: string) => {
+        // The organizer has a comment already when the test runs again
+        cy.get(voteTextAreaSelector).clear()
         cy.get(voteTextAreaSelector).type(comment)
-        cy.contains('Save').click()
+        cy.contains('button', /save|update/i).click()
         waitForAggregatedTalkVotes(talkId, 'the comment', (votes) =>
             findTextVote(votes, textVoteItemId, comment)
         )
         cy.contains('.comments li', comment).should('contain', 'from you')
+    }
+
+    it('shows the comment of the next user, not the one of the former', () => {
+        const organizerComment = stringGenerator()
+        const comment = stringGenerator()
+        waitForSettledTalkVotes(talkId, [booleanVoteItem.id], [textVoteItemId])
+
+        // Its first load reloads every page open on the dev server
+        cy.visit('/admin/')
+        cy.clearFirebaseInstallAndAuth()
+        cy.reload()
+        cy.get('.fakeLogin', { timeout: 30000 }).click()
+        // Signed in, or the talk page would sign in anonymously
+        cy.getCookie('isLoggedIn').should('have.property', 'value', 'true')
+        openTalk()
+        saveComment(organizerComment)
+
+        openTalk({ clearUserSession: true })
+        cy.get(voteTextAreaSelector).should('have.value', '')
+        saveComment(comment)
 
         openAdminInAnotherTab()
 
         cy.contains('.comments li', comment).should('not.contain', 'from you')
-        // Its buttons would act on a comment of the next user
+        // Its buttons would act on the comment of the next user
         cy.get(voteTextAreaSelector).should('have.value', '')
         cy.get('[data-testid=VoteItems]').should(
             'have.attr',
@@ -60,5 +79,16 @@ describe('A talk page open while the user signs out in another tab', () => {
         )
         cy.contains(booleanVoteItem.name).click()
         cy.contains('you were signed out')
+
+        cy.get<HTMLIFrameElement>('#other-tab').then(([tab]) => {
+            tab.contentDocument
+                ?.querySelector<HTMLButtonElement>('.fakeLogin')
+                ?.click()
+        })
+        cy.get(voteTextAreaSelector).should('have.value', organizerComment)
+        cy.contains('.comments li', organizerComment).should(
+            'contain',
+            'from you'
+        )
     })
 })
