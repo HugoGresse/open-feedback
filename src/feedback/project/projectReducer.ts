@@ -7,6 +7,7 @@ import {
     GET_PROJECT_VOTE_RESULT_SUCCESS,
     INCREMENT_VOTE_LOCALLY,
     type ProjectAction,
+    RESTORE_VOTE_RESULT,
     SET_SELECTED_DATE,
 } from './projectActionTypes'
 import {
@@ -14,12 +15,11 @@ import {
     type AddVoteSuccessAction,
 } from '../vote/voteActionTypes'
 import { isScaleCounts } from '../../../functions/src/helpers/scaleVotes'
+import { asTextVotes, restoreVoteResult } from './voteResult'
 import type {
-    AggregatedTextVotes,
     AggregatedVoteItemValue,
     Project,
     ProjectTalkVotes,
-    TalkVotes,
 } from '../../core/models'
 
 /** Placeholder held until the project is loaded (`id` is null). */
@@ -36,7 +36,10 @@ export interface UnloadedProject {
 
 export interface ProjectState {
     project: Project | UnloadedProject
+    /** The results to show, with the votes of the user not saved yet. */
     talkVotes: ProjectTalkVotes | null
+    /** The results as last loaded. */
+    loadedTalkVotes: ProjectTalkVotes
     selectedDate: string
     projectLoadError: string | null
     projectLoadNotFound?: boolean
@@ -55,16 +58,11 @@ const initState: ProjectState = {
         chipColors: [],
     },
     talkVotes: null,
+    loadedTalkVotes: {},
     selectedDate: '',
     projectLoadError: null,
     projectVotesError: null,
 }
-
-/** The text votes of a vote item, `{}` when it holds none (or a counter). */
-export const asTextVotes = (value: TalkVotes[string]): AggregatedTextVotes =>
-    typeof value === 'object' && value !== null && !isScaleCounts(value)
-        ? value
-        : {}
 
 export const projectReducer = (
     state: ProjectState = initState,
@@ -86,7 +84,21 @@ export const projectReducer = (
                     ...state.talkVotes,
                     [action.payload.id]: action.payload,
                 },
+                loadedTalkVotes: {
+                    ...state.loadedTalkVotes,
+                    [action.payload.id]: action.payload,
+                },
             }
+        case RESTORE_VOTE_RESULT: {
+            const { vote, snapshot } = action.payload
+            return {
+                ...state,
+                talkVotes: {
+                    ...state.talkVotes,
+                    [vote.talkId]: restoreVoteResult(state, vote, snapshot),
+                },
+            }
+        }
         case ADD_VOTE_SUCCESS: {
             // Only useful for Text votes
             return {
@@ -94,7 +106,7 @@ export const projectReducer = (
             }
         }
         case INCREMENT_VOTE_LOCALLY: {
-            const { vote, amount, removedTextVote } = action.payload
+            const { vote, amount } = action.payload
 
             // undefined when the talk has no votes loaded yet
             const precedentData =
@@ -132,15 +144,6 @@ export const projectReducer = (
                             ...precedentTextVotes,
                         }
                         delete newVoteValue[vote.id]
-                    }
-                } else if (removedTextVote) {
-                    newVoteValue = {
-                        ...precedentTextVotes,
-                        [vote.id]: {
-                            // Results loaded since the removal are newer
-                            ...(precedentTextVotes[vote.id] ?? removedTextVote),
-                            text: vote.text,
-                        },
                     }
                 } else if (vote.plus) {
                     newVoteValue = {

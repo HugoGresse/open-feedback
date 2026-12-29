@@ -1,10 +1,6 @@
 import type { FirestoreError } from 'firebase/firestore'
-import type {
-    AggregatedTextVote,
-    Project,
-    TalkVotes,
-    Vote,
-} from '../../core/models'
+import type { Project, TalkVotes, Vote } from '../../core/models'
+import type { VoteResultSnapshot } from './voteResult'
 
 export const GET_PROJECT_SUCCESS = 'project/get/success'
 export const GET_PROJECT_ERROR = 'project/get/error'
@@ -12,6 +8,7 @@ export const GET_PROJECT_NOTFOUND = 'project/get/notFound'
 export const GET_PROJECT_VOTE_RESULT_SUCCESS = 'project/getVoteResult/success'
 export const GET_PROJECT_VOTE_RESULT_ERROR = 'project/getVoteResult/error'
 export const INCREMENT_VOTE_LOCALLY = 'project/incrementVoteLocally'
+export const RESTORE_VOTE_RESULT = 'project/restoreVoteResult'
 export const SET_SELECTED_DATE = 'project/setSelectedDate'
 
 /**
@@ -27,8 +24,6 @@ export interface IncrementVoteLocallyPayload {
     vote: LocalVote
     /** 1 to add the vote, -1 to remove it, missing to update a text vote. */
     amount?: number
-    /** The results of a removed text vote, to put it back as it was. */
-    removedTextVote?: AggregatedTextVote
 }
 
 /** Aggregated votes of one talk as dispatched once read from Firestore. */
@@ -46,5 +41,9 @@ export type ProjectAction =
     | {
           type: typeof INCREMENT_VOTE_LOCALLY
           payload: IncrementVoteLocallyPayload
+      }
+    | {
+          type: typeof RESTORE_VOTE_RESULT
+          payload: { vote: Vote; snapshot: VoteResultSnapshot }
       }
     | { type: typeof SET_SELECTED_DATE; payload: { date: string } }

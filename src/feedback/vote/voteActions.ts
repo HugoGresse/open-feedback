@@ -1,6 +1,5 @@
 import {
     ADD_VOTE_BEFORE_SUCCESS,
-    ADD_VOTE_ERROR,
     ADD_VOTE_SUCCESS,
     DELETE_VOTE_LOAD_ERROR,
     DELETE_VOTE_POST_ERROR,
@@ -22,11 +21,7 @@ import {
 } from 'firebase/firestore'
 import { fireStoreMainInstance } from '../../firebase.ts'
 import { getUserSelector } from '../auth/authSelectors'
-import {
-    getProjectSelector,
-    getProjectVoteResultsSelector,
-} from '../project/projectSelectors'
-import { asTextVotes } from '../project/projectReducer'
+import { getProjectSelector } from '../project/projectSelectors'
 import { getCurrentUserVotesSelector } from './voteSelectors'
 import { INCREMENT_VOTE_LOCALLY } from '../project/projectActionTypes'
 import {
@@ -37,15 +32,10 @@ import {
 } from '../../core/contants'
 import { trackUnvote, trackVote } from '../utils/track'
 import { getVoteId } from './getVoteId'
-import { trackVoteWrite } from './trackVoteWrite'
+import { endRefusedWrite, trackVoteWrite } from './trackVoteWrite'
 import { isVoteAllowed } from './actions/isVoteAllowed'
 import type { TFunction } from 'i18next'
-import type {
-    AggregatedTextVote,
-    Vote,
-    VoteItem,
-    VotesMap,
-} from '../../core/models'
+import type { Vote, VoteItem, VotesMap } from '../../core/models'
 import type { AppThunk } from '../../store'
 
 // The thunks below run from the Talk page: the project is loaded and the
@@ -103,6 +93,7 @@ export const voteFor = (
             }
         }
 
+        const endWrite = trackVoteWrite(voteContent, existingVote, getState)
         dispatch({
             type: ADD_VOTE_BEFORE_SUCCESS,
             payload: {
@@ -123,7 +114,6 @@ export const voteFor = (
             })
         }
 
-        const endWrite = trackVoteWrite(voteContent, existingVote)
         setDoc(
             doc(fireStoreMainInstance, 'projects', projectId, 'userVotes', id),
             voteContent,
@@ -140,37 +130,9 @@ export const voteFor = (
                 }
                 trackVote(project.name, projectId, voteItem.type)
             })
-            .catch((error: unknown) => {
-                const { isLastWrite, savedVote } = endWrite(false)
-                if (!isLastWrite) {
-                    return
-                }
-                dispatch({
-                    type: ADD_VOTE_ERROR,
-                    payload: {
-                        error: `Unable to save the vote, ${error}`,
-                        voteId: voteContent.id,
-                        // A re-used vote document stays in the user votes
-                        voteToRestore: savedVote,
-                    },
-                })
-
-                if (isHidden) {
-                    return
-                }
-                if (savedVote?.status !== VOTE_STATUS_ACTIVE) {
-                    dispatch({
-                        type: INCREMENT_VOTE_LOCALLY,
-                        payload: { vote: voteContent, amount: -1 },
-                    })
-                } else if (savedVote.text) {
-                    // A failed edit puts the previous text back
-                    dispatch({
-                        type: INCREMENT_VOTE_LOCALLY,
-                        payload: { vote: savedVote, amount: 1 },
-                    })
-                }
-            })
+            .catch((error: unknown) =>
+                endRefusedWrite(dispatch, voteContent, endWrite, error)
+            )
     }
 }
 
@@ -200,11 +162,11 @@ export const removeVote = (
         }
 
         const project = getProjectSelector(getState())!
-        const removedTextVote: AggregatedTextVote | undefined = asTextVotes(
-            getProjectVoteResultsSelector(getState())?.[voteToDelete.talkId]?.[
-                voteToDelete.voteItemId
-            ]
-        )[voteToDelete.id]
+        const endWrite = trackVoteWrite(
+            { ...previousVote, status: VOTE_STATUS_DELETED },
+            previousVote,
+            getState
+        )
 
         dispatch({
             type: REMOVE_VOTE_BEFORE_SUCCESS,
@@ -219,10 +181,6 @@ export const removeVote = (
             },
         })
 
-        const endWrite = trackVoteWrite(
-            { ...previousVote, status: VOTE_STATUS_DELETED },
-            previousVote
-        )
         setDoc(
             doc(
                 fireStoreMainInstance,
@@ -246,39 +204,9 @@ export const removeVote = (
                 }
                 trackUnvote(project.name, project.id)
             })
-            .catch((error: unknown) => {
-                const { isLastWrite, savedVote } = endWrite(false)
-                if (!isLastWrite) {
-                    return
-                }
-                dispatch({
-                    type: ADD_VOTE_ERROR,
-                    payload: {
-                        error: `Unable to save the vote, ${error}`,
-                        voteId: voteToDelete.id,
-                        voteToRestore: savedVote,
-                    },
-                })
-
-                // The results tell whether they had the comment: they don't
-                // when it is hidden by the moderation, or not aggregated yet
-                if (
-                    !savedVote ||
-                    savedVote.status === VOTE_STATUS_DELETED ||
-                    (savedVote.text && !removedTextVote?.text)
-                ) {
-                    return
-                }
-
-                dispatch({
-                    type: INCREMENT_VOTE_LOCALLY,
-                    payload: {
-                        vote: savedVote,
-                        amount: 1,
-                        removedTextVote,
-                    },
-                })
-            })
+            .catch((error: unknown) =>
+                endRefusedWrite(dispatch, previousVote, endWrite, error)
+            )
     }
 }
 

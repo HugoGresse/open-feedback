@@ -14,26 +14,9 @@ import { INCREMENT_VOTE_LOCALLY } from '../project/projectActionTypes'
 import { getProjectSelector } from '../project/projectSelectors'
 import { trackUnvote, trackVote } from '../utils/track'
 import { isVoteAllowed } from './actions/isVoteAllowed'
-import {
-    ADD_VOTE_BEFORE_SUCCESS,
-    ADD_VOTE_ERROR,
-    ADD_VOTE_SUCCESS,
-} from './voteActionTypes'
+import { endRefusedWrite, trackVoteWrite } from './trackVoteWrite'
+import { ADD_VOTE_BEFORE_SUCCESS, ADD_VOTE_SUCCESS } from './voteActionTypes'
 import { getCurrentUserVotesSelector } from './voteSelectors'
-
-interface PendingVote {
-    /** The vote of the last write. */
-    latest: Vote
-    /** The vote as last known to be written, undefined when it never was. */
-    saved: Vote | undefined
-}
-
-/**
- * The votes being written, by id. Firestore applies the writes of a document in
- * order, so an answer can change again meanwhile: only the end of the last
- * write tells which vote is the right one.
- */
-const pendingVotes = new Map<string, PendingVote>()
 
 const isCounted = (vote: Vote | undefined): vote is Vote =>
     vote?.status === VOTE_STATUS_ACTIVE && vote.value !== undefined
@@ -83,47 +66,31 @@ export const voteOnScale =
             createdAt: currentVote?.createdAt ?? serverTimestamp(),
             updatedAt: serverTimestamp(),
         }
-        const replaceLocally = (
-            from: Vote | undefined,
-            to: Vote | undefined
-        ) => {
-            const changes = [
-                { vote: from, amount: -1 },
-                { vote: to, amount: 1 },
-            ]
-            for (const { vote, amount } of changes) {
-                if (isCounted(vote)) {
-                    dispatch({
-                        type: INCREMENT_VOTE_LOCALLY,
-                        payload: { vote, amount },
-                    })
-                }
-            }
-        }
-
-        const saved = pendingVotes.has(id)
-            ? pendingVotes.get(id)?.saved
-            : currentVote
-        pendingVotes.set(id, { latest: vote, saved })
+        const endWrite = trackVoteWrite(vote, currentVote, getState)
         dispatch({
             type: ADD_VOTE_BEFORE_SUCCESS,
             payload: { [id]: { ...vote, pending: true } },
         })
-        replaceLocally(currentVote, vote)
+        const changes = [
+            { vote: currentVote, amount: -1 },
+            { vote, amount: 1 },
+        ]
+        for (const { vote, amount } of changes) {
+            if (isCounted(vote)) {
+                dispatch({
+                    type: INCREMENT_VOTE_LOCALLY,
+                    payload: { vote, amount },
+                })
+            }
+        }
 
         setDoc(doc(userVotesRef, id), vote, { merge: true })
             .then(() => {
-                if (pendingVotes.get(id)?.latest === vote) {
-                    pendingVotes.delete(id)
+                if (endWrite(true).isLastWrite) {
                     dispatch({
                         type: ADD_VOTE_SUCCESS,
                         payload: { voteId: id },
                     })
-                } else {
-                    const pendingVote = pendingVotes.get(id)
-                    if (pendingVote) {
-                        pendingVote.saved = vote
-                    }
                 }
                 if (value === null) {
                     trackUnvote(project.name, projectId)
@@ -131,20 +98,7 @@ export const voteOnScale =
                     trackVote(project.name, projectId, VOTE_TYPE_SCALE)
                 }
             })
-            .catch((error: unknown) => {
-                const pendingVote = pendingVotes.get(id)
-                if (pendingVote?.latest !== vote) {
-                    return
-                }
-                pendingVotes.delete(id)
-                dispatch({
-                    type: ADD_VOTE_ERROR,
-                    payload: {
-                        error: `Unable to save the vote, ${error}`,
-                        voteId: id,
-                        voteToRestore: pendingVote.saved,
-                    },
-                })
-                replaceLocally(vote, pendingVote.saved)
-            })
+            .catch((error: unknown) =>
+                endRefusedWrite(dispatch, vote, endWrite, error)
+            )
     }

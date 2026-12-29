@@ -13,14 +13,13 @@ import { getSelectedTalkIdSelector } from '../../talk/core/talkSelectors'
 import { getCurrentUserVotesSelector } from '../voteSelectors'
 import {
     ADD_VOTE_BEFORE_SUCCESS,
-    ADD_VOTE_ERROR,
     ADD_VOTE_SUCCESS,
     REMOVE_VOTE_BEFORE_SUCCESS,
     REMOVE_VOTE_SUCCESS,
 } from '../voteActionTypes'
 import { INCREMENT_VOTE_LOCALLY } from '../../project/projectActionTypes'
 import { getVoteId } from '../getVoteId'
-import { trackVoteWrite } from '../trackVoteWrite'
+import { endRefusedWrite, trackVoteWrite } from '../trackVoteWrite'
 import type { TFunction } from 'i18next'
 import type { Vote, VoteItem } from '../../../core/models'
 import type { AppThunk } from '../../../store'
@@ -74,6 +73,7 @@ export const upVoteOnTextVoteItemVote =
             status: VOTE_STATUS_ACTIVE,
         }
 
+        const endWrite = trackVoteWrite(voteContent, existingVote, getState)
         dispatch({
             type: ADD_VOTE_BEFORE_SUCCESS,
             payload: {
@@ -97,7 +97,6 @@ export const upVoteOnTextVoteItemVote =
             },
         })
 
-        const endWrite = trackVoteWrite(voteContent, existingVote)
         setDoc(
             doc(fireStoreMainInstance, 'projects', projectId, 'userVotes', id),
             voteContent,
@@ -114,36 +113,9 @@ export const upVoteOnTextVoteItemVote =
                 }
                 trackVote(project.name, projectId, voteItem.type)
             })
-            .catch((error: unknown) => {
-                const { isLastWrite, savedVote } = endWrite(false)
-                if (!isLastWrite) {
-                    return
-                }
-                dispatch({
-                    type: ADD_VOTE_ERROR,
-                    payload: {
-                        error: `Unable to save the vote, ${error}`,
-                        voteId: voteContent.id,
-                        // A re-used up-vote document stays in the user votes
-                        voteToRestore: savedVote,
-                    },
-                })
-                if (savedVote?.status === VOTE_STATUS_ACTIVE) {
-                    return
-                }
-                dispatch({
-                    type: INCREMENT_VOTE_LOCALLY,
-                    payload: {
-                        vote: {
-                            ...voteContent,
-                            id: voteId,
-                            text: vote.text,
-                            plus: 1,
-                        },
-                        amount: -1,
-                    },
-                })
-            })
+            .catch((error: unknown) =>
+                endRefusedWrite(dispatch, voteContent, endWrite, error)
+            )
     }
 
 export const removeUpVoteOnTextVoteItemVote =
@@ -169,6 +141,12 @@ export const removeUpVoteOnTextVoteItemVote =
         // An up-vote always references the up-voted text vote
         const upVotedVoteId = voteToDelete.voteId!
 
+        const endWrite = trackVoteWrite(
+            { ...previousVote, status: VOTE_STATUS_DELETED },
+            previousVote,
+            getState
+        )
+
         dispatch({
             type: REMOVE_VOTE_BEFORE_SUCCESS,
             payload: voteToDelete,
@@ -187,10 +165,6 @@ export const removeUpVoteOnTextVoteItemVote =
             },
         })
 
-        const endWrite = trackVoteWrite(
-            { ...previousVote, status: VOTE_STATUS_DELETED },
-            previousVote
-        )
         setDoc(
             doc(
                 fireStoreMainInstance,
@@ -214,35 +188,7 @@ export const removeUpVoteOnTextVoteItemVote =
                 }
                 trackUnvote(project.name, project.id)
             })
-            .catch((error: unknown) => {
-                const { isLastWrite, savedVote } = endWrite(false)
-                if (!isLastWrite) {
-                    return
-                }
-                dispatch({
-                    type: ADD_VOTE_ERROR,
-                    payload: {
-                        error: `Unable to save the vote, ${error}`,
-                        voteId: voteToDelete.id,
-                        voteToRestore: savedVote,
-                    },
-                })
-
-                if (savedVote?.status !== VOTE_STATUS_ACTIVE) {
-                    return
-                }
-
-                dispatch({
-                    type: INCREMENT_VOTE_LOCALLY,
-                    payload: {
-                        vote: {
-                            ...voteToDelete,
-                            id: upVotedVoteId,
-                            text: 'used only as type...',
-                            plus: 1,
-                        },
-                        amount: 1,
-                    },
-                })
-            })
+            .catch((error: unknown) =>
+                endRefusedWrite(dispatch, previousVote, endWrite, error)
+            )
     }
