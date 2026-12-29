@@ -63,6 +63,7 @@ const decodeFields = (
 export interface AggregatedTextVote {
     text?: string
     plus?: number
+    createdAt?: string
 }
 
 /**

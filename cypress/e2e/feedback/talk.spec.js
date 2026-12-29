@@ -183,6 +183,11 @@ describe('Single talk', function () {
         waitForAggregatedVotes('the text vote', (votes) =>
             findTextVote(votes, textVoteItemId, inputText)
         )
+            .then(
+                (votes) =>
+                    findTextVote(votes, textVoteItemId, inputText).createdAt
+            )
+            .as('createdAt')
 
         cy.get(voteTextAreaSelector).type(textEdited)
         cy.contains('Update').click()
@@ -190,7 +195,13 @@ describe('Single talk', function () {
         cy.get('.comments').should('contain', '1 vote')
         waitForAggregatedVotes('the edited text vote', (votes) =>
             findTextVote(votes, textVoteItemId, inputText + textEdited)
-        )
+        ).then(function (votes) {
+            expect(
+                findTextVote(votes, textVoteItemId, inputText + textEdited)
+                    .createdAt,
+                'creation date after the edit'
+            ).to.equal(this.createdAt)
+        })
 
         cy.contains('Delete').click()
         cy.get('.comments').should('not.contain', inputText + textEdited)
