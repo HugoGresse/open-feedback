@@ -36,9 +36,9 @@ Organizers publish your name and, if they fill them in, your photo and your soci
 | Service                                  | What for                                                                | Where                                                       |
 | ---------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
 | Firebase and Google Cloud (Google)       | Hosting, database, accounts, images                                     | Everywhere                                                  |
-| Google Analytics (Google)                | Number of visits, votes, sign-ins, events created                       | In the application, voting pages included                   |
+| Google Analytics (Google)                | Number of visits, votes, sign-ins, events and organizations created, with their names. For organizers, the id of their account                    | In the application, voting pages included                   |
 | Firebase Performance Monitoring (Google) | Loading times and errors of the network                                 | In the application, voting pages included                   |
-| reCAPTCHA (Google)                       | Stops spam                                                              | Contact form, once you start to write, and sign-in by phone |
+| reCAPTCHA (Google)                       | Stops spam                                                              | Contact form, once you select a field, and sign-in by phone |
 | Mailgun                                  | Sends invitations, reports of comments and messages of the contact form | Emails                                                      |
 | Smallchat                                | Support chat                                                            | Admin                                                       |
 | Opsgenie                                 | Tells us about errors, with the address of the page                     | In the application                                          |
@@ -52,7 +52,7 @@ Where the data is stored, and transfers out of the European Union: **TO COMPLETE
 
 ## In your browser
 
-OpenFeedback stores your session and your language in your browser. Google Analytics adds its own cookies in the application.
+OpenFeedback stores your session, your language, how you last signed in and the theme of the documentation in your browser. Google Analytics adds its own cookies in the application.
 
 ## Legal basis
 
@@ -60,10 +60,10 @@ OpenFeedback stores your session and your language in your browser. Google Analy
 
 ## How long
 
-There is no automatic deletion today. The data of an event is kept until its organizers delete it, and an account until its owner asks for its deletion. Retention periods: **TO COMPLETE**.
+There is no automatic deletion today. The data of an event is kept until its organizers delete it, and an account until its owner asks for its deletion. The dates of the last reports of comments, with the id of the account, stay after an event is deleted. Retention periods: **TO COMPLETE**.
 
 ## Your rights
 
-You can ask to read, correct or delete your data, to object to its use, or to get a copy of it. There is no button for it: [write to us](/contact/). For the votes of an anonymous account, we need its id, which only your browser has.
+You can ask to read, correct or delete your data, to object to its use, or to get a copy of it. There is no button for it: [write to us](/contact/), or use the address in the [legal notice](/legal/notice/). For the votes of an anonymous account, we need its id, which is in your browser. If you posted a public comment, others can read this id too: it does not prove that the account is yours.
 
 You can also complain to your data protection authority. In France, it is the [CNIL](https://www.cnil.fr/).

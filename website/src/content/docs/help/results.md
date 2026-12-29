@@ -38,4 +38,4 @@ If the results are hidden until people vote, add `?displayVotes=true` to the lin
 
 ## Start again
 
-**Settings**, then **Reset votes to zero** deletes all the votes and comments, for example after a rehearsal. It cannot be undone.
+**Settings**, then **Reset votes to zero** deletes all the votes and comments, for example after a rehearsal. It cannot be undone. An editor of the organization cannot do it, unless they are a member of the event.

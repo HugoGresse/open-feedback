@@ -8,7 +8,7 @@ An event has an owner and members. An organization groups several events, with a
 
 ## Members of an event
 
-In the event, open **Users** and invite people by email. A member can do everything in the event, except delete it.
+In the event, open **Users** and invite people by email. Only its owner and its members can. A member can do everything in the event, except delete it.
 
 ## Create an organization
 

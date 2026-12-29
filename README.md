@@ -25,7 +25,7 @@ For attendees:
 
 -   Vote on their phone, without an account or an app to install
 -   Talk list by day and track, with a search
--   Chips, scales and comments, with live results and up-votes on comments
+-   Chips, scales and comments, with the results (live, as an option) and up-votes on comments
 -   Interface in English and French, light or dark, voting form in any language
 -   Report a comment to the organizers
 
@@ -42,7 +42,7 @@ Accessibility: feedback, admin and website pages are checked with [axe](https://
 
 ## You want to contribute ?
 
-You want to contribute and keep Open Feedback in a good shape? Read [how to contribute](docs/CONTRIBUTING.md), and [how to install it](https://openfeedback.io/help/self-hosting/).
+You want to contribute and keep Open Feedback in a good shape? Read [how to contribute](https://openfeedback.io/help/contributing/), and [how to install it](https://openfeedback.io/help/self-hosting/).
 
 The components of the app are in a [Storybook](https://contribute-open-feedback.netlify.app).
 

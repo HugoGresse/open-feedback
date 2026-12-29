@@ -9,16 +9,24 @@ declare global {
     }
 }
 
+const LOAD_TIMEOUT = 15_000
+
 let recaptcha: Promise<Recaptcha> | undefined
 
 /** Google's script, once. A failed load can be tried again. */
 const loadRecaptcha = (siteKey: string) => {
     recaptcha ??= new Promise<Recaptcha>((resolve, reject) => {
+        // The script loads a second one. If that one is blocked, `ready` never
+        // calls back.
+        setTimeout(
+            () => reject(new Error('reCAPTCHA took too long')),
+            LOAD_TIMEOUT
+        )
         const script = document.createElement('script')
         script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`
         script.onload = () => {
             const { grecaptcha } = window
-            if (grecaptcha) {
+            if (grecaptcha?.ready) {
                 grecaptcha.ready(() => resolve(grecaptcha))
             } else {
                 reject(new Error('reCAPTCHA is missing'))
@@ -58,8 +66,9 @@ const send = async (form: HTMLFormElement, siteKey: string) => {
 export const setUpContactForm = (form: HTMLFormElement) => {
     const status = form.querySelector('[role=status]')
     const button = form.querySelector('button')
+    const message = form.querySelector('textarea')
     const { recaptcha: siteKey, sending, success, error } = form.dataset
-    if (!status || !button || !siteKey) {
+    if (!status || !button || !message || !siteKey) {
         return
     }
 
@@ -74,6 +83,12 @@ export const setUpContactForm = (form: HTMLFormElement) => {
     form.addEventListener('submit', async (event) => {
         event.preventDefault()
         if (isSending) {
+            return
+        }
+        // `required` accepts spaces, the contact function does not.
+        if (!message.value.trim()) {
+            message.value = ''
+            form.reportValidity()
             return
         }
         isSending = true

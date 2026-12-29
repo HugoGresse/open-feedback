@@ -32,7 +32,7 @@ We may remove content or close an account which breaks the law or these terms, o
 
 ## Leaving
 
-Organizers can export the votes and delete their events at any time from the admin. To delete your account, [write to us](/contact/).
+Organizers can export the votes and delete their events at any time from the admin. To delete your account, [write to us](/contact/), or use the address in the legal notice.
 
 ## Changes and applicable law
 

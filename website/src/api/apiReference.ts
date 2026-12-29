@@ -1,3 +1,4 @@
+import { SITE_URL } from '../config/site.ts'
 import {
     BASE_URL,
     bodyOf,
@@ -22,7 +23,9 @@ export const API_EXPLORER_URL = `${BASE_URL}/`
 
 const guide = `Base URL: \`${BASE_URL}\`. Requests and responses are JSON. The same reference, where you can try the calls, is at [${API_EXPLORER_URL.replace('https://', '').replace(/\/$/, '')}](${API_EXPLORER_URL}).
 
-The API reads and updates events, talks and speakers, and exports votes. It cannot vote, and it cannot delete anything.
+The API reads and updates events, talks and speakers, and exports votes. It cannot vote, and it cannot delete an event, a talk, a speaker or a vote. An update of an event can still remove data: a language you leave out of \`languages\` loses its translations in the voting form, and a new \`favicon\` or \`logoSmall\` deletes the image uploaded before for this event.
+
+The endpoints of talks and speakers are for the events which keep them in OpenFeedback (\`setupType\`: \`openfeedbackv1\`). The export of votes is for the ones which read them from a JSON URL (\`jsonurl\`).
 
 ## Authentication
 
@@ -32,30 +35,35 @@ Send an API key in the \`x-api-key\` header of every request:
 curl ${BASE_URL}/events/me -H "x-api-key: $OPENFEEDBACK_API_KEY"
 \`\`\`
 
-There are two kinds of keys. Generate them in the admin, in the Integration tab of the settings of an event or of an organization.
+This call needs the key of an event. With the key of an organization, call \`/organizations/me\`.
+
+There are two kinds of keys. Both are in the admin, under **Integration**, in the event or in the organization. A new event already has its key: show it and copy it. For an organization, choose **Generate API key** the first time.
 
 - An event key starts with \`ofproj_\`. It only reaches its own event.
 - An organization key starts with \`oforg_\`. It reaches every event of the organization, and it is the only one that can create events.
 
-An event or an organization has one key at a time: generating a new one stops the previous one. A key gives access to private comments and to the settings, so keep it on a server. Never put it in a web page or in a mobile app.
+An event or an organization has one key at a time: **Rotate key** makes a new one, and the previous one stops working at once. A key gives access to private comments and to the settings, so keep it on a server. Never put it in a web page or in a mobile app.
 
 ## Errors
 
-An error has an HTTP status and a JSON body: \`{ "error": "Event not found", "success": false }\`. When the request does not match what the endpoint expects, \`error\` is a code such as \`FST_ERR_VALIDATION\` and \`reason\` says what is wrong.
+An error has an HTTP status and a JSON body: \`{ "error": "Event not found", "success": false }\`. When the request does not match what the endpoint expects, \`error\` is a code such as \`FST_ERR_VALIDATION\` and \`reason\` says what is wrong. With a \`500\`, \`error\` may be an object: read \`reason\`.
 
-- \`400\`: invalid request. An unknown field, a wrong type, or an API key which does not start with \`ofproj_\` or \`oforg_\`.
+- \`400\`: invalid request. An unknown field, a wrong type, an API key which does not start with \`ofproj_\` or \`oforg_\`, or, for the export of votes, a JSON URL which does not answer.
 - \`401\`: no API key, or an unknown one.
 - \`403\`: the event does not manage its talks in OpenFeedback, or the endpoint needs an organization key.
 - \`404\`: not found, or not reachable with this key. The API does not tell them apart.
 - \`409\`: the id is already used, or the record changed since it was read.
+- \`413\`: the body is larger than 1 MiB.
+- \`415\`: the header \`content-type: application/json\` is missing.
 - \`500\`: unexpected error.
 - \`503\`: too many changes at the same time. Try again later.
 
 ## Limits
 
-- Types are strict: \`"name": 123\` is refused, not converted. Fields the API does not know are refused in the bodies and in the query.
+- Types are strict: \`"name": 123\` is refused, not converted. Unknown fields are refused in the bodies. Unknown query parameters are refused by the lists of talks and speakers, and ignored by the other endpoints.
+- Dates need the seconds and a time zone: \`2027-06-24T09:00:00+02:00\` or \`2027-06-24T07:00:00Z\`.
 - A request body is at most 1 MiB.
-- Lists have at most 100 records per page. Pass the \`nextCursor\` of a page as \`after\` to get the next one, until it is \`null\`.
+- The lists of talks and speakers have at most 100 records per page. Pass the \`nextCursor\` of a page as \`after\` to get the next one, until it is \`null\`. The export of votes has no pages: it returns every talk at once.
 - Talks and speakers have a \`revision\`. Send the last one you read with an update: if the record changed in the meantime, the API answers \`409\`. Read it again, then retry.
 - There is no quota per key. The API runs on a limited number of servers shared by everyone: read the votes every few minutes rather than every second.
 - Responses are never cached (\`Cache-Control: no-store\`), and every origin is accepted (CORS).`
@@ -63,9 +71,12 @@ An error has an HTTP status and a JSON body: \`{ "error": "Event not found", "su
 /** What the description of an endpoint leaves out. */
 const notes: Record<string, string> = {
     'GET /events/{projectId}/votes':
-        'It needs an event which reads its talks from a JSON URL (`config.jsonUrl`), and answers `400` for the others: export their votes from the dashboard of the admin. Each session has the fields `sessionId`, `title`, `speakers`, `speakersName`, `tags` and `trackTitle`, then the votes, named as in the voting form: a number for a choice, and for a comment item, one text with every comment followed by its number of up-votes.',
+        'It needs an event which reads its talks from a JSON URL (`config.jsonUrl`), and answers `400` for the others: export their votes from the dashboard of the admin. There is one session per talk of the JSON file: the votes of a talk removed from the file are not exported. Each session has `sessionId`, `title`, `speakers` (ids), `speakersName` and `tags` (three texts, separated by commas) and `trackTitle`, then one field per item of the voting form, with the name of the item. A choice is a number. A comment item is one text: each comment, followed by its votes in parentheses, the one of its author included. Hidden and deleted comments are left out. An item without any vote on the talk has no field: read it as 0. Give each item its own name: of two choices with the same name, only one is exported.',
     'POST /events':
-        'The ids of the pages of the website and of the app, such as `admin` or `help`, are refused with `400`.',
+        'The ids of the pages of the website and of the app, such as `admin` or `help`, are refused with `400`. The example needs the key of an organization.',
+    'POST /events/{projectId}/talks': `The API cannot set the date, the track or the tags of a talk: add them in the admin, or import the talks from a [JSON file](${SITE_URL}/help/json-format/). As long as one talk has no date, the address of the event opens on the talks without a date instead of the first day.`,
+    'POST /events/{projectId}/speakers':
+        'The API only sets the name. Add the photo and the profile link in the admin.',
 }
 
 const parametersToMarkdown = (

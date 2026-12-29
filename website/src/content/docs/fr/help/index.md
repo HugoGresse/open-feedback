@@ -18,10 +18,10 @@ Pour voir ce que voit le public, ouvrez l’[évènement de démonstration](/eaJ
 
 ## Les mots utilisés ici
 
-- **Évènement** : une conférence, un meetup, une formation. Dans le code et dans l’API, il s’appelle aussi un projet (« project »).
-- **Présentation** : tout ce pour quoi on vote, une présentation, un atelier, une pause.
-- **Bulletin de vote** : la liste des choix affichés sous chaque présentation.
-- **Organisation** : un groupe d’évènements qui partagent des membres, un thème et un bulletin de vote.
+- **Évènement** : une conférence, un meetup, une formation. Dans le code et dans l’API, il s’appelle aussi un projet (« project »).
+- **Présentation** : tout ce pour quoi on vote, une présentation, un atelier, une pause.
+- **Bulletin de vote** : la liste des choix affichés sous chaque présentation.
+- **Organisation** : un groupe d’évènements qui partagent des membres, un thème et un bulletin de vote.
 
 ## De l’aide
 

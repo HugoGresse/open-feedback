@@ -20,6 +20,7 @@ export interface Schema {
     maxLength?: number
     minItems?: number
     maxItems?: number
+    uniqueItems?: boolean
     minProperties?: number
 }
 

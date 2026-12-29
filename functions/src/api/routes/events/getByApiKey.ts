@@ -15,6 +15,7 @@ export const getEventByApiKeyRoute: FastifyPluginAsync = async (server) => {
                 tags: ['Events'],
                 response: {
                     200: EventSchema,
+                    400: ErrorSchema,
                     401: ErrorSchema,
                     404: ErrorSchema,
                 },

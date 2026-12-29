@@ -25,9 +25,9 @@ Drag an item to move it, or use the keyboard.
 
 ## Do it before the first vote
 
-If you change the type of an item, or the best answer or the number of choices of a scale, or if you delete the item, its votes are no longer shown. OpenFeedback asks you to confirm. You can change a text at any time, as long as it keeps its meaning.
+If you change the type of an item, or the best answer or the number of choices of a scale, or if you delete the item, its votes are no longer shown, but the dashboard still counts them in the voters, the votes per hour and the ranking of the talks. OpenFeedback asks you to confirm. You can change a text at any time, as long as it keeps its meaning.
 
-**Reset** puts the default form back. The votes of the former items are no longer shown.
+**Reset** puts the default form back and saves it at once, after a confirmation. The votes of the former items are no longer shown, as above.
 
 ## Translations
 

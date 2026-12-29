@@ -25,7 +25,7 @@ In a mobile app, open the same address in a web view.
 | `forceColorScheme=light` or `dark` | Forces the light or the dark theme. By default, the page follows the device                                 |
 | `displayVotes=true`                | Shows the results even if the event hides them until people vote. Private comments stay private             |
 
-The links inside the page do not keep the parameters. Give the full address of the talk or of the day, as above: `/<event id>` alone redirects to a day and loses them.
+The links inside the page do not keep the parameters. Give the full address of the talk or of the day, as above: `/<event id>` alone redirects to a day and loses them. If the event has a single talk, give the address of the talk: the one of the day redirects to it and loses them too.
 
 ## Libraries
 
@@ -33,4 +33,4 @@ There is no official library. The community made one for Android, in Kotlin: [op
 
 ## With your own interface
 
-The [API](/help/api/) manages the talks and reads the votes. It cannot send votes: use the pages above for that.
+The [API](/help/api/) manages the talks of an event which keeps them in OpenFeedback, or exports the votes of an event which reads its talks from a JSON URL. It does not do both for the same event. It cannot send votes: use the pages above for that.

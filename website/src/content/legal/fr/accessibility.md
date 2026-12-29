@@ -12,7 +12,7 @@ Les pages où le public vote et l’administration des évènements et des organ
 
 ## Ce qui ne l’est pas
 
-Les vérifications automatiques ne trouvent pas tout :
+Les vérifications automatiques ne trouvent pas tout :
 
 - OpenFeedback n’a pas été audité selon les WCAG ou le RGAA, et nous n’affirmons pas y être conformes.
 - Nous ne l’avons pas testé avec des lecteurs d’écran.
@@ -24,4 +24,4 @@ Les vérifications automatiques ne trouvent pas tout :
 
 ## Signaler un problème
 
-Si quelque chose vous gêne, dites-le-nous : [écrivez-nous](/fr/contact/), ou [ouvrez une issue sur GitHub](https://github.com/HugoGresse/open-feedback/issues/new). Précisez la page, et ce que vous utilisez pour naviguer (par exemple un lecteur d’écran, ou le clavier seul).
+Si quelque chose vous gêne, dites-le-nous : [écrivez-nous](/fr/contact/), ou [ouvrez une issue sur GitHub](https://github.com/HugoGresse/open-feedback/issues/new). Précisez la page, et ce que vous utilisez pour naviguer (par exemple un lecteur d’écran, ou le clavier seul).

@@ -3,8 +3,8 @@
 // Shared by the admin (projectUtils.ts) and the API (eventSettings.ts). No
 // Firebase import here: the admin bundles it.
 
-/** Routes of the app, see src/App.tsx. `l` has no route today. */
-const APP_PATHS = ['admin', 'superadmin', 'l']
+/** Routes of the app, see src/App.tsx. `l` has no route today, `404` is a page. */
+const APP_PATHS = ['admin', 'superadmin', 'l', '404']
 
 /**
  * Pages of the website (website/), which Firebase Hosting serves before the

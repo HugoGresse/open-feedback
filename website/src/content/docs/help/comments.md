@@ -4,7 +4,7 @@ title: Comments and moderation
 description: Who reads the comments, how to hide one, and what happens when somebody reports it.
 ---
 
-Comments are anonymous and, unless you change it, public: everyone who opens the talk can read them, and up-vote them.
+Comments are anonymous, unless their author is signed in to the admin. They are public, unless you change it: everyone who opens the talk can read them, and up-vote them.
 
 ## Hide a comment
 
@@ -25,8 +25,8 @@ The email does not say who reported the comment. To limit abuse, a comment can c
 
 ## Private comments
 
-In **Settings**, turn on **Private comments**. Only the members of the event and of its organization can then read the comments, in the moderation and the exports. Attendees only see their own comment, and cannot up-vote.
+In **Settings**, turn on **Private comments**. Only the members of the event and of its organization, and the OpenFeedback team, can then read the comments, in the moderation and the exports. Attendees only see their own comment, and cannot up-vote.
 
 - You can change it during the event. Comments already posted become private too, usually within a minute.
 - If you turn it off, all the comments become public, including the ones written while they were private.
-- The API key of the event gives access to private comments: keep it secret.
+- The API keys of the event and of its organization give access to private comments: keep them secret.

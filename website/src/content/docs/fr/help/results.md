@@ -6,7 +6,7 @@ description: Lire les statistiques, et exporter les votes et les commentaires en
 
 ## Statistiques
 
-**Statistiques** affiche :
+**Statistiques** affiche :
 
 - le nombre de votes, de votants et de commentaires, et les votes par heure,
 - les présentations les plus votées, les plus commentées et les moins votées,
@@ -18,24 +18,24 @@ Ils ne comptent pas la même chose. Dans la première carte, les commentaires so
 
 ## Exporter
 
-Dans la première carte des statistiques, choisissez **Exporter** :
+Dans la première carte des statistiques, choisissez **Exporter** :
 
 | Export                                          | Contenu                    |
 | ----------------------------------------------- | -------------------------- |
-| **JSON : présentations, votes et commentaires** | Tout, pour un script       |
-| **CSV : votes par présentation**                | Une ligne par présentation |
-| **CSV : commentaires**                          | Une ligne par commentaire  |
+| **JSON : présentations, votes et commentaires** | Tout, pour un script       |
+| **CSV : votes par présentation**                | Une ligne par présentation |
+| **CSV : commentaires**                          | Une ligne par commentaire  |
 
-Les commentaires cachés et supprimés ne sont pas exportés. Ceux d’un évènement aux commentaires privés le sont : gardez le fichier privé.
+Les commentaires cachés et supprimés ne sont pas exportés. Ceux d’un évènement aux commentaires privés le sont : gardez le fichier privé.
 
 Si votre évènement lit ses présentations d’une URL JSON, l’[API](/fr/help/api/) peut aussi exporter ses votes.
 
 ## Les partager avec les orateur·rice·s
 
-La page d’une présentation montre ses votes, et ses commentaires sauf s’ils sont privés : envoyez son lien. Si les commentaires sont privés, envoyez les lignes de l’export sur cette présentation.
+La page d’une présentation montre ses votes, et ses commentaires sauf s’ils sont privés : envoyez son lien. Si les commentaires sont privés, envoyez les lignes de l’export sur cette présentation.
 
 Si les résultats sont cachés tant qu’on n’a pas voté, ajoutez `?displayVotes=true` au lien.
 
 ## Repartir de zéro
 
-**Paramètres**, puis **Réinitialiser les votes à zéro** supprime tous les votes et les commentaires, par exemple après une répétition. C’est définitif.
+**Paramètres**, puis **Réinitialiser les votes à zéro** supprime tous les votes et les commentaires, par exemple après une répétition. C’est définitif. Les éditeur·rice·s de l’organisation ne peuvent pas le faire, sauf s’ils ou elles sont membres de l’évènement.

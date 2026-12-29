@@ -32,6 +32,15 @@ export default defineConfig({
             sidebar,
             // No horizontal scroll in the code blocks, on a phone above all.
             expressiveCode: { defaultProps: { wrap: true } },
+            head: [
+                {
+                    tag: 'meta',
+                    attrs: {
+                        property: 'og:image',
+                        content: `${SITE_URL}/og-image.png`,
+                    },
+                },
+            ],
             customCss: ['./src/styles/docs.css'],
             editLink: { baseUrl: `${GITHUB_URL}/edit/main/website/` },
             // The app has its own 404.html, see firebase.json.

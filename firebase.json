@@ -5,6 +5,7 @@
     },
     "hosting": {
         "public": "dist",
+        "predeploy": ["node -e \"fs.accessSync('dist/app.html')\""],
         "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
         "headers": [
             {
@@ -41,7 +42,7 @@
                 "destination": "/404.html"
             },
             {
-                "source": "!/@(contact|help|legal|fr){,/**}",
+                "source": "!/@(contact|help|legal|fr|_astro){,/**}",
                 "destination": "/app.html"
             }
         ]

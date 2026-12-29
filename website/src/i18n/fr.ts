@@ -22,7 +22,7 @@ export const fr: Strings = {
     },
     home: {
         metaTitle:
-            'OpenFeedback : l’avis du public sur les présentations de votre évènement',
+            'OpenFeedback : l’avis du public sur les présentations de votre évènement',
         metaDescription:
             'Le public note et commente les présentations de votre conférence ou meetup depuis son téléphone, sans compte. Gratuit et open source.',
         title: 'Collectez des avis facilement',
@@ -31,7 +31,7 @@ export const fr: Strings = {
         create: 'Créer votre évènement',
         demo: 'Voir la démo',
         heroImage:
-            'Une présentation dans OpenFeedback sur un téléphone : des votes comme « Very interesting », avec leur nombre, et une échelle pour le rythme.',
+            'Une présentation dans OpenFeedback sur un téléphone : des votes comme « Very interesting », avec leur nombre, et une échelle pour le rythme.',
         howTitle: 'Comment ça marche',
         how: [
             {
@@ -40,7 +40,7 @@ export const fr: Strings = {
             },
             {
                 title: 'Partagez un QR code',
-                text: 'Un pour l’évènement, un par présentation : sur la dernière diapositive, aux murs, sur le site.',
+                text: 'Un pour l’évènement, un par présentation : sur la dernière diapositive, aux murs, sur le site.',
             },
             {
                 title: 'Le public vote',
@@ -91,7 +91,7 @@ export const fr: Strings = {
             },
             {
                 title: 'Vous décidez de tout',
-                text: 'Ouvrez les votes entre deux dates, cachez les résultats tant qu’on n’a pas voté, gardez les commentaires privés.',
+                text: 'Ouvrez les votes entre deux dates, cachez les résultats tant qu’on n’a pas voté puis rouvert la présentation, gardez les commentaires privés.',
             },
             {
                 title: 'Modération',
@@ -116,9 +116,9 @@ export const fr: Strings = {
         ],
         images: {
             list: 'Les présentations d’une journée, par salle, avec les orateur·rice·s, et une recherche.',
-            form: 'L’éditeur du bulletin de vote : le texte et le type de chaque choix, à réordonner ou à supprimer.',
+            form: 'L’éditeur du bulletin de vote : le texte et le type de chaque choix, à réordonner ou à supprimer.',
             dashboard:
-                'Les statistiques : nombre de votes et de votants, votes par heure.',
+                'Les statistiques : nombre de votes et de votants, votes par heure.',
         },
         faqTitle: 'Questions',
         sponsorsTitle: 'Sponsors',
@@ -127,32 +127,32 @@ export const fr: Strings = {
         becomeSponsor: 'Devenir sponsor',
         faq: [
             {
-                question: 'Combien ça coûte ?',
-                answer: 'OpenFeedback est gratuit pour tout le monde aujourd’hui. Il y aura peut-être une offre payante un jour ; il restera gratuit pour les organisations à but non lucratif.',
+                question: 'Combien ça coûte ?',
+                answer: 'OpenFeedback est gratuit pour tout le monde aujourd’hui. Il y aura peut-être une offre payante un jour ; il restera gratuit pour les organisations à but non lucratif.',
             },
             {
-                question: 'Est-ce que ça tient la charge ?',
-                answer: 'OpenFeedback tourne sur Firebase et Google Cloud, qui ajoutent des serveurs selon le nombre de votes. Sunny Tech et BDX I/O l’ont utilisé avec 300 votants et 1 600 votes chacun en deux jours. Les pages de vote sont testées à chaque modification du code.',
+                question: 'Est-ce que ça tient la charge ?',
+                answer: 'OpenFeedback tourne sur Firebase et Google Cloud, qui ajoutent des serveurs selon le nombre de votes. Sunny Tech et BDX I/O l’ont utilisé avec 300 votants et 1 600 votes chacun en deux jours. Les pages de vote sont testées à chaque modification du code.',
             },
             {
-                question: 'Est-ce que le décompte des votes est exact ?',
+                question: 'Est-ce que le décompte des votes est exact ?',
                 answer: 'Les totaux des statistiques sont comptés sur les votes eux-mêmes, quand vous les ouvrez et au plus toutes les 15 minutes. Le nombre à côté de chaque choix d’une présentation est un compteur, mis à jour à chaque vote.',
             },
             {
-                question: 'Comment avoir plus de votes ?',
+                question: 'Comment avoir plus de votes ?',
                 answer: 'Affichez le QR code de la présentation sur la dernière diapositive, pendant les questions. Mettez celui de l’évènement aux murs, sur les badges et sur le site. Après l’évènement, envoyez un rappel, et laissez les votes ouverts quelques jours de plus.',
             },
             {
-                question: 'Est-ce que les évènements sont privés ?',
+                question: 'Est-ce que les évènements sont privés ?',
                 answer: 'Non. Toute personne qui a le lien voit les présentations, les votes et les commentaires. Le site n’a pas de liste publique des évènements, et vous pouvez garder les commentaires pour l’équipe d’organisation.',
             },
             {
-                question: 'Puis-je l’utiliser dans mon application ?',
-                answer: 'Oui : affichez les pages dans une iframe ou une web view, ou utilisez l’API REST pour gérer les présentations et lire les votes. Il existe aussi une bibliothèque Android, faite par la communauté.',
+                question: 'Puis-je l’utiliser dans mon application ?',
+                answer: 'Oui : affichez les pages dans une iframe ou une web view, ou utilisez l’API REST pour gérer les présentations ou, pour un évènement avec une URL JSON, lire les votes. Il existe aussi une bibliothèque Android, faite par la communauté.',
                 link: { label: 'Voir comment', path: '/help/embed/' },
             },
             {
-                question: 'Comment demander une fonctionnalité ?',
+                question: 'Comment demander une fonctionnalité ?',
                 answer: 'Ouvrez une issue sur GitHub, ou écrivez-nous.',
                 link: { label: 'Contact', path: '/contact/' },
             },
@@ -162,12 +162,13 @@ export const fr: Strings = {
         title: 'Contact',
         metaDescription:
             'Écrivez à l’équipe d’OpenFeedback, ou ouvrez une issue sur GitHub.',
-        intro: 'Une question, un problème, une idée ? Écrivez-nous.',
+        intro: 'Une question, un problème, une idée ? Écrivez-nous.',
         attendees:
-            'À propos d’une présentation ou d’un commentaire d’un évènement ? Son équipe d’organisation s’en occupe : contactez-la d’abord.',
-        github: 'Pour un bug ou une idée, le mieux est une issue sur GitHub : tout le monde peut la voir et participer.',
+            'À propos d’une présentation ou d’un commentaire d’un évènement ? Son équipe d’organisation s’en occupe : contactez-la d’abord.',
+        github: 'Pour un bug ou une idée, le mieux est une issue sur GitHub : tout le monde peut la voir et participer.',
         githubLink: 'Ouvrir une issue',
         email: 'Votre adresse e-mail',
+        emailRule: 'Une adresse complète, avec un point après le @',
         message: 'Message',
         submit: 'Envoyer',
         sending: 'Envoi…',
@@ -178,9 +179,9 @@ export const fr: Strings = {
         unavailable:
             'Le formulaire n’est pas disponible sur cette version du site.',
         recaptcha:
-            'Le formulaire utilise reCAPTCHA, de Google, contre le spam. Il se charge quand vous commencez à écrire.',
+            'Le formulaire utilise reCAPTCHA, de Google, contre le spam. Il se charge quand vous sélectionnez un champ.',
     },
     legal: {
-        draft: 'Brouillon, non publié : il doit d’abord être complété et relu.',
+        draft: 'Brouillon, non publié : il doit d’abord être complété et relu.',
     },
 }

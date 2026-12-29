@@ -88,7 +88,7 @@ export const en = {
             },
             {
                 title: 'You decide when and what',
-                text: 'Open the votes between two dates, hide the results until people vote, keep the comments private.',
+                text: 'Open the votes between two dates, hide the results until people have voted and come back, keep the comments private.',
             },
             {
                 title: 'Moderation',
@@ -145,7 +145,7 @@ export const en = {
             },
             {
                 question: 'Can I use it in my own app?',
-                answer: 'Yes: show the pages in an iframe or a web view, or use the REST API to manage the talks and read the votes. There is also an Android library, made by the community.',
+                answer: 'Yes: show the pages in an iframe or a web view, or use the REST API to manage the talks or, for an event with a JSON URL, to read the votes. There is also an Android library, made by the community.',
                 link: { label: 'Read how', path: '/help/embed/' },
             },
             {
@@ -165,6 +165,7 @@ export const en = {
         github: 'For a bug or an idea, an issue on GitHub is best: others can see it and take part.',
         githubLink: 'Open an issue',
         email: 'Your email address',
+        emailRule: 'A full address, with a dot after the @',
         message: 'Message',
         submit: 'Send',
         sending: 'Sending…',
@@ -174,7 +175,7 @@ export const en = {
             'The form needs JavaScript. You can also open an issue on GitHub.',
         unavailable: 'The form is not available on this version of the site.',
         recaptcha:
-            'The form uses reCAPTCHA, by Google, to stop spam. It loads when you start to write.',
+            'The form uses reCAPTCHA, by Google, to stop spam. It loads when you select a field.',
     },
     legal: {
         draft: 'Draft, not published: it has to be completed and reviewed first.',

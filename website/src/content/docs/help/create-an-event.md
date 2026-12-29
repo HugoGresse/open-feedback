@@ -4,11 +4,11 @@ title: Create an event
 description: The steps to create an event, its id, and where its talks come from.
 ---
 
-[Sign in to the admin](/admin/) with Google, GitHub, an email address or a phone number, then choose **Create a new event**.
+[Sign in to the admin](/admin/) with Google, GitHub, an email address or a phone number, then choose **Create a new event**. With an email address, first open the link we send you to verify it.
 
 ## 1. Name and id
 
-The id is the end of the address of your event: `openfeedback.io/<id>`. OpenFeedback suggests a random one. To choose yours, type the name of the event first, then select **Event ID**.
+The id is the end of the address of your event: `openfeedback.io/<id>`. OpenFeedback suggests a random one. To choose yours, type the name of the event first, then select the id below it.
 
 - It has at least 3 characters: lowercase letters, digits and dashes.
 - It must not be taken by another event.
@@ -42,7 +42,7 @@ In **Event & Theme**:
 In **Settings**:
 
 - Add the other languages of the voting form.
-- Hide the results until people have voted, or keep the [comments private](/help/comments/).
+- Hide the results of a talk until people have voted and open it again, or keep the [comments private](/help/comments/).
 
 ## Delete an event
 

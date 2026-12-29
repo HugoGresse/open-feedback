@@ -1,12 +1,15 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { RESERVED_EVENT_IDS } from '../../functions/src/helpers/reservedEventIds.ts'
 import { ADMIN_PATH, DEMO_PATH, SITE_URL } from '../src/config/site.ts'
+import firebase from '../../firebase.json' with { type: 'json' }
 import openapi from '../src/data/openapi.json' with { type: 'json' }
 
 // The website as it is deployed: run `npm run build` first.
-const DIST = new URL('../dist/', import.meta.url).pathname
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
+const { hosting } = firebase
 const APP_PATHS = [ADMIN_PATH, DEMO_PATH]
 // They have no page: an event with this id would still open.
 const ASSET_FOLDERS = ['_astro', 'pagefind']
@@ -32,16 +35,28 @@ const idsOf = (html: string) =>
     new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id))
 
 describe('paths', () => {
-    it('only takes event ids that are reserved', () => {
-        const folders = readdirSync(DIST, { withFileTypes: true })
-            .filter((entry) => entry.isDirectory())
-            .map(({ name }) => name)
-            .filter((name) => !ASSET_FOLDERS.includes(name))
+    const folders = readdirSync(DIST, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map(({ name }) => name)
+        .filter((name) => !ASSET_FOLDERS.includes(name))
 
+    it('only takes event ids that are reserved', () => {
         expect(folders).not.toHaveLength(0)
         expect(
             folders.filter((name) => !RESERVED_EVENT_IDS.includes(name))
         ).toEqual([])
+    })
+
+    it.each(folders)('leaves %s to the website, and to crawlers', (folder) => {
+        const app = hosting.rewrites.find(
+            ({ destination }) => destination === '/app.html'
+        )
+        expect(app?.source).toMatch(new RegExp(`[(|]${folder}[|)]`))
+        expect(read('robots.txt')).toContain(`Allow: /${folder}/\n`)
+    })
+
+    it('lets crawlers read the sitemap robots.txt announces', () => {
+        expect(read('robots.txt')).toContain('Allow: /sitemap-*.xml$\n')
     })
 })
 
@@ -110,7 +125,9 @@ describe('content', () => {
     })
 
     it('gives no personal email address', () => {
-        const addresses = [...pages.map(read), llms].flatMap(
+        // The legal notice has to give one, once it is published.
+        const others = pages.filter((page) => !page.includes('legal/notice/'))
+        const addresses = [...others.map(read), llms].flatMap(
             (text) => text.match(/[\w.+-]+@[\w-]+\.\w{2,}/g) ?? []
         )
         expect(addresses).toEqual([])

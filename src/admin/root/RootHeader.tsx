@@ -12,6 +12,7 @@ import Grid from '@mui/material/Grid'
 import Box from '@mui/material/Box'
 import { styled } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
+import { websiteUrl } from '../utils/websiteUrl'
 import { visuallyHidden } from '../../baseComponents/visuallyHidden'
 
 const HeaderContainer = styled('header')({
@@ -58,7 +59,7 @@ const LogoutButton = styled(IconButton)({
 
 export const RootHeader = () => {
     const navigate = useNavigate()
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
     const dispatch = useAppDispatch()
 
     const user = useAppSelector(getUserSelector)
@@ -78,7 +79,10 @@ export const RootHeader = () => {
             </Typography>
             <Grid container>
                 <LeftGrid size={{ xs: 12, sm: 6 }}>
-                    <Box component="a" href="/">
+                    <Box
+                        component="a"
+                        href={websiteUrl('/', i18n.resolvedLanguage)}
+                    >
                         <Logo src={logo} alt="open feedback logo" />
                     </Box>
                 </LeftGrid>

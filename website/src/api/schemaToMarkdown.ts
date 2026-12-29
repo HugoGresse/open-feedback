@@ -44,6 +44,7 @@ export const typeOf = (schema: Schema): string => {
         schema.nullable ? `${type} or null` : type,
         range(schema.minLength, schema.maxLength, 'character'),
         range(schema.minItems, schema.maxItems, 'item'),
+        schema.uniqueItems ? 'no duplicates' : undefined,
         // `\S` only says "not blank"
         schema.pattern && schema.pattern !== '\\S'
             ? `pattern \`${schema.pattern}\``

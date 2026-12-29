@@ -8,7 +8,7 @@ Un évènement a un ou une propriétaire et des membres. Une organisation regrou
 
 ## Les membres d’un évènement
 
-Dans l’évènement, ouvrez **Utilisateurs** et invitez des personnes par e-mail. Un membre peut tout faire dans l’évènement, sauf le supprimer.
+Dans l’évènement, ouvrez **Utilisateurs** et invitez des personnes par e-mail. Seuls son ou sa propriétaire et ses membres peuvent le faire. Un membre peut tout faire dans l’évènement, sauf le supprimer.
 
 ## Créer une organisation
 

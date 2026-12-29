@@ -1,20 +1,8 @@
 // The website and the app as Firebase Hosting serves them together: on the
-// Hosting emulator, from dist/. Run `npm run build` first.
+// Hosting emulator, from dist/. Build with a key first, or
+// the contact page has no form:
+// VITE_RECAPTCHAV3_SITE_KEY=placeholder npm run build
 const HOSTING = 'http://127.0.0.1:5005'
-
-const PAGES = [
-    '/',
-    '/fr/',
-    '/contact/',
-    '/fr/contact/',
-    '/legal/accessibility/',
-    '/fr/legal/accessibility/',
-    '/help/',
-    '/fr/help/',
-    '/help/api/',
-    '/help/voting-form/',
-    '/fr/help/json-format/',
-]
 
 const request = (path: string) =>
     cy.request({
@@ -23,21 +11,33 @@ const request = (path: string) =>
         failOnStatusCode: false,
     })
 
+/** With axe, and without a horizontal scroll. */
+const checkPage = (path: string) => {
+    cy.viewport(1280, 800)
+    cy.visit(`${HOSTING}${path}`, { failOnStatusCode: false })
+    cy.get('h1').should('be.visible')
+    cy.checkAccessibility()
+
+    cy.viewport(375, 812)
+    cy.checkAccessibility()
+    cy.document().should(({ documentElement }) => {
+        expect(documentElement.scrollWidth, `width of ${path}`).to.be.at.most(
+            documentElement.clientWidth
+        )
+    })
+}
+
 const isApp = (body: string) => body.includes('<div id="root">')
 
 describe('Website', () => {
-    PAGES.forEach((path) => {
-        it(`shows ${path}, accessible on a desktop and on a phone`, () => {
-            cy.visit(`${HOSTING}${path}`)
-            cy.get('h1').should('be.visible')
-            cy.checkAccessibility()
-
-            cy.viewport(375, 812)
-            cy.checkAccessibility()
-            cy.document().should(({ documentElement }) => {
-                expect(documentElement.scrollWidth, 'width').to.be.at.most(
-                    documentElement.clientWidth
-                )
+    it('has accessible pages, on a desktop and on a phone', () => {
+        request('/sitemap-0.xml').then(({ body }) => {
+            const paths = [
+                ...body.matchAll(/<loc>https:\/\/[^/]+([^<]*)<\/loc>/g),
+            ].map(([, path]) => path)
+            expect(paths).to.include.members(['/', '/fr/', '/help/api/'])
+            ;[...paths, '/404'].forEach((path) => {
+                checkPage(path)
             })
         })
     })
@@ -99,6 +99,7 @@ describe('Website', () => {
             '/legal/',
             '/fr/nothing/',
             '/contact/a',
+            '/_astro/nothing.js',
         ].forEach((path) => {
             request(path).then(({ status, body }) => {
                 expect(status, path).to.equal(404)
@@ -106,6 +107,43 @@ describe('Website', () => {
                 expect(body).to.contain('404')
             })
         })
+    })
+
+    it('forwards the former link to the contact form', () => {
+        cy.visit(`${HOSTING}/fr/#contact`)
+        cy.location('pathname').should('equal', '/fr/contact/')
+    })
+
+    it('says so when reCAPTCHA does not start', () => {
+        // Its second script is blocked: `ready` never calls back
+        cy.intercept('https://www.google.com/recaptcha/api.js*', {
+            headers: { 'content-type': 'text/javascript' },
+            body: 'window.grecaptcha = { ready: () => undefined }',
+        })
+        cy.clock()
+        cy.visit(`${HOSTING}/contact/`)
+        cy.get('#email').type('visitor@example.com')
+        cy.get('#message').type('Hello')
+        cy.get('form button').click()
+        cy.get('[role=status]').should('contain', 'Sending')
+        cy.tick(15_000)
+        cy.get('[role=status]').should('contain', 'The message was not sent')
+    })
+
+    it('refuses what the contact function would refuse', () => {
+        cy.intercept('https://www.google.com/recaptcha/api.js*', { body: '' })
+        cy.intercept('POST', '**/sendContactEmail', cy.spy().as('send'))
+        cy.visit(`${HOSTING}/contact/`)
+        cy.get('#email').type('visitor@example')
+        cy.get('#message').type('   ')
+        cy.get('form button').click()
+        cy.get('#email:invalid').should('exist')
+
+        cy.get('#email').type('.com')
+        cy.get('form button').click()
+        cy.get('#message:invalid').should('exist')
+        cy.get('[role=status]').should('be.empty')
+        cy.get('@send').should('not.have.been.called')
     })
 
     it('sends a message, and says when it fails', () => {

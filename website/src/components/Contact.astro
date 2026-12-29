@@ -11,6 +11,7 @@ interface Props {
 
 const { locale } = Astro.props
 const t = strings[locale].contact
+// The limits of the fields are those of functions/src/http/sendContactEmail.ts
 ---
 
 <Site locale={locale} path="/contact/" title={t.title} description={t.metaDescription}>
@@ -30,9 +31,18 @@ const t = strings[locale].contact
                     hidden
                 >
                     <label for="email">{t.email}</label>
-                    <input id="email" name="email" type="email" autocomplete="email" required />
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        autocomplete="email"
+                        maxlength="254"
+                        pattern=".+@.+\..+"
+                        title={t.emailRule}
+                        required
+                    />
                     <label for="message">{t.message}</label>
-                    <textarea id="message" name="message" rows="8" required />
+                    <textarea id="message" name="message" rows="8" maxlength="10000" required />
                     <p class="hint">{t.recaptcha}</p>
                     <button class="button" type="submit">{t.submit}</button>
                     <p role="status" />

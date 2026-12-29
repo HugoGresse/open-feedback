@@ -42,7 +42,14 @@ const docsWithGeneratedPages = (): Loader => {
                     id,
                     data: await context.parseData({ id, data }),
                     body,
-                    rendered: await context.renderMarkdown(body),
+                    // The path of a page of the documentation: Starlight adds
+                    // its links to the titles only there.
+                    rendered: await context.renderMarkdown(body, {
+                        fileURL: new URL(
+                            `content/docs/${id}.md`,
+                            context.config.srcDir
+                        ),
+                    }),
                     digest: context.generateDigest(body),
                 })
             }

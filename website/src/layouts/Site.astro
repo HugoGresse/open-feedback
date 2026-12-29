@@ -2,7 +2,13 @@
 import { Image } from 'astro:assets'
 import logo from '../assets/logo-color.png'
 import logoWhite from '../assets/logo-white.png'
-import { ADMIN_PATH, GITHUB_URL, SITE_URL } from '../config/site.ts'
+import {
+    ADMIN_PATH,
+    GITHUB_URL,
+    LINKEDIN_URL,
+    SITE_URL,
+    X_URL,
+} from '../config/site.ts'
 import { getLegalPages } from '../config/legal.ts'
 import { strings } from '../i18n/index.ts'
 import {
@@ -39,6 +45,8 @@ const footerLinks = [
             href: localizePath(locale, `/legal/${slug}/`),
         })),
     { label: t.footer.openSource, href: GITHUB_URL },
+    { label: 'X', href: X_URL },
+    { label: 'LinkedIn', href: LINKEDIN_URL },
 ]
 ---
 
@@ -77,7 +85,7 @@ const footerLinks = [
         <header class="site-header">
             <div class="wrap">
                 <a class="logo" href={localizePath(locale, '/')}>
-                    <Image src={logo} alt={t.siteName} height={40} loading="eager" />
+                    <Image src={logo} alt={t.siteName} height={40} densities={[1, 2]} loading="eager" />
                 </a>
                 <nav aria-label={t.nav.label}>
                     <ul>
@@ -99,7 +107,7 @@ const footerLinks = [
         </main>
         <footer class="site-footer">
             <div class="wrap">
-                <Image src={logoWhite} alt={t.siteName} height={30} />
+                <Image src={logoWhite} alt={t.siteName} height={30} densities={[1, 2]} />
                 <nav aria-label={t.footer.label}>
                     <ul>
                         {footerLinks.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}

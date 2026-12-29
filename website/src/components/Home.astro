@@ -40,6 +40,12 @@ const structuredData = {
 
 <Site locale={locale} path="/" title={t.metaTitle} description={t.metaDescription}>
     <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    {/* The contact form was on this page. The server never sees a hash. */}
+    <script slot="head" is:inline define:vars={{ contact: localizePath(locale, '/contact/') }}>
+        if (location.hash === '#contact') {
+            location.replace(contact)
+        }
+    </script>
 
     <div class="hero">
         <div class="wrap">
@@ -55,7 +61,8 @@ const structuredData = {
         </div>
     </div>
 
-    <section class="section" aria-labelledby="how">
+    {/* The ids of these sections are in the links to the former home page. */}
+    <section class="section" id="howitworks" aria-labelledby="how">
         <div class="wrap">
             <h2 id="how">{t.howTitle}</h2>
             <ol class="steps">
@@ -113,7 +120,7 @@ const structuredData = {
         </div>
     </section>
 
-    <section class="section tint" aria-labelledby="sponsors">
+    <section class="section tint" id="sponsor" aria-labelledby="sponsors">
         <div class="wrap">
             <h2 id="sponsors">{t.sponsorsTitle}</h2>
             <p>{t.sponsorsText}</p>

@@ -17,6 +17,7 @@ export const getOrganizationByApiKeyRoute: FastifyPluginAsync = async (
                 tags: ['Organizations'],
                 response: {
                     200: OrganizationSchema,
+                    400: ErrorSchema,
                     401: ErrorSchema,
                     404: ErrorSchema,
                 },

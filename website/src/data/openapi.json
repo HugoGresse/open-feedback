@@ -233,6 +233,28 @@
                             }
                         }
                     },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "401": {
                         "description": "Default Response",
                         "content": {
@@ -376,6 +398,28 @@
                                         "voteEndTime": {
                                             "type": "string",
                                             "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "error",
+                                        "success"
+                                    ],
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
                                         }
                                     }
                                 }
@@ -676,7 +720,7 @@
                                         "type": "boolean"
                                     },
                                     "disableSoloTalkRedirect": {
-                                        "description": "By default, a day with a single talk redirects straight to that talk. Set to true to show the talk list instead.",
+                                        "description": "By default, when the whole event has a single talk, its page opens straight on that talk. Set to true to show the talk list instead.",
                                         "type": "boolean"
                                     },
                                     "hideVotesUntilUserVote": {
@@ -1040,7 +1084,7 @@
                                         "type": "boolean"
                                     },
                                     "disableSoloTalkRedirect": {
-                                        "description": "By default, a day with a single talk redirects straight to that talk. Set to true to show the talk list instead.",
+                                        "description": "By default, when the whole event has a single talk, its page opens straight on that talk. Set to true to show the talk list instead.",
                                         "type": "boolean"
                                     },
                                     "hideVotesUntilUserVote": {

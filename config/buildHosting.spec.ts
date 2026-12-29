@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { build } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { APP_SHELL, appShell } from './appShell.ts'
-import { findConflicts } from './buildHosting.ts'
+import { findConflicts } from './findConflicts.ts'
 
 let folder: string
 

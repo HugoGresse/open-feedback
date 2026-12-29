@@ -8,7 +8,7 @@ These pages are for the events which keep their talks in OpenFeedback. If yours 
 
 ## By hand
 
-In **Speakers**, choose **Add speaker**. Only the name is required. You can add a photo (JPEG, PNG or SVG, less than 20 MB) and the link of a social profile.
+In **Speakers**, choose **Add speaker**. Only the name is required. You can add a photo (JPEG or PNG, less than 20 MB, or SVG, less than 5 MB) and the link of a social profile.
 
 In **Talks**, choose **Add talks**. Only the title is required.
 
@@ -19,7 +19,7 @@ In **Talks**, choose **Add talks**. Only the title is required.
 
 ## Import a JSON file
 
-You can import a file into an existing event, as many times as you want: from **Talks**, **Speakers** or **Settings**, choose **Import a JSON file**. Paste the content or select the file, in the [JSON format](/help/json-format/), then check the summary before you confirm.
+You can import a file into an existing event, as many times as you want. In **Talks** or **Speakers**, open the arrow next to the add button and choose **Import a JSON file**. Or in **Settings**, choose **Import talks and speakers**. Paste the content or select the file, in the [JSON format](/help/json-format/), then check the summary before you confirm.
 
 OpenFeedback compares the ids:
 

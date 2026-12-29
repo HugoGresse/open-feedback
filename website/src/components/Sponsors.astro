@@ -5,7 +5,8 @@ import { SPONSORS_URL } from '../config/env.ts'
 {SPONSORS_URL && <ul role="list" class="sponsors" data-sponsors={SPONSORS_URL} hidden />}
 
 <style is:global>
-    .sponsors {
+    /* Stronger than the reset of the lists, in site.css */
+    ul.sponsors[role='list'] {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -13,7 +14,7 @@ import { SPONSORS_URL } from '../config/env.ts'
         margin-block: 1.5rem 2rem;
     }
 
-    .sponsors[hidden] {
+    ul.sponsors[role='list'][hidden] {
         display: none;
     }
 

@@ -12,8 +12,12 @@ export const showSponsors = async (list: HTMLElement) => {
         const { sponsors = [] } = (await response.json()) as {
             sponsors?: Sponsor[]
         }
-        list.append(...sponsors.map(toItem))
-        list.hidden = sponsors.length === 0
+        // A `javascript:` address would run on this page.
+        const safe = sponsors.filter(({ website }) =>
+            /^https?:\/\//i.test(website)
+        )
+        list.append(...safe.map(toItem))
+        list.hidden = safe.length === 0
     } catch (error) {
         // biome-ignore lint/suspicious/noConsole: intentional log
         console.warn('The sponsors failed to load', error)

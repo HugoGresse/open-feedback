@@ -4,13 +4,13 @@ title: Créer un évènement
 description: Les étapes pour créer un évènement, son identifiant, et d’où viennent ses présentations.
 ---
 
-[Connectez-vous à l’administration](/admin/) avec Google, GitHub, une adresse e-mail ou un numéro de téléphone, puis choisissez **Créer un nouvel événement**.
+[Connectez-vous à l’administration](/admin/) avec Google, GitHub, une adresse e-mail ou un numéro de téléphone, puis choisissez **Créer un nouvel événement**. Avec une adresse e-mail, ouvrez d’abord le lien de vérification que vous recevez.
 
 ## 1. Le nom et l’identifiant
 
-L’identifiant est la fin de l’adresse de votre évènement : `openfeedback.io/<identifiant>`. OpenFeedback en propose un au hasard. Pour choisir le vôtre, écrivez d’abord le nom de l’évènement, puis sélectionnez **ID de l’évènement**.
+L’identifiant est la fin de l’adresse de votre évènement : `openfeedback.io/<identifiant>`. OpenFeedback en propose un au hasard. Pour choisir le vôtre, écrivez d’abord le nom de l’évènement, puis sélectionnez l’identifiant affiché dessous.
 
-- Il a au moins 3 caractères : des minuscules sans accent, des chiffres et des tirets.
+- Il a au moins 3 caractères : des minuscules sans accent, des chiffres et des tirets.
 - Il ne doit pas être déjà pris par un autre évènement.
 - **Vous ne pourrez pas le changer**, et il est dans vos QR codes.
 
@@ -33,17 +33,17 @@ Si vous créez l’évènement depuis une [organisation](/fr/help/organizations/
 
 ## 3. Les dates de vote et le thème
 
-Dans **Évènement & thème** :
+Dans **Évènement & thème** :
 
 - Ajoutez le logo, le favicon et les couleurs de l’évènement.
 - Ajoutez le lien de votre programme.
 - Activez **Restreindre la date de début/fin des votes** pour choisir quand on peut voter. Laissez quelques jours après l’évènement.
 
-Dans **Paramètres** :
+Dans **Paramètres** :
 
 - Ajoutez les autres langues du bulletin de vote.
-- Cachez les résultats tant qu’on n’a pas voté, ou gardez les [commentaires privés](/fr/help/comments/).
+- Cachez les résultats d’une présentation tant qu’on n’a pas voté puis rouvert la page, ou gardez les [commentaires privés](/fr/help/comments/).
 
 ## Supprimer un évènement
 
-**Paramètres**, puis **Supprimer l’évènement**. Les présentations, les votes et les images sont supprimés. C’est définitif : [exportez les résultats](/fr/help/results/) avant.
+**Paramètres**, puis **Supprimer l’évènement**. Les présentations, les votes et les images sont supprimés. C’est définitif : [exportez les résultats](/fr/help/results/) avant.
