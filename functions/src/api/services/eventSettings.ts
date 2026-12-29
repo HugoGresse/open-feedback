@@ -2,18 +2,7 @@ import { randomInt } from 'node:crypto'
 import { BadRequestError } from '../others/Errors'
 import { EventSchema, type UpdateEvent } from '../schemas'
 import type { Project } from '../../types/Project'
-
-// Top-level app routes (see src/App.jsx and projectUtils.reservedProjectIds).
-// An event with one of these IDs would be shadowed by the route. React Router
-// matches case-insensitively, hence the lowercase comparison.
-const RESERVED_EVENT_IDS = [
-    'admin',
-    'superadmin',
-    'l',
-    'contact',
-    'help',
-    'legal',
-]
+import { isReservedEventId } from '../../helpers/reservedEventIds'
 
 type VoteItem = Record<string, unknown> & {
     languages?: Record<string, unknown>
@@ -30,7 +19,7 @@ export const publicEvent = (project: Project) =>
     )
 
 export const assertEventIdAllowed = (id: string) => {
-    if (RESERVED_EVENT_IDS.includes(id.toLowerCase())) {
+    if (isReservedEventId(id)) {
         throw new BadRequestError(`Event ID "${id}" is reserved`)
     }
 }

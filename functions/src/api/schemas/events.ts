@@ -78,7 +78,7 @@ export const EventSettingsSchema = Type.Object({
     disableSoloTalkRedirect: Type.Optional(
         Type.Boolean({
             description:
-                'By default, a day with a single talk redirects straight to that talk. Set to true to show the talk list instead.',
+                'By default, when the whole event has a single talk, its page opens straight on that talk. Set to true to show the talk list instead.',
         })
     ),
     hideVotesUntilUserVote: Type.Optional(

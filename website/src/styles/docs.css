@@ -1,0 +1,17 @@
+/* The orange of OpenFeedback, readable as a text on each theme */
+:root {
+    --sl-color-accent-low: #4a1602;
+    --sl-color-accent: #d83d00;
+    --sl-color-accent-high: #ffc1ad;
+}
+
+:root[data-theme='light'] {
+    --sl-color-accent-low: #ffe3da;
+    --sl-color-accent: #c63800;
+    --sl-color-accent-high: #7a2300;
+}
+
+/* The shortcut is visible text that the name of the button does not have. */
+site-search button kbd {
+    display: none !important;
+}

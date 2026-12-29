@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type PluginOption } from 'vite'
 import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
+import { appShell } from './config/appShell.ts'
 import { feedbackStylesheet } from './config/feedbackStylesheet.ts'
 import { feedbackWithoutMui } from './config/feedbackWithoutMui.ts'
 
@@ -15,6 +16,7 @@ export default defineConfig({
         react(),
         feedbackStylesheet(),
         feedbackWithoutMui(),
+        appShell(),
         analyze &&
             (visualizer({
                 filename: 'build/analyze/stats.html',

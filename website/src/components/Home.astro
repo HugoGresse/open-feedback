@@ -1,0 +1,309 @@
+---
+import { Image } from 'astro:assets'
+import dashboard from '../assets/screenshots/dashboard.png'
+import talk from '../assets/screenshots/talk.png'
+import talks from '../assets/screenshots/talks.png'
+import votingForm from '../assets/screenshots/voting-form.png'
+import {
+    ADMIN_PATH,
+    DEMO_PATH,
+    GITHUB_URL,
+    SITE_URL,
+    SPONSOR_URL,
+} from '../config/site.ts'
+import { strings } from '../i18n/index.ts'
+import { type Locale, localizePath } from '../i18n/locales.ts'
+import Site from '../layouts/Site.astro'
+import Sponsors from './Sponsors.astro'
+
+interface Props {
+    locale: Locale
+}
+
+const { locale } = Astro.props
+const t = strings[locale].home
+
+const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'OpenFeedback',
+    url: `${SITE_URL}${localizePath(locale, '/')}`,
+    description: t.metaDescription,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Web',
+    inLanguage: ['en', 'fr'],
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    author: { '@type': 'Person', name: 'Hugo Gresse' },
+    sameAs: [GITHUB_URL],
+}
+---
+
+<Site locale={locale} path="/" title={t.metaTitle} description={t.metaDescription}>
+    <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    {/* The contact form was on this page. The server never sees a hash. */}
+    <script slot="head" is:inline define:vars={{ contact: localizePath(locale, '/contact/') }}>
+        if (location.hash === '#contact') {
+            location.replace(contact)
+        }
+    </script>
+
+    <div class="hero">
+        <div class="wrap">
+            <div class="pitch">
+                <h1>{t.title}</h1>
+                <p class="subtitle">{t.subtitle}</p>
+                <p class="actions">
+                    <a class="button light" href={ADMIN_PATH}>{t.create}</a>
+                    <a class="button outline" href={DEMO_PATH}>{t.demo}</a>
+                </p>
+            </div>
+            <Image class="phone" src={talk} alt={t.heroImage} width={320} densities={[1, 2]} loading="eager" fetchpriority="high" />
+        </div>
+    </div>
+
+    {/* The ids of these sections are in the links to the former home page. */}
+    <section class="section" id="howitworks" aria-labelledby="how">
+        <div class="wrap">
+            <h2 id="how">{t.howTitle}</h2>
+            <ol class="steps">
+                {
+                    t.how.map(({ title, text }) => (
+                        <li>
+                            <h3>{title}</h3>
+                            <p>{text}</p>
+                        </li>
+                    ))
+                }
+            </ol>
+        </div>
+    </section>
+
+    <section class="section tint" aria-labelledby="features">
+        <div class="wrap">
+            <h2 id="features">{t.featuresTitle}</h2>
+            <div class="split">
+                <div>
+                    <h3 class="group">{t.attendeesTitle}</h3>
+                    <ul role="list" class="features">
+                        {t.attendees.map(({ title, text }) => <li><h4>{title}</h4><p>{text}</p></li>)}
+                    </ul>
+                </div>
+                <Image class="phone" src={talks} alt={t.images.list} width={320} densities={[1, 2]} />
+            </div>
+            <h3 class="group">{t.organizersTitle}</h3>
+            <ul role="list" class="features three">
+                {t.organizers.map(({ title, text }) => <li><h4>{title}</h4><p>{text}</p></li>)}
+            </ul>
+            <div class="screens">
+                <Image src={votingForm} alt={t.images.form} width={680} densities={[1, 2]} />
+                <Image src={dashboard} alt={t.images.dashboard} width={680} densities={[1, 2]} />
+            </div>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="faq">
+        <div class="wrap">
+            <h2 id="faq">{t.faqTitle}</h2>
+            <dl class="faq">
+                {
+                    t.faq.map(({ question, answer, link }) => (
+                        <div>
+                            <dt>{question}</dt>
+                            <dd>
+                                {answer}{' '}
+                                {link && <a href={localizePath(locale, link.path)}>{link.label}</a>}
+                            </dd>
+                        </div>
+                    ))
+                }
+            </dl>
+        </div>
+    </section>
+
+    <section class="section tint" id="sponsor" aria-labelledby="sponsors">
+        <div class="wrap">
+            <h2 id="sponsors">{t.sponsorsTitle}</h2>
+            <p>{t.sponsorsText}</p>
+            <Sponsors />
+            <a class="button" href={SPONSOR_URL}>{t.becomeSponsor}</a>
+        </div>
+    </section>
+</Site>
+
+<style>
+    .hero {
+        background: var(--orange);
+        color: var(--paper);
+        overflow: hidden;
+    }
+
+    .hero .wrap {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 2rem 4rem;
+    }
+
+    .hero h1 {
+        font-size: clamp(2.4rem, 1.6rem + 3.4vw, 4rem);
+    }
+
+    /* 24px at least: large texts only need a contrast of 3:1 */
+    .subtitle {
+        font-size: 1.5rem;
+        line-height: 1.4;
+        max-width: 26ch;
+    }
+
+    .hero .phone {
+        margin-top: 3rem;
+        margin-bottom: -4rem;
+    }
+
+    .hero :focus-visible {
+        outline-color: var(--ink);
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .button.light {
+        background: var(--paper);
+        border-color: var(--paper);
+        color: var(--orange-text);
+        font-size: 1.2rem;
+    }
+
+    /* Bold and 19px at least: a large text too */
+    .button.outline {
+        background: none;
+        border-color: var(--paper);
+        font-size: 1.2rem;
+    }
+
+    .hero .button:hover {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--paper);
+    }
+
+    .phone {
+        width: 320px;
+        border-radius: 28px;
+        border: 8px solid var(--ink);
+    }
+
+    .steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        gap: 2rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        counter-reset: step;
+    }
+
+    .steps li {
+        counter-increment: step;
+    }
+
+    .steps li::before {
+        content: counter(step);
+        display: block;
+        font-size: 2.5rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--orange-text);
+    }
+
+    .steps p {
+        color: var(--soft);
+    }
+
+    .split {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 2rem 4rem;
+        margin-bottom: 4rem;
+    }
+
+    .group {
+        font-size: 1.4rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .features {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+        gap: 1.5rem 2.5rem;
+    }
+
+    .features.three {
+        grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+    }
+
+    .features h4 {
+        margin: 0 0 0.25rem;
+        font-size: 1.05rem;
+    }
+
+    .features p {
+        margin: 0;
+        color: var(--soft);
+    }
+
+    .screens {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+        align-items: start;
+        gap: 2rem;
+        margin-top: 3rem;
+    }
+
+    .screens img {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+    }
+
+    .faq {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+        gap: 2rem 3.5rem;
+        margin: 0;
+    }
+
+    .faq dt {
+        font-weight: 700;
+        margin-bottom: 0.3rem;
+    }
+
+    .faq dd {
+        margin: 0;
+        color: var(--soft);
+    }
+
+    @media (max-width: 48rem) {
+        .hero .wrap,
+        .split {
+            grid-template-columns: 1fr;
+        }
+
+        .hero .pitch {
+            padding-top: 3rem;
+        }
+
+        .phone {
+            width: 260px;
+            margin-inline: auto;
+        }
+
+        .hero .phone {
+            margin-top: 0;
+        }
+    }
+</style>

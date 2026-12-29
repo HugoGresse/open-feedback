@@ -4,6 +4,7 @@ import IconButton from '@mui/material/IconButton'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import { useTranslation } from 'react-i18next'
+import { websiteUrl } from '../../utils/websiteUrl'
 import { hideSmallChat, openSmallChat } from '../utils/smallchat'
 
 export interface HelpProps {
@@ -11,7 +12,7 @@ export interface HelpProps {
 }
 
 export const Help = ({ buttonClass }: HelpProps) => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
     const [isSupportOpen, setSupportOpen] = useState(false)
 
@@ -53,7 +54,11 @@ export const Help = ({ buttonClass }: HelpProps) => {
                 open={Boolean(anchorEl)}
                 onClose={() => setAnchorEl(null)}
             >
-                <MenuItem component={'a'} target="_blank" href="/#faq">
+                <MenuItem
+                    component={'a'}
+                    target="_blank"
+                    href={websiteUrl('/#faq', i18n.resolvedLanguage)}
+                >
                     {t('layout.faq')}
                 </MenuItem>
                 {!isSupportOpen && (

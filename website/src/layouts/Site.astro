@@ -1,0 +1,119 @@
+---
+import { Image } from 'astro:assets'
+import logo from '../assets/logo-color.png'
+import logoWhite from '../assets/logo-white.png'
+import {
+    ADMIN_PATH,
+    GITHUB_URL,
+    LINKEDIN_URL,
+    SITE_URL,
+    X_URL,
+} from '../config/site.ts'
+import { getLegalPages } from '../config/legal.ts'
+import { strings } from '../i18n/index.ts'
+import {
+    type Locale,
+    LOCALES,
+    localizePath,
+    otherLocale,
+} from '../i18n/locales.ts'
+import '../styles/site.css'
+
+interface Props {
+    locale: Locale
+    /** Of the page, without the locale: `/contact/`. */
+    path: string
+    title: string
+    description: string
+    noindex?: boolean
+}
+
+const { locale, path, title, description, noindex = false } = Astro.props
+const t = strings[locale]
+const url = (forLocale: Locale) => `${SITE_URL}${localizePath(forLocale, path)}`
+const fullTitle = path === '/' ? title : `${title} | ${t.siteName}`
+
+const legalSlugs = (await getLegalPages()).map(({ slug }) => slug)
+const footerLinks = [
+    { label: t.nav.docs, href: localizePath(locale, '/help/') },
+    { label: t.footer.api, href: localizePath(locale, '/help/api/') },
+    { label: t.nav.contact, href: localizePath(locale, '/contact/') },
+    ...(['accessibility', 'notice', 'privacy', 'terms'] as const)
+        .filter((slug) => legalSlugs.includes(slug))
+        .map((slug) => ({
+            label: t.footer[slug],
+            href: localizePath(locale, `/legal/${slug}/`),
+        })),
+    { label: t.footer.openSource, href: GITHUB_URL },
+    { label: 'X', href: X_URL },
+    { label: 'LinkedIn', href: LINKEDIN_URL },
+]
+---
+
+<!doctype html>
+<html lang={locale}>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{fullTitle}</title>
+        <meta name="description" content={description} />
+        {noindex && <meta name="robots" content="noindex" />}
+        <link rel="canonical" href={url(locale)} />
+        {
+            LOCALES.map((alternate) => (
+                <link rel="alternate" hreflang={alternate} href={url(alternate)} />
+            ))
+        }
+        <link rel="alternate" hreflang="x-default" href={url('en')} />
+        <link rel="icon" href="/favicon-root.ico" sizes="any" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="sitemap" href="/sitemap-index.xml" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={t.siteName} />
+        <meta property="og:title" content={fullTitle} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={url(locale)} />
+        <meta property="og:locale" content={locale === 'fr' ? 'fr_FR' : 'en_US'} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <slot name="head" />
+    </head>
+    <body>
+        <a class="skip" href="#content">{t.skipToContent}</a>
+        <header class="site-header">
+            <div class="wrap">
+                <a class="logo" href={localizePath(locale, '/')}>
+                    <Image src={logo} alt={t.siteName} height={40} densities={[1, 2]} loading="eager" />
+                </a>
+                <nav aria-label={t.nav.label}>
+                    <ul>
+                        <li><a href={`${localizePath(locale, '/')}#features`}>{t.nav.features}</a></li>
+                        <li><a href={localizePath(locale, '/help/')}>{t.nav.docs}</a></li>
+                        <li><a href={localizePath(locale, '/contact/')}>{t.nav.contact}</a></li>
+                        <li>
+                            <a href={localizePath(otherLocale(locale), path)} lang={otherLocale(locale)} hreflang={otherLocale(locale)}>
+                                {t.nav.otherLanguage}
+                            </a>
+                        </li>
+                        <li><a class="button small" href={ADMIN_PATH}>{t.nav.login}</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </header>
+        <main id="content" tabindex="-1">
+            <slot />
+        </main>
+        <footer class="site-footer">
+            <div class="wrap">
+                <Image src={logoWhite} alt={t.siteName} height={30} densities={[1, 2]} />
+                <nav aria-label={t.footer.label}>
+                    <ul>
+                        {footerLinks.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}
+                    </ul>
+                </nav>
+            </div>
+        </footer>
+    </body>
+</html>

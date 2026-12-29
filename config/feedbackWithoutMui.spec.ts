@@ -63,11 +63,16 @@ describe('getFeedbackModules', () => {
             getFeedbackModules({
                 'index.js': chunk(['/src/admin/AdminApp.tsx'], {
                     facadeModuleId: '/index.html',
-                    imports: ['Root.js'],
+                    imports: ['SuperAdminApp.js'],
                 }),
-                'Root.js': chunk(['/src/root/Root.tsx']),
+                'SuperAdminApp.js': chunk([
+                    '/src/superAdmin/SuperAdminApp.tsx',
+                ]),
             })
-        ).toEqual(['/src/admin/AdminApp.tsx', '/src/root/Root.tsx'])
+        ).toEqual([
+            '/src/admin/AdminApp.tsx',
+            '/src/superAdmin/SuperAdminApp.tsx',
+        ])
     })
 
     it('finds nothing in a Storybook build', () => {

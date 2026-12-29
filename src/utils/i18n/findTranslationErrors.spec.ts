@@ -49,7 +49,7 @@ describe('translation files', () => {
     const files = Object.entries(languageFiles)
 
     it('are found', () => {
-        expect(files.length).toBeGreaterThanOrEqual(6)
+        expect(files.length).toBeGreaterThanOrEqual(4)
     })
 
     it.each(files.filter(([path]) => !path.includes('/en.')))(

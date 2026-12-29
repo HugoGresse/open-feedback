@@ -1,0 +1,233 @@
+:root {
+    color-scheme: light;
+    /* The orange of the brand is for large surfaces and large texts only: with
+       white, its contrast is 3.2:1. The darker ones are for the other texts.
+       Same values as src/constants/colors.ts. */
+    --orange: rgb(255 86 49);
+    --orange-fill: #d83d00;
+    --orange-text: #c63800;
+    --ink: #292929;
+    --soft: #595959;
+    --paper: #fff;
+    --tint: #f5f5f5;
+    --line: #dcdcdc;
+    --radius: 12px;
+    font-family: Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--paper);
+    scroll-behavior: smooth;
+}
+
+*,
+::before,
+::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+h1,
+h2,
+h3 {
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+h1 {
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+    margin: 0 0 1rem;
+}
+
+h2 {
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.25rem);
+    margin: 0 0 1.5rem;
+}
+
+h3 {
+    font-size: 1.15rem;
+    margin: 0 0 0.35rem;
+}
+
+p {
+    margin: 0 0 1rem;
+}
+
+a {
+    color: var(--orange-text);
+    text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+main:focus {
+    outline: none;
+}
+
+ul[role='list'] {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.wrap {
+    width: min(70rem, 100% - 2.5rem);
+    margin-inline: auto;
+}
+
+.section {
+    padding-block: clamp(3rem, 7vw, 5.5rem);
+}
+
+.section.tint {
+    background: var(--tint);
+}
+
+.skip {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 1;
+    padding: 0.6rem 1rem;
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.skip:focus {
+    top: 1rem;
+}
+
+.button {
+    display: inline-block;
+    padding: 0.7rem 1.4rem;
+    border: 2px solid var(--orange-fill);
+    border-radius: 8px;
+    background: var(--orange-fill);
+    color: var(--paper);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover {
+    background: #a83000;
+    border-color: #a83000;
+}
+
+.button.small {
+    padding: 0.4rem 0.9rem;
+}
+
+.site-header .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-block: 0.9rem;
+}
+
+.site-header ul,
+.site-footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.site-header li a:not(.button) {
+    display: inline-block;
+    padding-block: 0.4rem;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.site-header li a:not(.button):hover {
+    color: var(--orange-text);
+    text-decoration: underline;
+}
+
+.site-footer {
+    background: var(--ink);
+    padding-block: 2.5rem;
+}
+
+.site-footer .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+}
+
+.site-footer a {
+    display: inline-block;
+    padding-block: 0.3rem;
+    color: var(--paper);
+}
+
+.site-footer :focus-visible {
+    outline-color: var(--paper);
+}
+
+/* A page of text: contact, accessibility, legal pages */
+.prose {
+    width: min(44rem, 100% - 2.5rem);
+    margin-inline: auto;
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.prose h2 {
+    font-size: 1.5rem;
+    margin: 2.5rem 0 0.75rem;
+}
+
+.prose h3 {
+    margin-top: 1.5rem;
+}
+
+.prose li {
+    margin-bottom: 0.4rem;
+}
+
+.prose table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.prose :is(th, td) {
+    border: 1px solid var(--line);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.notice {
+    border-left: 4px solid var(--orange);
+    background: var(--tint);
+    padding: 0.8rem 1.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        scroll-behavior: auto;
+    }
+}

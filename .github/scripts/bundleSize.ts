@@ -41,7 +41,6 @@ const apps: Record<string, string[]> = {
     feedback: [],
     // A talk page opened directly (a QR code on a talk)
     'feedback talk': ['src/feedback/talk/Talk.tsx'],
-    root: ['src/root/Root.tsx'],
     admin: ['src/admin/AdminApp.tsx'],
 }
 

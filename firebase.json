@@ -5,10 +5,20 @@
     },
     "hosting": {
         "public": "dist",
+        "predeploy": ["node -e \"fs.accessSync('dist/app.html')\""],
         "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
         "headers": [
             {
                 "source": "/assets/**",
+                "headers": [
+                    {
+                        "key": "Cache-Control",
+                        "value": "public, max-age=86400"
+                    }
+                ]
+            },
+            {
+                "source": "/_astro/**",
                 "headers": [
                     {
                         "key": "Cache-Control",
@@ -32,8 +42,8 @@
                 "destination": "/404.html"
             },
             {
-                "source": "**",
-                "destination": "/index.html"
+                "source": "!/@(contact|help|legal|fr|_astro){,/**}",
+                "destination": "/app.html"
             }
         ]
     },
@@ -59,7 +69,7 @@
             "port": 8080
         },
         "hosting": {
-            "port": 5000
+            "port": 5005
         },
         "ui": {
             "enabled": true,

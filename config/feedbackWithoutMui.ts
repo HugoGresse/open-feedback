@@ -6,7 +6,6 @@ const isMui = (moduleId: string) =>
 /** The other apps, lazy-loaded from the same entry: they use Material UI. */
 const OTHER_APPS = [
     '/src/admin/AdminApp.tsx',
-    '/src/root/Root.tsx',
     '/src/superAdmin/SuperAdminApp.tsx',
 ]
 

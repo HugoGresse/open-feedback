@@ -11,6 +11,8 @@
             // functions/ and scripts/ are standalone packages with their own tooling.
             "!functions",
             "!scripts",
+            // Written by functions/src/api/openapi.spec.ts
+            "!website/src/data/openapi.json",
             "!storybook-static",
             "!dist",
             "!build",

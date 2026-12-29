@@ -4,7 +4,8 @@
             "budgetsFile": "./lighthouse/budget.json"
         },
         "collect": {
-            "staticDistDir": "./dist"
+            "staticDistDir": "./dist",
+            "url": ["/index.html", "/help/index.html", "/app.html"]
         },
         "upload": {
             "target": "temporary-public-storage"
