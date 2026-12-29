@@ -7,6 +7,7 @@ import { removeVote, voteFor } from './voteActions'
 import { voteReducer, type VoteState } from './voteReducer'
 import { GET_USER_VOTES_SUCCESS } from './voteActionTypes'
 import { projectReducer, type ProjectState } from '../project/projectReducer'
+import { GET_PROJECT_VOTE_RESULT_SUCCESS } from '../project/projectActionTypes'
 import { getVoteId } from './getVoteId'
 import {
     VOTE_STATUS_ACTIVE,
@@ -16,6 +17,7 @@ import {
     VOTE_TYPE_TEXT,
     VOTE_TYPE_TEXT_PLUS,
 } from '../../core/contants'
+import type { Timestamp } from 'firebase/firestore'
 import type { TFunction } from 'i18next'
 import type {
     AggregatedTextVotes,
@@ -46,6 +48,8 @@ vi.mock('./voteSelectors', () => ({
 }))
 vi.mock('../project/projectSelectors', () => ({
     getProjectSelector: () => ({ id: 'p1', name: 'Project' }),
+    getProjectVoteResultsSelector: (state: RootState) =>
+        state.project.talkVotes,
 }))
 vi.mock('../talk/core/talkSelectors', () => ({
     getSelectedTalkIdSelector: () => 't1',
@@ -59,6 +63,9 @@ const translate = ((key: string) => key) as TFunction
 
 // Dates are irrelevant here
 const date = {} as FirestoreDate
+
+/** The dates of the results, any other than now. */
+const savedAt = {} as Timestamp
 
 const booleanItem: VoteItem = {
     id: 'vi1',
@@ -97,7 +104,13 @@ const textVote: Vote = {
 
 /** The aggregated results of the text vote item: the comment has 5 votes. */
 const textResults = (): AggregatedTextVotes => ({
-    c1: { text: 'old', plus: 5, userId: 'u1' },
+    c1: {
+        text: 'old',
+        plus: 5,
+        userId: 'u1',
+        createdAt: savedAt,
+        updatedAt: savedAt,
+    },
 })
 
 // An action the project reducer ignores, to read its initial state
@@ -356,6 +369,29 @@ describe('voteFor over a write that is not saved yet', () => {
 })
 
 describe('voteFor on an existing comment', () => {
+    test('edits the comment shown, not another one of the user', async () => {
+        firestoreSet.mockResolvedValue(undefined)
+        // The other one comes first
+        vi.mocked(getVoteId).mockReturnValue([textVote.id, textVote])
+        const shownVote: Vote = { ...textVote, id: 'c2', text: 'shown' }
+        const store = createStore({ c1: textVote, c2: shownVote })
+
+        voteFor(
+            't1',
+            textItem,
+            'new',
+            translate,
+            shownVote
+        )(store.dispatch, store.getState, undefined)
+        await settle()
+
+        expect(firestoreSet.mock.calls[0][0]).toBe('projects/p1/userVotes/c2')
+        expect(store.votes()).toMatchObject({
+            c1: { text: 'old' },
+            c2: { text: 'new' },
+        })
+    })
+
     test('keeps the votes of an edited comment', async () => {
         firestoreSet.mockResolvedValue(undefined)
         vi.mocked(getVoteId).mockReturnValue([textVote.id, textVote])
@@ -410,11 +446,62 @@ describe('removeVote write failure', () => {
             ...editedVote,
             pending: false,
         })
-        expect(store.results().c1).toMatchObject({ text: 'edited' })
+        // With its votes and dates
+        expect(store.results()).toEqual({
+            c1: { ...textResults().c1, text: 'edited' },
+        })
+    })
+
+    test('keeps the votes the comment got since', async () => {
+        const store = createStore({ [textVote.id]: textVote })
+        removeVote(textVote, translate)(
+            store.dispatch,
+            store.getState,
+            undefined
+        )
+        expect(store.results()).toEqual({})
+
+        // An event with live votes: the results still hold the comment
+        const newResults = { c1: { ...textResults().c1, plus: 6 } }
+        store.dispatch({
+            type: GET_PROJECT_VOTE_RESULT_SUCCESS,
+            payload: { id: 't1', vi2: newResults },
+        })
+        await settle()
+
+        expect(store.results()).toEqual(newResults)
+    })
+
+    test('leaves out a comment that was not in the results', async () => {
+        const store = createStore({ c2: { ...textVote, id: 'c2' } })
+        removeVote({ ...textVote, id: 'c2' }, translate)(
+            store.dispatch,
+            store.getState,
+            undefined
+        )
+        await settle()
+
+        expect(store.votes().c2.status).toBe(VOTE_STATUS_ACTIVE)
+        expect(store.results()).toEqual(textResults())
     })
 })
 
 describe('removeVote refused', () => {
+    test('puts back a comment shown again since the user votes loaded', async () => {
+        const store = createStore({
+            [textVote.id]: { ...textVote, status: VOTE_STATUS_HIDDEN },
+        })
+        removeVote(textVote, translate)(
+            store.dispatch,
+            store.getState,
+            undefined
+        )
+        expect(store.results()).toEqual({})
+        await settle()
+
+        expect(store.results()).toEqual(textResults())
+    })
+
     test('keeps a comment hidden by the moderation out of the results', async () => {
         const hiddenVote: Vote = {
             ...textVote,

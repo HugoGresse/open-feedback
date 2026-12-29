@@ -14,7 +14,6 @@ import {
     removeVote,
     removeVoteLoadError,
     removeVotePostError,
-    updateVote,
     voteFor,
 } from '../vote/voteActions'
 import { voteOnScale } from '../vote/scaleVoteActions'
@@ -36,7 +35,6 @@ import { type OnScaleChange, type OnVoteChange, TalkVote } from './TalkVote.tsx'
 import { Loader } from '../../baseComponents/ui/Loader.tsx'
 import { Error } from '../../baseComponents/customComponent/Error.tsx'
 import { Snackbar } from '../../baseComponents/customComponent/Snackbar.tsx'
-import { VOTE_TYPE_BOOLEAN, VOTE_TYPE_TEXT } from '../../core/contants'
 import { useTranslation } from 'react-i18next'
 import { TalkHeader } from './TalkHeader.tsx'
 import { getVoteResultSelectorSelector } from './core/getVoteResultSelectorSelector'
@@ -138,22 +136,10 @@ export const Talk = () => {
     }
 
     const onVoteItemChange: OnVoteChange = (voteItem, data, vote) => {
-        if (vote) {
-            switch (voteItem.type) {
-                case VOTE_TYPE_TEXT:
-                    if (data && data.length > 0) {
-                        dispatch(updateVote(vote, data, t))
-                    } else {
-                        dispatch(removeVote(vote, t))
-                    }
-                    break
-                default:
-                case VOTE_TYPE_BOOLEAN:
-                    dispatch(removeVote(vote, t))
-                    break
-            }
+        if (vote && !data) {
+            dispatch(removeVote(vote, t))
         } else {
-            dispatch(voteFor(talk.id, voteItem, data, t))
+            dispatch(voteFor(talk.id, voteItem, data, t, vote))
         }
     }
 
