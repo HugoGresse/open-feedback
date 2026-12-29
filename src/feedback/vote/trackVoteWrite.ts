@@ -1,14 +1,21 @@
 import type { Vote } from '../../core/models'
+import type { AppDispatch } from '../../store'
+import { UNDO_VOTES_LOCALLY } from '../project/projectActionTypes'
+import { ADD_VOTE_ERROR } from './voteActionTypes'
 
 /** The votes being written, by id. */
 const writtenVotes = new Map<
     string,
     {
         inFlight: number
-        /** The vote Firestore holds, undefined when it has none. */
+        /** The vote Firestore holds, undefined when there is none. */
         savedVote: Vote | undefined
+        /** The writes made since the last saved one. */
+        unsavedWriteIds: number[]
     }
 >()
+
+let lastWriteId = 0
 
 /**
  * Follows the write of a vote. The user can change a vote again before it is
@@ -16,25 +23,60 @@ const writtenVotes = new Map<
  * of the last one tells which vote the page should show.
  * @param vote the vote as written
  * @param replacedVote the vote it replaces in the store
- * @returns the function to call when the write ends
+ * @returns the id of the write, for its changes to the results, and the
+ * function to call when it ends
  */
 export const trackVoteWrite = (vote: Vote, replacedVote: Vote | undefined) => {
+    const writeId = ++lastWriteId
     const writtenVote = writtenVotes.get(vote.id) ?? {
         inFlight: 0,
         savedVote: replacedVote,
+        unsavedWriteIds: [],
     }
     writtenVote.inFlight++
+    writtenVote.unsavedWriteIds.push(writeId)
     writtenVotes.set(vote.id, writtenVote)
 
-    return (isSaved: boolean) => {
+    const endWrite = (isSaved: boolean) => {
         if (isSaved) {
             writtenVote.savedVote = vote
+            writtenVote.unsavedWriteIds = writtenVote.unsavedWriteIds.filter(
+                (id) => id > writeId
+            )
         }
         writtenVote.inFlight--
         const isLastWrite = writtenVote.inFlight === 0
         if (isLastWrite) {
             writtenVotes.delete(vote.id)
         }
-        return { isLastWrite, savedVote: writtenVote.savedVote }
+        const { savedVote, unsavedWriteIds } = writtenVote
+        return { isLastWrite, savedVote, unsavedWriteIds }
     }
+    return { writeId, endWrite }
+}
+
+/** Firestore refused the write of a vote: shows what it holds again. */
+export const endRefusedWrite = (
+    dispatch: AppDispatch,
+    vote: Vote,
+    endWrite: ReturnType<typeof trackVoteWrite>['endWrite'],
+    error: unknown
+) => {
+    const { isLastWrite, savedVote, unsavedWriteIds } = endWrite(false)
+    if (!isLastWrite) {
+        return
+    }
+    dispatch({
+        type: ADD_VOTE_ERROR,
+        payload: {
+            error: `Unable to save the vote, ${error}`,
+            voteId: vote.id,
+            // A re-used vote document stays in the user votes
+            voteToRestore: savedVote,
+        },
+    })
+    dispatch({
+        type: UNDO_VOTES_LOCALLY,
+        payload: { talkId: vote.talkId, writeIds: unsavedWriteIds },
+    })
 }

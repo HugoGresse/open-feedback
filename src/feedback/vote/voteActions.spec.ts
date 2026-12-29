@@ -19,13 +19,15 @@ import {
 } from '../../core/contants'
 import type { Timestamp } from 'firebase/firestore'
 import type { TFunction } from 'i18next'
+import type { TextVoteResult } from '../talk/core/getVoteResultSelectorSelector'
 import type {
     AggregatedTextVotes,
     FirestoreDate,
+    TalkVotes,
     Vote,
     VoteItem,
 } from '../../core/models'
-import type { AppDispatch, RootState } from '../../store'
+import type { AppDispatch, AppThunk, RootState } from '../../store'
 
 const firestoreSet = vi.hoisted(() => vi.fn())
 const firestoreDoc = vi.hoisted(() =>
@@ -117,28 +119,41 @@ const textResults = (): AggregatedTextVotes => ({
 const INIT_ACTION = { type: '@@init' } as never
 
 /** A store holding the vote and project (aggregated results) reducers. */
-const createStore = (currentUserVotes: VoteState['currentUserVotes']) => {
+const createStore = (
+    currentUserVotes: VoteState['currentUserVotes'],
+    talkVotes: TalkVotes | null = { vi1: 0, vi2: textResults() }
+) => {
     let votes: VoteState = {
         currentUserVotes,
         userVotesSettled: true,
         errorVotePost: null,
         errorVotesLoad: null,
     }
-    let project: ProjectState = {
-        ...projectReducer(undefined, INIT_ACTION),
-        talkVotes: { t1: { vi2: textResults() } },
-    }
+    let project: ProjectState = projectReducer(undefined, INIT_ACTION)
     const dispatch = vi.fn((action) => {
         votes = voteReducer(votes, action)
         project = projectReducer(project, action)
     }) as unknown as AppDispatch
     const getState = () => ({ votes, project }) as unknown as RootState
+    /** Loads the results of the talk, again when it has live votes. */
+    const loadResults = (results: TalkVotes) => {
+        dispatch({
+            type: GET_PROJECT_VOTE_RESULT_SUCCESS,
+            payload: { ...results, id: 't1' },
+        })
+    }
+    if (talkVotes) {
+        loadResults(talkVotes)
+    }
+    vi.mocked(dispatch).mockClear()
     return {
         dispatch,
         getState,
+        loadResults,
+        run: (thunk: AppThunk) => thunk(dispatch, getState, undefined),
         votes: () => votes.currentUserVotes,
         results: () => project.talkVotes?.t1?.vi2 as AggregatedTextVotes,
-        /** The votes on the boolean item, counted from 0. */
+        /** The votes on the boolean item. */
         count: () => project.talkVotes?.t1?.vi1,
     }
 }
@@ -203,7 +218,172 @@ describe('voteFor write failure', () => {
             ...textVote,
             pending: false,
         })
-        expect(store.results().c1).toMatchObject({ text: 'old', plus: 5 })
+        // Not dated now
+        expect(store.results()).toEqual(textResults())
+    })
+})
+
+describe('a refused write', () => {
+    const activeVote: Vote = { ...deletedVote, status: VOTE_STATUS_ACTIVE }
+    const upVote: Vote = {
+        ...activeVote,
+        id: 'up1',
+        voteItemId: 'vi2',
+        voteType: VOTE_TYPE_TEXT_PLUS,
+        voteId: 'c1',
+    }
+    const shownComment: TextVoteResult = {
+        id: 'c1',
+        text: 'old',
+        plus: 5,
+        userId: 'u2',
+        createdAt: null,
+        updatedAt: new Date(),
+    }
+
+    const writes: [string, Vote[], () => AppThunk][] = [
+        ['a new vote', [], () => voteFor('t1', booleanItem, null, translate)],
+        [
+            'the removal of a vote',
+            [activeVote],
+            () => removeVote(activeVote, translate),
+        ],
+        [
+            'a new up-vote',
+            [],
+            () => upVoteOnTextVoteItemVote(textItem, shownComment, translate),
+        ],
+        [
+            'the removal of an up-vote',
+            [upVote],
+            () => removeUpVoteOnTextVoteItemVote(upVote, translate),
+        ],
+        [
+            'the edit of a comment',
+            [textVote],
+            () => voteFor('t1', textItem, 'new', translate, textVote),
+        ],
+        [
+            'the removal of a comment',
+            [textVote],
+            () => removeVote(textVote, translate),
+        ],
+    ]
+
+    beforeEach(() => {
+        vi.mocked(getVoteId).mockReturnValue(['new-id'])
+    })
+
+    test.each(writes)(
+        'puts the results back as they were: %s',
+        async (_name, votes, write) => {
+            const store = createStore(
+                Object.fromEntries(votes.map((vote) => [vote.id, vote])),
+                { vi1: 5, vi2: textResults() }
+            )
+            const before = store.getState().project.talkVotes
+            store.run(write())
+            expect(store.getState().project.talkVotes).not.toEqual(before)
+            await settle()
+
+            expect(store.getState().project.talkVotes).toEqual(before)
+        }
+    )
+
+    test.each(writes)(
+        'leaves the results loaded since the click alone: %s',
+        async (_name, votes, write) => {
+            const store = createStore(
+                Object.fromEntries(votes.map((vote) => [vote.id, vote])),
+                { vi1: 5, vi2: textResults() }
+            )
+            store.run(write())
+            const loaded = {
+                vi1: 6,
+                vi2: { c1: { ...textResults().c1, plus: 6 } },
+            }
+            store.loadResults(loaded)
+            await settle()
+
+            expect(store.getState().project.talkVotes).toEqual({
+                t1: { ...loaded, id: 't1' },
+            })
+        }
+    )
+
+    test('does not bring back a comment reset by the organizers since', async () => {
+        const store = createStore({ [textVote.id]: textVote })
+        store.run(removeVote(textVote, translate))
+        store.loadResults({})
+        await settle()
+
+        expect(store.getState().project.talkVotes).toEqual({
+            t1: { id: 't1' },
+        })
+    })
+
+    // Two votes of the user on one item, one of them made by another tab
+    test.each([
+        [false, false, 5],
+        [false, true, 4],
+        [true, false, 4],
+        [true, true, 3],
+    ])(
+        'undoes its own change of a count: removals saved %j and %j',
+        async (isFirstSaved, isSecondSaved, count) => {
+            const otherVote: Vote = { ...activeVote, id: 'v2' }
+            const store = createStore(
+                { [activeVote.id]: activeVote, [otherVote.id]: otherVote },
+                { vi1: 5 }
+            )
+            for (const [vote, isSaved] of [
+                [activeVote, isFirstSaved],
+                [otherVote, isSecondSaved],
+            ] as const) {
+                if (isSaved) {
+                    firestoreSet.mockResolvedValueOnce(undefined)
+                } else {
+                    firestoreSet.mockRejectedValueOnce(new Error('refused'))
+                }
+                store.run(removeVote(vote, translate))
+            }
+            expect(store.count()).toBe(3)
+            await settle()
+
+            expect(store.count()).toBe(count)
+        }
+    )
+
+    test('leaves results that are still loading alone', async () => {
+        const hiddenVote: Vote = { ...textVote, status: VOTE_STATUS_HIDDEN }
+        const store = createStore({ [hiddenVote.id]: hiddenVote }, null)
+        store.run(voteFor('t1', textItem, 'edited', translate, hiddenVote))
+        store.run(voteFor('t1', booleanItem, null, translate))
+        await settle()
+
+        // The page tells loaded results by their presence
+        expect(store.getState().project.talkVotes?.t1).toBeUndefined()
+    })
+
+    test('keeps the other changes made to the results since', async () => {
+        const store = createStore(
+            { [textVote.id]: textVote, [activeVote.id]: activeVote },
+            { vi1: 5, vi2: { ...textResults(), c2: textResults().c1 } }
+        )
+        // Refused, while the up-vote of another comment is saved
+        store.run(voteFor('t1', textItem, 'new', translate, textVote))
+        firestoreSet.mockResolvedValue(undefined)
+        store.run(
+            upVoteOnTextVoteItemVote(
+                textItem,
+                { ...shownComment, id: 'c2' },
+                translate
+            )
+        )
+        await settle()
+
+        expect(store.results().c1).toEqual(textResults().c1)
+        expect(store.results().c2.plus).toBe(6)
     })
 })
 
@@ -306,6 +486,28 @@ describe('voteFor over a write that is not saved yet', () => {
                 pending: false,
             })
             expect(store.results().c1.plus).toBe(5 + count)
+        }
+    )
+
+    // [removal saved, results loaded between the clicks, count on the page]
+    test.each([
+        // Loaded before the removal was counted
+        [false, 5, 5],
+        [true, 4, 4],
+    ])(
+        'keeps results loaded between two clicks: removal %j, loaded %j',
+        async (isRemoved, loadedCount, count) => {
+            answerWrites(isRemoved, false)
+            const store = createStore(
+                { [activeVote.id]: activeVote },
+                { vi1: 5 }
+            )
+            store.run(removeVote(activeVote, translate))
+            store.loadResults({ vi1: loadedCount })
+            store.run(voteFor('t1', booleanItem, null, translate))
+            await answered
+
+            expect(store.count()).toBe(count)
         }
     )
 
@@ -432,7 +634,11 @@ describe('voteFor on an existing comment', () => {
 describe('removeVote write failure', () => {
     test('restores the vote of the store, not an older copy', async () => {
         const editedVote: Vote = { ...textVote, text: 'edited' }
-        const store = createStore({ [textVote.id]: editedVote })
+        const editedResults = { c1: { ...textResults().c1, text: 'edited' } }
+        const store = createStore(
+            { [textVote.id]: editedVote },
+            { vi2: editedResults }
+        )
 
         // An older copy than the one of the store
         removeVote(textVote, translate)(
@@ -447,9 +653,7 @@ describe('removeVote write failure', () => {
             pending: false,
         })
         // With its votes and dates
-        expect(store.results()).toEqual({
-            c1: { ...textResults().c1, text: 'edited' },
-        })
+        expect(store.results()).toEqual(editedResults)
     })
 
     test('keeps the votes the comment got since', async () => {
@@ -463,10 +667,7 @@ describe('removeVote write failure', () => {
 
         // An event with live votes: the results still hold the comment
         const newResults = { c1: { ...textResults().c1, plus: 6 } }
-        store.dispatch({
-            type: GET_PROJECT_VOTE_RESULT_SUCCESS,
-            payload: { id: 't1', vi2: newResults },
-        })
+        store.loadResults({ vi2: newResults })
         await settle()
 
         expect(store.results()).toEqual(newResults)

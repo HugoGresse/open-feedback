@@ -72,9 +72,11 @@ const openPage = (
     let project = projectReducer(
         {
             project: { id: 'p1', name: 'Project' },
-            talkVotes: { t1: { pace: counts } },
         } as unknown as ProjectState,
-        { type: 'project/setSelectedDate', payload: { date: '' } }
+        {
+            type: 'project/getVoteResult/success',
+            payload: { id: 't1', pace: counts } as never,
+        }
     )
     const getState = () => ({ votes, project }) as unknown as RootState
     const dispatch = ((action: never) => {
@@ -93,6 +95,13 @@ const openPage = (
         getVote: () => votes.currentUserVotes.v1,
         getError: () => votes.errorVotePost,
         getCounts: () => project.talkVotes?.t1.pace,
+        /** An event with live votes loads the results again. */
+        loadCounts: (newCounts: Record<string, number>) => {
+            dispatch({
+                type: 'project/getVoteResult/success',
+                payload: { id: 't1', pace: newCounts } as never,
+            })
+        },
     }
 }
 
@@ -194,9 +203,47 @@ describe('voteOnScale', () => {
         writes[1].fail(new Error('offline'))
         await waitForReducers()
         expect(page.getVote()).toMatchObject({ value: 2, pending: false })
-        expect(page.getCounts()).toEqual({ 1: 0, 2: 1, 3: 0 })
+        expect(page.getCounts()).toEqual({ 1: 0, 2: 1 })
         expect(page.getError()).toContain('offline')
     })
+
+    test('leaves the results loaded since a refused answer alone', async () => {
+        const page = openPage([savedVote({ value: 1 })], { 1: 5, 2: 3 })
+        page.answer(2)
+        page.loadCounts({ 1: 5, 2: 4 })
+        writes[0].fail(new Error('offline'))
+        await waitForReducers()
+
+        expect(page.getCounts()).toEqual({ 1: 5, 2: 4 })
+    })
+
+    test.each([
+        ['both', false, { 2: 5 }],
+        ['only the removal', true, { 2: 5, 3: 1 }],
+    ])(
+        'undoes its own change of the counts with two votes: %s refused',
+        async (_name, isAnswerSaved, counts) => {
+            const page = openPage(
+                [
+                    savedVote({ id: 'v0', status: VOTE_STATUS_DELETED }),
+                    savedVote(),
+                ],
+                { 2: 5 }
+            )
+            page.answer(null)
+            page.answer(3)
+            expect(writes.map(({ data }) => data.id)).toEqual(['v1', 'v0'])
+            writes[0].fail(new Error('refused'))
+            if (isAnswerSaved) {
+                writes[1].succeed()
+            } else {
+                writes[1].fail(new Error('refused'))
+            }
+            await waitForReducers()
+
+            expect(page.getCounts()).toEqual(counts)
+        }
+    )
 
     test('forgets a new vote when none of its answers were written', async () => {
         const page = openPage()
@@ -209,6 +256,6 @@ describe('voteOnScale', () => {
         writes[1].fail(new Error('refused'))
         await waitForReducers()
         expect(page.getVote()).toBeUndefined()
-        expect(page.getCounts()).toEqual({ 2: 0, 3: 0 })
+        expect(page.getCounts()).toEqual({})
     })
 })
